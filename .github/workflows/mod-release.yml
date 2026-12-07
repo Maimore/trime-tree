@@ -1,0 +1,60 @@
+# SPDX-FileCopyrightText: 2015 - 2024 Rime community
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+name: ModRelease
+on:
+  workflow_dispatch:
+
+env:
+  CI_NAME: Mod Release CI
+
+jobs:
+  build:
+    runs-on: ubuntu-26.04
+    env:
+      # 只编 arm64，省掉三个用不上的架构，构建时间大幅缩短
+      BUILD_ABI: arm64-v8a
+      # 签名配置文件（仓库根目录，keyBase64 内含自签名密钥）
+      KEYSTORE_PROPERTIES: ci-keystore.properties
+    steps:
+      - name: Fetch source code
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Setup Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: "temurin"
+          java-version: 25
+          cache: 'gradle'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools cmake;4.1.2'
+
+      - name: Patch JNI deps
+        run: make patch-apply
+
+      - name: Build mod (release 优化 + 独立包名)
+        env:
+          KEYSTORE_PROPERTIES: ci-keystore.properties
+        run: ./gradlew :app:assembleMod --stacktrace
+
+      - name: Show APK
+        run: find app/build/outputs/apk -name '*.apk' -exec ls -lh {} +
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: trime-mod-arm64
+          path: app/build/outputs/apk/**/*.apk
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Stop Gradle daemon
+        if: always()
+        run: ./gradlew --stop
