@@ -195,6 +195,8 @@ class CommonKeyboardActionListener(override val di: DI) : DIAware {
                     "select_candidate" -> handleSelectCandidate(arg)
                     "switch_hide_key_symbol" -> switchHideKeySymbol()
                     "switch_hide_key_hint" -> switchHideKeyHint()
+                    "floating_keyboard" ->
+                        service.requestFloatingMode(!service.isFloatingKeyboardActive)
                     else -> handleIntentAction(action.command, arg)
                 }
             }
