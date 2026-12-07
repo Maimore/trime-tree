@@ -44,6 +44,8 @@ data class ToolBar(
         @Serializable
         data class Foreground(
             val style: String = "",
+            /** 悬浮/停靠状态激活时改用的样式；留空则不切换。 */
+            val styleOn: String = "",
             @Serializable(with = LenientStringListSerializer::class)
             val optionStyles: List<String> = emptyList(),
             val normal: String = "",
