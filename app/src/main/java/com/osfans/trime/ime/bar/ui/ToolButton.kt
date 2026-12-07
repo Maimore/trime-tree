@@ -66,6 +66,8 @@ class ToolButton(context: Context, private val scope: ThemeScope) : GestureFrame
 
     private var actionLabel = ""
     private var config: ToolBar.Button? = null
+    private var styleOn = ""
+    private var floatingButton = false
 
     private var fontSize = 0f
     private var colorStateList: ColorStateList? = null
@@ -98,6 +100,9 @@ class ToolButton(context: Context, private val scope: ThemeScope) : GestureFrame
             singleStyle = fg.style
         }
         actionLabel = keyAction.getLabel(KeyboardPage.currentKeyboard)
+
+        styleOn = fg.styleOn
+        floatingButton = keyAction.command == "floating_keyboard"
 
         val padding = dp(fg.padding)
         image.padding = padding
@@ -141,6 +146,15 @@ class ToolButton(context: Context, private val scope: ThemeScope) : GestureFrame
                 backgroundStateDrawable(bg, highlight = false),
             )
         }
+    }
+
+    /** 悬浮/停靠切换时换用 style_on；其他按钮调用无副作用。 */
+    fun setFloatingActive(active: Boolean) {
+        if (!floatingButton || option != null || styleOn.isEmpty()) return
+        val next = if (active) styleOn else config?.foreground?.style.orEmpty()
+        if (next == singleStyle) return
+        singleStyle = next
+        updateContent()
     }
 
     /** Restyles this button after a scheme switch. */
