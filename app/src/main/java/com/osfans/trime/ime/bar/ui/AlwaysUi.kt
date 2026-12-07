@@ -72,8 +72,6 @@ class AlwaysUi(
 
     val hideKeyboardButton = ToolButton(ctx, R.drawable.ic_baseline_arrow_drop_down_24, scope)
 
-    val floatingToggleButton = ToolButton(ctx, R.drawable.ic_baseline_picture_in_picture_alt_24, scope)
-
     private val rightMostButton =
         ViewAnimator(ctx).apply {
             add(hideKeyboardButton, lParams(matchParent, matchParent))
@@ -104,13 +102,6 @@ class AlwaysUi(
             },
         )
         add(
-            floatingToggleButton,
-            lParams(rightWidth, rightHeight) {
-                before(rightMostButton)
-                centerVertically()
-            },
-        )
-        add(
             rightMostButton,
             lParams(rightWidth, rightHeight) {
                 endOfParent()
@@ -121,7 +112,7 @@ class AlwaysUi(
             animator,
             lParams(matchConstraints, matchParent) {
                 after(leftMostButton)
-                before(floatingToggleButton)
+                before(rightMostButton)
                 endOfParent()
                 centerVertically()
             },
@@ -154,29 +145,16 @@ class AlwaysUi(
     fun refreshColors() {
         leftMostButton.refreshColors()
         hideKeyboardButton.refreshColors()
-        floatingToggleButton.refreshColors()
         buttonsUi.refreshColors()
         clipboardUi.refreshColors()
     }
 
     /**
-     * The toggle stays in the same place in both modes and switches between
-     * floating the docked keyboard and docking the floating card.
+     * 悬浮按钮不再写死，交给主题的 tool_bar.buttons；这里只把状态转给按钮。
      */
     fun setFloatingActive(active: Boolean) {
-        floatingToggleButton.apply {
-            setIcon(
-                if (active) {
-                    R.drawable.ic_baseline_dock_to_bottom_24
-                } else {
-                    R.drawable.ic_baseline_picture_in_picture_alt_24
-                },
-            )
-            contentDescription =
-                ctx.getString(
-                    if (active) R.string.floating_keyboard_dock else R.string.floating_keyboard_float,
-                )
-        }
+        leftMostButton.setFloatingActive(active)
+        buttonsUi.setFloatingActive(active)
     }
 
     private fun updateRightMostButton(state: State) {

@@ -84,6 +84,12 @@ class ButtonsBarUi(
         root.children.forEach { (it as ToolButton).updateStyle(option, enabled) }
     }
 
+    /** 悬浮状态变化时通知每个按钮，只有写了 style_on 的按钮会换图标。 */
+    fun setFloatingActive(active: Boolean) {
+        firstButton?.setFloatingActive(active)
+        root.children.forEach { (it as ToolButton).setFloatingActive(active) }
+    }
+
     /** Restyles the toolbar buttons after a scheme switch. */
     fun refreshColors() {
         firstButton?.refreshColors()
