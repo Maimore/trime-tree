@@ -71,6 +71,18 @@ android {
 
             resValue("string", "trime_app_name", "@string/app_name_debug")
         }
+        // 独立包名的优化版：与正式版共存，同时享受 release 的 R8/资源瘦身/原生库 strip
+        create("mod") {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
+            applicationIdSuffix = ".mod"
+            signingConfig = signingConfigs.findByName("release")
+            resValue("string", "trime_app_name", "同文输入法·改")
+        }
         all {
             // remove META-INF/version-control-info.textproto
             @Suppress("UnstableApiUsage")
