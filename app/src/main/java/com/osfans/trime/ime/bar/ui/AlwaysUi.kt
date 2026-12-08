@@ -67,8 +67,6 @@ class AlwaysUi(
     val buttonsUi = ButtonsBarUi(ctx, scope, onButtonClick)
 
     private var uiScale = 1f
-    private var customKeyboardBack = false
-    private var onBackToList: (() -> Unit)? = null
 
     val clipboardUi = ClipboardSuggestionUi(ctx, scope)
 
@@ -91,11 +89,7 @@ class AlwaysUi(
 
     init {
         leftMostButton.setOnClickListener {
-            if (customKeyboardBack) {
-                onBackToList?.invoke()
-            } else {
-                onButtonClick?.invoke(leftButtonAction)
-            }
+            onButtonClick?.invoke(leftButtonAction)
         }
     }
 
@@ -136,23 +130,6 @@ class AlwaysUi(
     }.apply {
         updateRightMostButton(State.Toolbar)
     }
-
-    /**
-     * 统一返回：主题里自定义加到工具栏的 Keyboard_* 钮点击后，左上主钮换成 back 图标。
-     * 页面态（菜单/剪贴板/Tab）本来就有返回箭头，这里只在 Toolbar 态生效。
-     */
-    fun setCustomKeyboardBack(
-        active: Boolean,
-        onBack: (() -> Unit)? = null,
-    ) {
-        onBackToList = onBack
-        if (customKeyboardBack == active) return
-        customKeyboardBack = active
-        leftMostButton.setStyleOverride(if (active) theme.toolBar.backStyle else null)
-        leftMostButton.refreshColors()
-    }
-
-    val isCustomKeyboardBack: Boolean get() = customKeyboardBack
 
     /** 悬浮卡缩放：主钮、隐藏钮、整排按钮都按同一比例缩。 */
     fun applyFloatingScale(scale: Float) {
