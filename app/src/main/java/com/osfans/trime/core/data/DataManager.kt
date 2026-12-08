@@ -6,6 +6,7 @@
 package com.osfans.trime.core.data
 
 import android.content.res.AssetManager
+import android.os.Environment
 import com.osfans.trime.TrimeApplication
 import com.osfans.trime.util.FileUtils
 import com.osfans.trime.util.appContext
@@ -41,7 +42,11 @@ object DataManager {
     private val externalFilesDir get() = TrimeApplication.getInstance().externalFilesDir
 
     val sharedDataDir = File(externalFilesDir, "shared").also { it.mkdirs() }
-    val userDataDir = File(externalFilesDir, "rime").also { it.mkdirs() }
+
+    // 与 g484a0fe3 之前的老版本一致：用户配置、词库、部署产物都放在外部存储根目录的 rime 文件夹，
+    // 文件管理器和电脑可直接读写，因此需要「所有文件访问权限」。
+    @Suppress("DEPRECATION")
+    val userDataDir = File(Environment.getExternalStorageDirectory(), "rime").also { it.mkdirs() }
 
     val prebuiltDataDir = File(sharedDataDir, "build")
     val stagingDir = File(userDataDir, "build")
