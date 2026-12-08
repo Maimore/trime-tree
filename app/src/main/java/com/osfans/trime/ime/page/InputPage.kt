@@ -60,6 +60,12 @@ abstract class InputPage(override val di: DI) : DIAware {
      */
     open val scalesWithFloatingCard: Boolean get() = true
 
+    /**
+     * 悬浮卡缩放变了。页面里挂在输入栏上的 external 视图（液体键盘 Tab、菜单设置钮…）
+     * 不在页面内容里，缩不到，需要页面自己在这里处理。
+     */
+    open fun onFloatingScaleChanged(scale: Float) {}
+
     /** Contents of the bar for pages that want a title, a back button or extra views. */
     open fun barSpec(): InputBarSpec? = null
 

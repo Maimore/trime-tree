@@ -98,6 +98,7 @@ class InputHost(override val di: DI) : DIAware {
         if (contentScale == scale) return
         contentScale = scale
         applyContentScale()
+        currentPage?.onFloatingScaleChanged(scale)
     }
 
     private fun applyContentScale() {
@@ -246,6 +247,7 @@ class InputHost(override val di: DI) : DIAware {
 
         currentPage = page
         currentView = newView
+        page.onFloatingScaleChanged(contentScale)
         // 新页是按 MATCH_PARENT 加进来的，这里立刻改成“逻辑尺寸 + 缩放”。
         applyContentScale()
         if (!page.observesWhileHidden) {
