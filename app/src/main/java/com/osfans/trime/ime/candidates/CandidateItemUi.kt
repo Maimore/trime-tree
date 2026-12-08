@@ -165,8 +165,14 @@ class CandidateItemUi(
      * 悬浮卡缩放：候选文字、注音、行高、内边距统一按当前系数缩。
      * RecyclerView 复用同一个 item，所以每次 bind 时重算一次即可。
      */
+    private var appliedScale = Float.NaN
+
     private fun applyFloatingScale() {
         val scale = FloatingUiScale.factor
+        // 只在系数真的变化时动布局：每次 bind 都改 layoutParams 会让 Flexbox 排布
+        // 抖动，展开钮（依赖 onLayoutCompleted 的 canExpand）会一闪就没。
+        if (scale == appliedScale) return
+        appliedScale = scale
         text.textSize = baseTextSize * scale
         comment.textSize = baseCommentSize * scale
         content.horizontalPadding = ctx.dp((basePadding * scale).toInt())
