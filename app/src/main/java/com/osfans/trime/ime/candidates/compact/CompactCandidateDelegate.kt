@@ -80,6 +80,12 @@ class CompactCandidateDelegate(override val di: DI) :
         private set
 
     /** Restyles the compact list after a scheme switch; visible rows re-bind. */
+
+    // 悬浮缩放后重建行，让每个 item 按新系数重算字号与行高。
+    fun applyFloatingScale() {
+        adapter.notifyDataSetChanged()
+    }
+
     fun refreshColors() {
         separatorDrawable.paint.color = scope.colors.candidateSeparatorColor
         adapter.notifyDataSetChanged()
