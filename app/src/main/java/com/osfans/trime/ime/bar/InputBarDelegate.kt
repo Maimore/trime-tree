@@ -17,6 +17,7 @@ import android.widget.ViewAnimator
 import android.widget.inline.InlineContentView
 import androidx.annotation.Keep
 import androidx.annotation.RequiresApi
+import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import com.osfans.trime.R
@@ -32,6 +33,7 @@ import com.osfans.trime.data.theme.ThemeScope
 import com.osfans.trime.ime.bar.ui.AlwaysUi
 import com.osfans.trime.ime.bar.ui.CandidateUi
 import com.osfans.trime.ime.bar.ui.TabUi
+import com.osfans.trime.ime.bar.ui.ToolButton
 import com.osfans.trime.ime.broadcast.InputBroadcastReceiver
 import com.osfans.trime.ime.candidates.compact.CompactCandidateDelegate
 import com.osfans.trime.ime.core.TrimeInputMethodService
@@ -145,8 +147,9 @@ class InputBarDelegate(override val di: DI) :
             // ViewAnimator keeps that touch target even when its child becomes GONE.
             if (barStateMachine.currentState != InputBarStateMachine.State.Always) return@AlwaysUi
             if (action.isNotEmpty()) {
-                // 主题里自定义到工具栏的 Keyboard_* 钮：进自定义键盘，并让左上钮变统一返回。
-                if (action.startsWith("Keyboard_")) enterCustomKeyboard()
+                // 主题里自定义到工具栏的 Keyboard_* 钮：进自定义键盘后 bar 切成统一返回条。
+                // 中英切换、默认/回切/前后切换只是换键盘，不算进自定义键盘，不该出返回钮。
+                if (shouldEnterCustomKeyboard(action)) enterCustomKeyboard()
                 commonKeyboardActionListener.listener.onAction(theme.resolveAction(action))
             } else {
                 navigator.open(InputRoute.Switches)
@@ -257,14 +260,74 @@ class InputBarDelegate(override val di: DI) :
 
     /** Restyles the bar after a scheme switch without rebuilding its views. */
 
-    // 进自定义键盘：左上主钮换 back 图标，点击回到上一个键盘。
+    // 这些 Keyboard_* 只是切键盘状态（中英、默认、回切、前后切换），不进统一返回。
+    private val nonCustomKeyboardTargets = setOf(
+        "ascii",
+        "default",
+        "last",
+        "last_lock",
+        "next",
+        "prior",
+    )
+
+    private var customKeyboardBar = false
+
+    private fun shouldEnterCustomKeyboard(action: String): Boolean {
+        if (!action.startsWith("Keyboard_")) return false
+        return action.removePrefix("Keyboard_") !in nonCustomKeyboardTargets
+    }
+
+    // 统一返回条右侧的折叠键盘钮。
+    private val customKeyboardHideButton by lazy {
+        ToolButton(context, R.drawable.ic_baseline_arrow_drop_down_24, scope).apply {
+            setOnClickListener { service.requestHideSelf(0) }
+            onSwipe = swipeDownHideKeyboardCallback
+        }
+    }
+
+    private fun dpBarTool(): Int = context.dp((themedHeight * uiScale).toInt())
+
+    // 统一返回条：靠右的折叠键盘钮（返回箭头由 TabUi 的返回钮负责）。
+    private val customKeyboardBarTools by lazy {
+        ConstraintLayout(context).apply {
+            addView(
+                customKeyboardHideButton,
+                ConstraintLayout.LayoutParams(dpBarTool(), dpBarTool()).apply {
+                    endToEnd = ConstraintLayout.LayoutParams.PARENT_ID
+                    topToTop = ConstraintLayout.LayoutParams.PARENT_ID
+                    bottomToBottom = ConstraintLayout.LayoutParams.PARENT_ID
+                },
+            )
+            customKeyboardHideButton.applyFloatingScale(uiScale)
+        }
+    }
+
+    // 进自定义键盘：和菜单页/剪贴板页用同一条 Tab 行 —— 左边返回，右边折叠键盘，中间留空。
     private fun enterCustomKeyboard() {
-        alwaysUi.setCustomKeyboardBack(true, ::returnFromCustomKeyboard)
+        customKeyboardBar = true
+        showCustomKeyboardBar()
+    }
+
+    private fun showCustomKeyboardBar() {
+        // 标题留空，只留返回箭头；external 拿掉标题后的整段宽度，折叠钮贴右。
+        tabUi.setTitle("")
+        tabUi.setBackButtonOnClickListener { returnFromCustomKeyboard() }
+        tabUi.removeExternal()
+        tabUi.addExternal(customKeyboardBarTools, showTitle = true)
+        barStateMachine.push(InputBarStateMachine.TransitionEvent.PageWithBarShown)
+    }
+
+    private fun leaveCustomKeyboardBar() {
+        customKeyboardBar = false
+        tabUi.setBackButtonOnClickListener { }
+        tabUi.setTitle("")
+        tabUi.removeExternal()
     }
 
     private fun returnFromCustomKeyboard() {
-        alwaysUi.setCustomKeyboardBack(false)
+        leaveCustomKeyboardBar()
         keyboardPage.switchKeyboard(".last")
+        barStateMachine.push(InputBarStateMachine.TransitionEvent.PageHidden)
     }
 
     // 悬浮卡缩放：工具栏、候选栏（含展开钮）、Tab 标题统一按同一比例缩。
@@ -275,6 +338,15 @@ class InputBarDelegate(override val di: DI) :
         candidateUi.applyFloatingScale(scale)
         tabUi.applyFloatingScale(scale)
         candidate.applyFloatingScale()
+        // 触发 lazy 创建：容器若还没建，LP 会直接按新系数算；已建则这里改 LP。
+        customKeyboardHideButton.applyFloatingScale(scale)
+        customKeyboardBarTools.requestLayout()
+        val barToolSize = dpBarTool()
+        (customKeyboardHideButton.layoutParams as? ConstraintLayout.LayoutParams)?.let {
+            it.width = barToolSize
+            it.height = barToolSize
+        }
+        customKeyboardBarTools.requestLayout()
     }
 
     fun refreshColors() {
@@ -305,6 +377,11 @@ class InputBarDelegate(override val di: DI) :
         // contents are bound, so both happen in the same layout pass.
         val spec = page?.takeIf { it.showsBar }?.barSpec()
         if (spec == null) {
+            if (customKeyboardBar) {
+                // 从菜单/剪贴板等页面退回来时，统一返回条要顶回去。
+                showCustomKeyboardBar()
+                return
+            }
             barStateMachine.push(InputBarStateMachine.TransitionEvent.PageHidden)
             return
         }
