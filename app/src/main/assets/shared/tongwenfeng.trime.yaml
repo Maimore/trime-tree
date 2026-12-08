@@ -44,6 +44,7 @@ style:
   key_font: symbol.ttf #键盘字体
   key_height: *jpgd4 #键高
   key_long_text_size: 16 #长标签字号
+  key_shadow: 2 #按键阴影高度(dp)，按下时不显示，0 关闭
   key_text_size: 24 #键字号
   key_width: 10.0 #键宽，占屏幕宽的百分比
   label_text_size: 22 #标签字号
