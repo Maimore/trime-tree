@@ -233,7 +233,7 @@ class SwitchOptionPage(di: DI) :
     /** 悬浮卡缩放：右上设置钮在输入栏 external 槽里，得自己缩。 */
     override fun onFloatingScaleChanged(scale: Float) {
         settingsButton.applyFloatingScale(scale)
-        val size = dp((theme.style.run { candidateViewHeight + commentHeight } * scale).toInt())
+        val size = context.dp((theme.style.run { candidateViewHeight + commentHeight } * scale).toInt())
         (settingsButton.layoutParams as? ConstraintLayout.LayoutParams)?.let {
             it.width = size
             it.height = size
