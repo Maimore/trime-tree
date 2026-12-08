@@ -91,6 +91,10 @@ class LiquidPage(di: DI) : InputPage(di) {
         external = liquidLayout.tabsUi.root,
     )
 
+    override fun onFloatingScaleChanged(scale: Float) {
+        if (::liquidLayout.isInitialized) liquidLayout.tabsUi.applyFloatingScale()
+    }
+
     override fun refreshColors() {
         if (::liquidLayout.isInitialized) liquidLayout.refreshColors()
     }

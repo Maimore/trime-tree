@@ -12,6 +12,7 @@ import com.chad.library.adapter4.BaseQuickAdapter
 import com.osfans.trime.data.theme.Theme
 import com.osfans.trime.data.theme.ThemeScope
 import com.osfans.trime.data.theme.model.LiquidKeyboard
+import com.osfans.trime.ime.core.FloatingUiScale
 import com.osfans.trime.ime.keyboard.GestureFrame
 import com.osfans.trime.util.roundedRippleDrawable
 import splitties.dimensions.dp
@@ -37,21 +38,24 @@ class LiquidTabsUi(
         override val ctx = this@LiquidTabsUi.ctx
         private val cornerRadius = ctx.dp(theme.style.candidateCornerRadius)
 
+        // tabs 挂在输入栏的 external 槽里，不在页面内容里，得自己跟着悬浮系数缩。
+        private val scale = FloatingUiScale.factor
+
         val text =
             textView {
-                textSize = theme.style.candidateTextSize
+                textSize = theme.style.candidateTextSize * scale
                 typeface = theme.fonts.candidate
                 setTextColor(scope.colors.candidateTextColor)
             }
 
         override val root =
             view(::GestureFrame) {
-                minimumWidth = dp(40)
+                minimumWidth = dp((40 * scale).toInt())
                 add(
                     text,
                     lParams {
                         gravity = gravityCenter
-                        horizontalPadding = dp(theme.style.candidatePadding)
+                        horizontalPadding = dp((theme.style.candidatePadding * scale).toInt())
                     },
                 )
                 background =
@@ -140,6 +144,11 @@ class LiquidTabsUi(
 
     fun setOnTabClickListener(listener: ((Int) -> Unit)? = null) {
         onTabClick = listener
+    }
+
+    /** 悬浮卡缩放：重建每个 tab，字号与最小宽度按新的系数算。 */
+    fun applyFloatingScale() {
+        adapter.notifyDataSetChanged()
     }
 
     /** Restyles the tabs after a scheme switch; rows re-apply colors on rebind. */
