@@ -201,6 +201,8 @@ class ProfileSettingsFragment : PaddingPreferenceFragment() {
         val ctx = requireContext()
         preferenceScreen = preferenceManager.createPreferenceScreen(ctx).apply {
             addCategory(R.string.storage) {
+                // 只走外部存储，存储模式与外部文件夹同步的选择已废弃，整块隐藏
+                isVisible = false
                 isIconSpaceReserved = false
                 val storageModes = DataStorageMode.entries
                 addPreference(
@@ -251,6 +253,8 @@ class ProfileSettingsFragment : PaddingPreferenceFragment() {
                 )
             }
             addCategory(R.string.synchronization) {
+                // 没有外部同步流程了，手动/定时同步都是空操作，整块隐藏
+                isVisible = false
                 isIconSpaceReserved = false
                 addPreference(R.string.sync_user_data_immediately) {
                     lifecycleScope.launch {
