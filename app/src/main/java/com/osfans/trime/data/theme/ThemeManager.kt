@@ -125,7 +125,7 @@ object ThemeManager {
         return newTheme
     }
 
-    private fun applyTheme(resolvedTheme: ResolvedTheme) {
+    private fun applyTheme(resolvedTheme: ResolvedTheme, force: Boolean = false) {
         val theme = resolvedTheme.theme
         // The findings describe the file this load read; they are not tied to the
         // views, so they are refreshed even when the theme itself is unchanged.
@@ -134,7 +134,11 @@ object ThemeManager {
         // UI tree keeps its views and their injected scope. Replace neither the
         // caches nor the scope in that case, or later scheme changes would update
         // the new global scope while existing views still read the old one.
-        if (::_activeTheme.isInitialized && _activeTheme == theme) return
+        if (::_activeTheme.isInitialized && _activeTheme == theme) {
+            // 内容一致时不换实例，只保留「显式刷新」一次广播，让输入视图重建。
+            if (force) fireChange()
+            return
+        }
         ColorManager.attachTheme(theme)
         activeTheme = theme
     }
@@ -149,10 +153,10 @@ object ThemeManager {
      * Loading runs on [Dispatchers.IO]; state changes and listener callbacks run on the main thread.
      * @return the config id actually in effect; differs from [configId] when a fallback was used.
      */
-    suspend fun selectTheme(configId: String): String {
+    suspend fun selectTheme(configId: String, force: Boolean = false): String {
         val resolvedTheme = withContext(Dispatchers.IO) { getThemeById(configId) }
         return withContext(Dispatchers.Main.immediate) {
-            applyTheme(resolvedTheme)
+            applyTheme(resolvedTheme, force)
             prefs.selectedTheme.setValue(resolvedTheme.configId)
             resolvedTheme.configId
         }
