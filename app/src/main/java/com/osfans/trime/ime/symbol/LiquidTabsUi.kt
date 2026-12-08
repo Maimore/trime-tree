@@ -69,8 +69,8 @@ class LiquidTabsUi(
          */
         fun applyScale(scale: Float) {
             text.textSize = theme.style.candidateTextSize * scale
-            root.minimumWidth = dp((40 * scale).toInt())
-            val padding = dp((theme.style.candidatePadding * scale).toInt())
+            root.minimumWidth = ctx.dp((40 * scale).toInt())
+            val padding = ctx.dp((theme.style.candidatePadding * scale).toInt())
             text.setPadding(padding, 0, padding, 0)
         }
 
