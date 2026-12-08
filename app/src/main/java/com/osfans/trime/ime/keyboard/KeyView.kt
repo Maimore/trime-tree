@@ -312,7 +312,12 @@ class KeyView(
 
     private fun drawLabel(canvas: Canvas, label: String) {
         val textColor = key.getTextColor()
-        val textSize = sp(key.keyTextSize.takeIf { it > 0 } ?: if (label.length > 1 && !label.isIconFont) keyboardView.keyLongTextSize else keyboardView.keyTextSize)
+        val textSize = sp(
+            keyboardView.scaledTextSize(
+                key.keyTextSize.takeIf { it > 0 }
+                    ?: if (label.length > 1 && !label.isIconFont) keyboardView.keyLongTextSize else keyboardView.keyTextSize,
+            ),
+        )
 
         if (label.isIconFont) {
             drawIcon(canvas, label, textSize.toInt(), textColor, key.keyTextOffsetX, key.keyTextOffsetY)
@@ -345,18 +350,28 @@ class KeyView(
         offsetY: Float = 0f,
         isTop: Boolean? = null,
     ) {
-        val halfSize = size / 2
+        // 绘制框取「字号 / 键可用宽 / 键可用高」里的最小值并保持正方形：
+        // 原实现把 px 值当 dp 用（密度 2.75 时放大近 3 倍），悬浮卡缩小按键后
+        // 图标塞不进键、被边界裁掉，看起来就宽高失衡。
+        val box =
+            minOf(
+                size,
+                width - paddingLeft - paddingRight,
+                height - paddingTop - paddingBottom,
+            ).coerceAtLeast(1)
+        val halfSize = box / 2
+        val boxDp = (box / context.resources.displayMetrics.density).toInt().coerceAtLeast(1)
 
         val icon = if (cachedIconName == iconName) {
             cachedIcon!!
         } else {
-            IconicsDrawable(context, iconName.toIconName()).apply {
-                sizeDp = size
-            }.also {
+            IconicsDrawable(context, iconName.toIconName()).also {
                 cachedIcon = it
                 cachedIconName = iconName
             }
         }
+        // 同一张 KeyView 上主图标与符号提示字号不同，尺寸每次按实际框更新。
+        icon.sizeDp = boxDp
 
         if (iconColorFilterColor != color || iconColorFilter == null) {
             iconColorFilter = PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN)
@@ -368,7 +383,7 @@ class KeyView(
 
         val centerY = when (isTop) {
             true -> paddingTop + halfSize + sp(offsetY)
-            false -> height - paddingBottom - size + sp(offsetY)
+            false -> height - paddingBottom - box + sp(offsetY)
             null -> (height - paddingTop - paddingBottom) / 2f + paddingTop + sp(offsetY)
         }
 

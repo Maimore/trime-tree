@@ -241,16 +241,27 @@ class CommonKeyboardActionListener(override val di: DI) : DIAware {
 
             private fun handleTheme(arg: String) {
                 if (arg.isEmpty()) {
-                    // 参数为空时，刷新当前主题
+                    // 参数为空时刷新当前主题：必须 force，否则新载入的结构与现存主题相等，
+                    // applyTheme 会短路，界面不会有任何变化。
                     val themeId = ThemeManager.prefs.selectedTheme.getValue()
-                    service.lifecycleScope.launch { ThemeManager.selectTheme(themeId) }
-                } else {
-                    // 通过主题名称查找对应的配置ID并切换主题
-                    ThemeManager.getAllThemes()
-                        .find { it.name.equals(arg, ignoreCase = true) }?.let { item ->
-                            service.lifecycleScope.launch { ThemeManager.selectTheme(item.configId) }
-                        }
+                    service.lifecycleScope.launch { ThemeManager.selectTheme(themeId, force = true) }
+                    return
                 }
+                // 参数接受显示名、configId、文件名三种写法：
+                // 树新风.trime.yaml -> configId 树新风.trime，传 树新风 / 树新风.trime 都认。
+                val wanted = arg.trim().removeSuffix(".yaml")
+                val themes = ThemeManager.getAllThemes()
+                val matched =
+                    themes.firstOrNull {
+                        it.name.equals(wanted, ignoreCase = true) ||
+                            it.configId.equals(wanted, ignoreCase = true) ||
+                            it.configId.removeSuffix(".trime").equals(wanted, ignoreCase = true)
+                    }
+                if (matched == null) {
+                    Timber.w("set_theme: none of the %d themes matches '%s'", themes.size, arg)
+                    return
+                }
+                service.lifecycleScope.launch { ThemeManager.selectTheme(matched.configId) }
             }
 
             private fun handleClipboard() {

@@ -32,6 +32,9 @@ class KeyboardView(
 
     internal val labelEnter: String
         get() = enterKeyDisplay.keyLabel
+
+    /** 悬浮缩放系数，1f 表示停靠状态。 */
+    internal val textScaleFactor: Float = keyboard.textScaleFactor
     internal val keyTextSize = theme.style.keyTextSize
     internal val keyLongTextSize = theme.style.keyLongTextSize.takeIf { it > 0 } ?: keyTextSize
     internal val symbolTextSize = theme.style.symbolTextSize.takeIf { it > 0 } ?: keyTextSize
@@ -39,6 +42,11 @@ class KeyboardView(
     internal val hookShiftArrow: Boolean by AppPrefs.defaultInstance().keyboard.hookShiftArrow
     internal val hideKeySymbol: Boolean by AppPrefs.defaultInstance().keyboard.hideKeySymbol
     internal val hideKeyHint: Boolean by AppPrefs.defaultInstance().keyboard.hideKeyHint
+
+    /**
+     * 按悬浮缩放系数换算字号。停靠时就是主题原值，悬浮卡缩小时键字同比缩小。
+     */
+    internal fun scaledTextSize(size: Float): Float = size * textScaleFactor
 
     init {
         setWillNotDraw(false)

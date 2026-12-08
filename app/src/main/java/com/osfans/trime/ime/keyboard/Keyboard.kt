@@ -123,6 +123,18 @@ class Keyboard(
     /** Whether this keyboard was laid out for the floating card. */
     val isFloatingLayout: Boolean get() = floating
 
+    /**
+     * 悬浮卡整块等比缩放（键高、卡片宽度都按同一百分比缩），
+     * 主题里 key_text_size 是固定 sp，不跟着缩就会溢出按键。
+     */
+    val textScaleFactor: Float
+        get() =
+            if (floating) {
+                floatingScalePercent.coerceIn(1, FloatingKeyboardGeometry.ABSOLUTE_MAX_WIDTH_PERCENT) / 100f
+            } else {
+                1f
+            }
+
     /** Key area height before the floating scale is applied. */
     val unscaledKeyboardHeight: Int get() = resolvedKeyboardHeight
 
