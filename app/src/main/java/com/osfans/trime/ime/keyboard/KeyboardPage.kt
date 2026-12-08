@@ -168,6 +168,8 @@ class KeyboardPage(di: DI) :
             }
         }
 
+    override val scalesWithFloatingCard: Boolean get() = false
+
     override fun contentView(): View {
         keyboardView = context.frameLayout(R.id.keyboard_view)
         keyboardView.addOnLayoutChangeListener(onKeyboardViewLayoutChangeListener)
@@ -233,9 +235,14 @@ class KeyboardPage(di: DI) :
         baseId: String = target,
         resetInputState: Boolean = true,
     ) {
+        // 记录“上一把”键盘，`.last` 才真的能回去；同一把键盘的重建（悬浮切换等）不刷新它。
+        // 原来这里写成 lastKeyboardId = baseId（新键盘），导致 `.last` 永远指向当前键盘，
+        // 触发 switchKeyboard 的同 id 短路，看起来就是“返回没反应”。
+        if (currentKeyboardBaseId.isNotEmpty() && currentKeyboardBaseId != baseId) {
+            lastKeyboardId = currentKeyboardBaseId
+        }
         currentKeyboardId = target
         currentKeyboardBaseId = baseId
-        lastKeyboardId = baseId
 
         val config = selectKeyboardConfig(target)
         val cached = cachedKeyboards[target]

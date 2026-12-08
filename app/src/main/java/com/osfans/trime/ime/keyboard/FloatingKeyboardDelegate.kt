@@ -278,6 +278,14 @@ class FloatingKeyboardDelegate(override val di: DI) : DIAware {
     /** 当前悬浮缩放百分比；输入栏、候选、预编辑都要按同一比例缩。 */
     val scalePercent: Int get() = currentFloatingScale
 
+    /**
+     * 悬浮卡自身的抬升高度（px），停靠时为 0。
+     * 卡片靠 elevation 浮在输入法窗口上层，同一层级的 popup 会被它压住，
+     * 所以 popup 的 translationZ 必须比这个值更高。
+     */
+    val cardElevationPx: Float
+        get() = if (floatingActive) context.dp(FLOATING_CARD_ELEVATION_DP).toFloat() else 0f
+
     val systemInsets: Insets get() = floatingSystemInsets
 
     /**
