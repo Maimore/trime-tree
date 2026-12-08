@@ -5,9 +5,14 @@
 
 package com.osfans.trime.core.data
 
+import android.Manifest
 import android.annotation.SuppressLint
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
+import android.os.Environment
 import android.util.Base64
+import androidx.core.content.ContextCompat
 import androidx.core.util.AtomicFile
 import com.osfans.trime.TrimeApplication
 import com.osfans.trime.data.prefs.AppPrefs
@@ -93,11 +98,9 @@ object UserDataManager {
     // storage so that data can be accessed before user unlock
     private val dataDir: File = appContext.createDeviceProtectedStorageContext().dataDir
 
-    private val externalFilesDir get() = TrimeApplication.getInstance().externalFilesDir
-
     private val isDirectBootMode get() = TrimeApplication.getInstance().isDirectBootMode
 
-    val userDataDir = File(externalFilesDir, "rime")
+    val userDataDir = DataManager.userDataDir
 
     private val dataStorageMode by AppPrefs.defaultInstance().profile.dataStorageMode
     private var externalRimeTreeUri by AppPrefs.defaultInstance().profile.externalRimeTreeUri
@@ -106,13 +109,28 @@ object UserDataManager {
         @SuppressLint("UseKtx")
         get() = Uri.parse(externalRimeTreeUri)
 
-    fun useExternalSync(): Boolean = dataStorageMode == DataStorageMode.EXTERNAL_SYNC
+    /** 这个 fork 只走外部存储，不再做「从外部文件夹同步」那套 SAF 流程。 */
+    fun useExternalSync(): Boolean = false
+
+    /** 是否已拿到外部存储读写权限（Android 11+ 为「所有文件访问权限」）。 */
+    fun hasAllFilesAccess(): Boolean = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        Environment.isExternalStorageManager()
+    } else {
+        ContextCompat.checkSelfPermission(
+            appContext,
+            Manifest.permission.WRITE_EXTERNAL_STORAGE,
+        ) == PackageManager.PERMISSION_GRANTED
+    }
 
     fun hasExternalAccess(): Boolean = StorageAccess.persistedPermissions().any {
         it.uri == externalRimeDir && it.read && it.write
     }
 
-    fun isStorageAvailable(): Boolean = isDirectBootMode || !useExternalSync() || hasExternalAccess()
+    /** 外部存储是否真的就绪：解锁过了、权限拿到、且分区已挂载并能写。 */
+    fun isStorageAvailable(): Boolean = !isDirectBootMode && hasAllFilesAccess() && isExternalStorageReady()
+
+    @Suppress("DEPRECATION")
+    private fun isExternalStorageReady(): Boolean = Environment.getExternalStorageState() == Environment.MEDIA_MOUNTED && userDataDir.canWrite()
 
     /**
      * Human-readable snapshot of what decides [isStorageAvailable], for logs that must
@@ -121,10 +139,7 @@ object UserDataManager {
     fun storageStateDescription(): String = "directBoot=$isDirectBootMode, mode=$dataStorageMode, " +
         "hasExternalUri=${externalRimeTreeUri.isNotEmpty()}, hasExternalAccess=${hasExternalAccess()}"
 
-    fun isStorageChoiceDone(): Boolean = when (dataStorageMode) {
-        DataStorageMode.APP_STORAGE -> true
-        DataStorageMode.EXTERNAL_SYNC -> externalRimeTreeUri.isNotEmpty()
-    }
+    fun isStorageChoiceDone(): Boolean = hasAllFilesAccess()
 
     /**
      * Bootstraps a usable schema list into the user data dir on first run, so a
