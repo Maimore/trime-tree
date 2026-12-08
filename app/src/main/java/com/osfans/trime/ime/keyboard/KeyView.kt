@@ -8,15 +8,12 @@ package com.osfans.trime.ime.keyboard
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Canvas
-import android.graphics.Outline
 import android.graphics.Paint
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffColorFilter
 import android.graphics.Rect
 import android.graphics.drawable.GradientDrawable
 import android.view.KeyEvent
-import android.view.View
-import android.view.ViewOutlineProvider
 import com.mikepenz.iconics.IconicsDrawable
 import com.mikepenz.iconics.utils.sizeDp
 import com.osfans.trime.data.theme.Theme
@@ -57,9 +54,6 @@ class KeyView(
     private var cachedIcon: IconicsDrawable? = null
     private var cachedIconName: String? = null
 
-    /** 按键阴影高度（px），0 表示主题未开启阴影。 */
-    private val keyShadowPx: Int = context.dp(keyboard.keyShadowDp)
-
     private val cachedLocation = intArrayOf(0, 0)
     private val cachedBounds = Rect()
 
@@ -79,16 +73,6 @@ class KeyView(
 
     init {
         setWillNotDraw(false)
-        if (keyShadowPx > 0) {
-            // 自绘背景没有 outline，需要按按键的圆角矩形自己给一个，才能投出阴影。
-            outlineProvider =
-                object : ViewOutlineProvider() {
-                    override fun getOutline(view: View, outline: Outline) {
-                        outline.setRoundRect(0, 0, view.width, view.height, keyboard.roundCorner)
-                    }
-                }
-            elevation = keyShadowPx.toFloat()
-        }
         isRepeatable = key.click?.isRepeatable ?: false
         isSlideCursor = key.click?.isSlideCursor ?: false
         isSlideDelete = key.click?.isSlideDelete ?: false
@@ -199,8 +183,6 @@ class KeyView(
     fun setPressedState(pressed: Boolean) {
         if (keyPressed != pressed) {
             keyPressed = pressed
-            // 按下时收掉阴影，松开还原。
-            if (keyShadowPx > 0) elevation = if (pressed) 0f else keyShadowPx.toFloat()
             if (pressed) {
                 key.onPressed()
             } else {

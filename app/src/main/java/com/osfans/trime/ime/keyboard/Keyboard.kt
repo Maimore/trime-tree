@@ -43,9 +43,6 @@ class Keyboard(
     internal val verticalGap: Int =
         resolvePositive(selfConfig?.verticalGap, theme.style.verticalGap) { context.dp(it) }
 
-    /** 按鍵陰影高度（dp），0 表示不投影 */
-    val keyShadowDp: Int = theme.style.keyShadow
-
     /** 默認按鍵圓角半徑  */
     val roundCorner: Float =
         resolveNonNegative(selfConfig?.roundCorner, theme.style.roundCorner)
