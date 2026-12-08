@@ -49,13 +49,13 @@ class SetupFragment : Fragment() {
     // Called on window focus changed
     fun sync() {
         val done = page.isDone()
-        val isStorageModePage = page == SetupPage.Mode
         val checkedId = when (prefs.dataStorageMode.getValue()) {
             DataStorageMode.EXTERNAL_SYNC -> R.id.sync_from_external_option
             DataStorageMode.APP_STORAGE -> R.id.app_specific_storage_option
         }
         with(binding) {
-            storageModeOptions.visibility = if (isStorageModePage) View.VISIBLE else View.GONE
+            // 只走外部存储，模式选择已废弃，这里永久隐藏
+            storageModeOptions.visibility = View.GONE
             storageModeOptions.check(checkedId)
 
             stepText.text = page.getStepText(requireContext())

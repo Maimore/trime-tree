@@ -7,11 +7,15 @@ package com.osfans.trime.ui.setup
 
 import android.app.PendingIntent
 import android.content.Intent
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.view.View
 import android.widget.Button
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AlertDialog
+import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -66,6 +70,25 @@ class SetupActivity : FragmentActivity() {
         }
     }
 
+    /** 打开系统里的「所有文件访问权限」开关（Android 10 及以下退化为运行时存储权限申请）。 */
+    fun grantStorageAccess() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val intent = Intent(
+                Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                Uri.parse("package:$packageName"),
+            )
+            runCatching { startActivity(intent) }.onFailure {
+                startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
+            }
+        } else {
+            ActivityCompat.requestPermissions(
+                this,
+                arrayOf(android.Manifest.permission.WRITE_EXTERNAL_STORAGE),
+                REQUEST_STORAGE_PERMISSION,
+            )
+        }
+    }
+
     fun refreshCurrentFragment() {
         val fragment = supportFragmentManager.findFragmentByTag("f${viewPager.currentItem}")
         (fragment as? SetupFragment)?.sync()
@@ -79,6 +102,7 @@ class SetupActivity : FragmentActivity() {
     companion object {
         private var shown = false
         private const val CHANNEL_ID = "setup"
+        private const val REQUEST_STORAGE_PERMISSION = 1001
         private const val NOTIFY_ID = 87463
 
         fun shouldShowUp() = !shown && SetupPage.hasUndonePage()
