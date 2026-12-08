@@ -214,7 +214,7 @@ class ClipboardPage(di: DI, private val initialTab: Int = 0) : InputPage(di) {
             }
         tabUi.label.apply {
             setText(label)
-            textSize = theme.style.candidateTextSize
+            textSize = theme.style.candidateTextSize * 0.7f
             setTypeface(theme.fonts.candidate, Typeface.BOLD)
             setTextColor(scope.colors.keyTextColor)
         }

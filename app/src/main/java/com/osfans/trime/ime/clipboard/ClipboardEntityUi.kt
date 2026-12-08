@@ -39,7 +39,8 @@ class ClipboardEntityUi(
         textView {
             minLines = 1
             maxLines = 4
-            textSize = theme.style.keyTextSize
+            // 原来直接吃 key_text_size（主题里 24），条目太大；改用候选字号的一半偏大档。
+            textSize = theme.style.candidateTextSize * 0.8f
             typeface = theme.fonts.key
             setPaddingDp(8, 4, 8, 4)
             ellipsize = TextUtils.TruncateAt.END
