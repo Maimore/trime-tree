@@ -130,7 +130,12 @@ class CompactCandidateDelegate(override val di: DI) :
                 }
                 // The row does not scroll, so a candidate that is not laid out
                 // can only be reached through the expanded page.
-                setCanExpand(adapter.itemCount > 0 && adapter.total != cnt)
+                // 只要本行放不下（cnt < itemCount）或 Rime 还有没提交上来的候选（total > itemCount），
+                // 就给展开钮。原来只看 total != cnt，重排时会瞬时相等，按钮闪一下就没了。
+                setCanExpand(
+                    adapter.itemCount > 0 &&
+                        (cnt < adapter.itemCount || adapter.total > adapter.itemCount),
+                )
             }
         }
     }
