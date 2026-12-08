@@ -35,7 +35,7 @@ class CandidateUi(
         ctx.constraintLayout {
             add(
                 unrollButton,
-                lParams(dp(40)) {
+                lParams(dp(UNROLL_BUTTON_DP)) {
                     centerVertically()
                     endOfParent()
                 },
@@ -50,8 +50,26 @@ class CandidateUi(
             )
         }
 
+    private var uiScale = 1f
+
+    /** 悬浮卡缩放：展开钮的尺寸也按比例缩。 */
+    fun applyFloatingScale(scale: Float) {
+        if (uiScale == scale) return
+        uiScale = scale
+        unrollButton.applyFloatingScale(scale)
+        unrollButton.layoutParams = unrollButton.layoutParams.apply {
+            width = ctx.dp((UNROLL_BUTTON_DP * scale).toInt())
+            height = ctx.dp((UNROLL_BUTTON_DP * scale).toInt())
+        }
+        root.requestLayout()
+    }
+
     /** Restyles the candidate bar after a scheme switch. */
     fun refreshColors() {
         unrollButton.refreshColors()
+    }
+
+    private companion object {
+        const val UNROLL_BUTTON_DP = 40
     }
 }

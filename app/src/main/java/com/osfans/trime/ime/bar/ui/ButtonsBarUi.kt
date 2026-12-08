@@ -36,6 +36,30 @@ class ButtonsBarUi(
 
     private val defaultButtonSize = theme.style.run { candidateViewHeight + commentHeight }
 
+    private var uiScale = 1f
+
+    /** 按钮与它对应的主题配置，缩放时用来重算外框尺寸。 */
+    private val buttonConfigs = mutableListOf<Pair<ToolButton, ToolBar.Button?>>()
+
+    private fun scaledSize(px: Int): Int = if (px >= 0) (px * uiScale).toInt() else px
+
+    /** 悬浮卡缩放：按钮外框也按比例缩，图标/文字由 ToolButton 自己缩。 */
+    fun applyFloatingScale(scale: Float) {
+        if (uiScale == scale) return
+        uiScale = scale
+        buttonConfigs.forEach { (button, config) ->
+            button.applyFloatingScale(scale)
+            // firstButton 挂在外层 ViewAnimator 里（matchParent），外框尺寸由 AlwaysUi 负责。
+            if (button === firstButton) return@forEach
+            val (width, height) = getButtonSize(config)
+            button.layoutParams = button.layoutParams.apply {
+                this.width = width
+                this.height = height
+            }
+        }
+        root.requestLayout()
+    }
+
     private fun toolButton(
         buttonConfig: ToolBar.Button?,
         @DrawableRes icon: Int = 0,
@@ -59,9 +83,11 @@ class ButtonsBarUi(
     init {
         val buttons = theme.toolBar.buttons
         firstButton = buttons.firstOrNull()?.let { toolButton(it) }
+        firstButton?.let { buttonConfigs += it to buttons.firstOrNull() }
 
         buttons.drop(1).forEach { config ->
             val button = toolButton(config)
+            buttonConfigs += button to config
             val size = getButtonSize(config)
             val lParams = FlexboxLayout.LayoutParams(size.first, size.second).apply {
                 marginEnd = ctx.dp(theme.toolBar.buttonSpacing)
@@ -74,8 +100,8 @@ class ButtonsBarUi(
         val sizeList = config?.size?.takeIf { it.size == 2 } ?: List(2) { customDefaultSize }
         val (width, height) = sizeList
 
-        val finalWidth = if (width >= 0) ctx.dp(width) else width
-        val finalHeight = if (height >= 0) ctx.dp(height) else height
+        val finalWidth = scaledSize(if (width >= 0) ctx.dp(width) else width)
+        val finalHeight = scaledSize(if (height >= 0) ctx.dp(height) else height)
 
         return finalWidth to finalHeight
     }

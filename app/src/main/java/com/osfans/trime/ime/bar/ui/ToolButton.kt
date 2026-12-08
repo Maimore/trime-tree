@@ -70,6 +70,8 @@ class ToolButton(context: Context, private val scope: ThemeScope) : GestureFrame
     private var floatingButton = false
 
     private var fontSize = 0f
+    private var basePadding = 0
+    private var uiScale = 1f
     private var colorStateList: ColorStateList? = null
 
     constructor(
@@ -78,7 +80,8 @@ class ToolButton(context: Context, private val scope: ThemeScope) : GestureFrame
         scope: ThemeScope,
     ) : this(context, scope) {
         applyIconTint()
-        image.padding = dp(4)
+        basePadding = dp(4)
+        image.padding = basePadding
         setIcon(icon)
     }
 
@@ -104,9 +107,9 @@ class ToolButton(context: Context, private val scope: ThemeScope) : GestureFrame
         styleOn = fg.styleOn
         floatingButton = keyAction.command == "floating_keyboard"
 
-        val padding = dp(fg.padding)
-        image.padding = padding
-        label.padding = padding
+        basePadding = dp(fg.padding)
+        image.padding = basePadding
+        label.padding = basePadding
 
         fontSize = fg.fontSize
         label.textSize = fontSize
@@ -153,6 +156,28 @@ class ToolButton(context: Context, private val scope: ThemeScope) : GestureFrame
         if (!floatingButton || option != null || styleOn.isEmpty()) return
         val next = if (active) styleOn else config?.foreground?.style.orEmpty()
         if (next == singleStyle) return
+        singleStyle = next
+        updateContent()
+    }
+
+    /**
+     * 悬浮卡缩放：图标、文字、内边距一起按同一比例缩。
+     * 之前只缩了外框尺寸，label 是 Horizontal 自动挤压模式，所以字形被横向压扁、ic@ 不变。
+     */
+    fun applyFloatingScale(scale: Float) {
+        if (uiScale == scale) return
+        uiScale = scale
+        val padding = (basePadding * scale).toInt()
+        image.padding = padding
+        label.padding = padding
+        label.textSize = fontSize * scale
+        updateContent()
+    }
+
+    /** 临时换图标样式（统一返回按钮用），传 null 恢复主题里的 style。 */
+    fun setStyleOverride(style: String?) {
+        val next = style ?: config?.foreground?.style.orEmpty()
+        if (option != null || next == singleStyle) return
         singleStyle = next
         updateContent()
     }
@@ -236,7 +261,7 @@ class ToolButton(context: Context, private val scope: ThemeScope) : GestureFrame
         } else if (style.startsWith("ic@")) {
             val icon = "cmd_${style.substring(3)}"
             IconicsDrawable(context, icon).apply {
-                sizeDp = fontSize.toInt()
+                sizeDp = (fontSize * uiScale).toInt()
             }
         } else {
             null

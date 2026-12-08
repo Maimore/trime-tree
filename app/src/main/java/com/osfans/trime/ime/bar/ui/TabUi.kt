@@ -8,6 +8,7 @@ package com.osfans.trime.ime.bar.ui
 import android.content.Context
 import android.graphics.Typeface
 import android.view.View
+import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.view.isVisible
 import com.osfans.trime.R
 import com.osfans.trime.data.theme.Theme
@@ -58,7 +59,11 @@ class TabUi(
 
     private var external: View? = null
 
-    private val size = ctx.dp(theme.style.run { candidateViewHeight + commentHeight })
+    private var uiScale = 1f
+
+    private val baseSize = theme.style.run { candidateViewHeight + commentHeight }
+
+    private val size: Int get() = ctx.dp((baseSize * uiScale).toInt())
 
     override val root =
         constraintLayout {
@@ -77,6 +82,30 @@ class TabUi(
                 },
             )
         }
+
+    /** 悬浮卡缩放：返回钮、标题字号跟着一起缩。 */
+    fun applyFloatingScale(scale: Float) {
+        if (uiScale == scale) return
+        uiScale = scale
+        backButton.applyFloatingScale(scale)
+        titleText.textSize = theme.style.candidateTextSize * scale
+        updateSize()
+    }
+
+    private fun updateSize() {
+        val size = size
+        (backButton.layoutParams as? ConstraintLayout.LayoutParams)?.let {
+            it.width = size
+            it.height = size
+        }
+        (titleText.layoutParams as? ConstraintLayout.LayoutParams)?.let {
+            it.height = size
+        }
+        external?.let {
+            (it.layoutParams as? ConstraintLayout.LayoutParams)?.let { lp -> lp.height = size }
+        }
+        root.requestLayout()
+    }
 
     fun setBackButtonOnClickListener(block: () -> Unit) {
         backButton.setOnClickListener {
