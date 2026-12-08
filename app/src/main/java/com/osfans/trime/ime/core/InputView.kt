@@ -400,8 +400,17 @@ class InputView(
     }
 
     /** Scales the bar and paddings; the keys are rebuilt after the gesture. */
+
+    // 当前悬浮缩放系数；停靠时是 1f。
+    private fun currentFloatingScaleFactor(): Float = if (floatingKeyboard.isActive) floatingKeyboard.scalePercent / 100f else 1f
+
     private fun applyFloatingChrome() {
         floatingKeyboard.applyChromeScale()
+        // 栏高按比例缩了，但栏内文字/图标是固定 sp/dp 建的，这里把同一系数传下去。
+        val scale = currentFloatingScaleFactor()
+        FloatingUiScale.update(scale)
+        inputBar.applyFloatingScale(scale)
+        preedit.applyFloatingScale(scale)
         floatingKeyboard.setBaseFixedCardHeight(floatingBaseFixedHeightPx)
         val inputBarHeight = barSlotHeightPx
         pageHost.setBarHeight(inputBarHeight)
