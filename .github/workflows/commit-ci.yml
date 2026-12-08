@@ -4,9 +4,7 @@
 
 name: Commit
 on:
-  push:
-    branches:
-      - '**'
+  workflow_dispatch:
 
 env:
   CI_NAME: Commit CI
