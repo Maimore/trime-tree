@@ -10,13 +10,43 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+
+  <!-- 树干：沿用原字形，改为棕色 -->
   <group android:scaleX="0.4004963"
       android:scaleY="0.4004963"
       android:translateX="25.477318"
       android:translateY="21.442587">
     <group android:translateY="134.87401">
       <path android:pathData="M128.15625,-0L15.078125,-0L15.078125,-11.8125L65.703125,-11.8125L65.703125,-41.046875L32.515625,-41.046875Q28.015625,-41.046875,24.921875,-44.140625Q21.828125,-47.234375,21.828125,-52.296875L21.828125,-96.75L35.328125,-96.75L35.328125,-58.484375Q35.328125,-53.421875,39.828125,-53.421875L65.703125,-53.421875L65.703125,-106.875L78.65625,-106.875L78.65625,-53.421875L102.28125,-53.421875Q107.90625,-53.421875,107.90625,-58.484375L107.90625,-96.75L120.84375,-96.75L120.84375,-52.296875Q120.84375,-47.234375,117.75,-44.140625Q114.65625,-41.046875,109.59375,-41.046875L78.65625,-41.046875L78.65625,-11.8125L128.15625,-11.8125L128.15625,-0Z"
-          android:fillColor="#000000"/>
+          android:fillColor="#7B5235"/>
     </group>
+  </group>
+  <!-- 树叶：大小/角度各不相同，且全部收在自适应图标的安全区内，圆形遮罩下不会被裁 -->
+  <group android:translateX="53.6" android:translateY="33.6" android:pivotX="0" android:pivotY="0" android:rotation="-6" android:scaleX="1.08" android:scaleY="1.08">
+    <path android:pathData="M 0,0 C -3.4,-4 -3.1,-8 0,-10.4 C 3.1,-8 3.4,-4 0,0 Z" android:fillColor="#43A047"/>
+  </group>
+  <group android:translateX="56.8" android:translateY="34.4" android:pivotX="0" android:pivotY="0" android:rotation="26" android:scaleX="0.54" android:scaleY="0.54">
+    <path android:pathData="M 0,0 C -3.4,-4 -3.1,-8 0,-10.4 C 3.1,-8 3.4,-4 0,0 Z" android:fillColor="#4CAF50"/>
+  </group>
+  <group android:translateX="34.5" android:translateY="38.2" android:pivotX="0" android:pivotY="0" android:rotation="-16" android:scaleX="0.82" android:scaleY="0.82">
+    <path android:pathData="M 0,0 C -3.4,-4 -3.1,-8 0,-10.4 C 3.1,-8 3.4,-4 0,0 Z" android:fillColor="#4CAF50"/>
+  </group>
+  <group android:translateX="34.5" android:translateY="45.8" android:pivotX="0" android:pivotY="0" android:rotation="-66" android:scaleX="0.72" android:scaleY="0.72">
+    <path android:pathData="M 0,0 C -3.4,-4 -3.1,-8 0,-10.4 C 3.1,-8 3.4,-4 0,0 Z" android:fillColor="#66BB6A"/>
+  </group>
+  <group android:translateX="40.2" android:translateY="37.4" android:pivotX="0" android:pivotY="0" android:rotation="20" android:scaleX="0.46" android:scaleY="0.46">
+    <path android:pathData="M 0,0 C -3.4,-4 -3.1,-8 0,-10.4 C 3.1,-8 3.4,-4 0,0 Z" android:fillColor="#66BB6A"/>
+  </group>
+  <group android:translateX="73.5" android:translateY="38.4" android:pivotX="0" android:pivotY="0" android:rotation="14" android:scaleX="0.84" android:scaleY="0.84">
+    <path android:pathData="M 0,0 C -3.4,-4 -3.1,-8 0,-10.4 C 3.1,-8 3.4,-4 0,0 Z" android:fillColor="#43A047"/>
+  </group>
+  <group android:translateX="68.1" android:translateY="37.2" android:pivotX="0" android:pivotY="0" android:rotation="-18" android:scaleX="0.5" android:scaleY="0.5">
+    <path android:pathData="M 0,0 C -3.4,-4 -3.1,-8 0,-10.4 C 3.1,-8 3.4,-4 0,0 Z" android:fillColor="#4CAF50"/>
+  </group>
+  <group android:translateX="73.6" android:translateY="46.2" android:pivotX="0" android:pivotY="0" android:rotation="64" android:scaleX="0.68" android:scaleY="0.68">
+    <path android:pathData="M 0,0 C -3.4,-4 -3.1,-8 0,-10.4 C 3.1,-8 3.4,-4 0,0 Z" android:fillColor="#4CAF50"/>
+  </group>
+  <group android:translateX="57.2" android:translateY="63.4" android:pivotX="0" android:pivotY="0" android:rotation="38" android:scaleX="0.42" android:scaleY="0.42">
+    <path android:pathData="M 0,0 C -3.4,-4 -3.1,-8 0,-10.4 C 3.1,-8 3.4,-4 0,0 Z" android:fillColor="#66BB6A"/>
   </group>
 </vector>
