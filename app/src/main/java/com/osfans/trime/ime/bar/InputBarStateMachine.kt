@@ -18,6 +18,9 @@ object InputBarStateMachine {
         Always,
         Candidate,
         Tab,
+
+        // 自定义键盘的统一返回条（单开一条，不占 Tab 行的 external 槽）
+        Custom,
     }
 
     enum class BooleanKey : EventStateMachine.BooleanStateKey {
@@ -34,6 +37,15 @@ object InputBarStateMachine {
         PageWithBarShown({
             from(Always) transitTo Tab
             from(Candidate) transitTo Tab
+            from(Custom) transitTo Tab
+        }),
+        CustomKeyboardShown({
+            from(Always) transitTo Custom
+            from(Candidate) transitTo Custom
+        }),
+        CustomKeyboardHidden({
+            from(Custom) transitTo Candidate on (CandidateEmpty to false)
+            from(Custom) transitTo Always
         }),
         PageHidden({
             // candidate state has higher priority so here it goes first

@@ -17,7 +17,6 @@ import android.widget.ViewAnimator
 import android.widget.inline.InlineContentView
 import androidx.annotation.Keep
 import androidx.annotation.RequiresApi
-import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import com.osfans.trime.R
@@ -32,8 +31,8 @@ import com.osfans.trime.data.theme.Theme
 import com.osfans.trime.data.theme.ThemeScope
 import com.osfans.trime.ime.bar.ui.AlwaysUi
 import com.osfans.trime.ime.bar.ui.CandidateUi
+import com.osfans.trime.ime.bar.ui.CustomKeyboardBarUi
 import com.osfans.trime.ime.bar.ui.TabUi
-import com.osfans.trime.ime.bar.ui.ToolButton
 import com.osfans.trime.ime.broadcast.InputBroadcastReceiver
 import com.osfans.trime.ime.candidates.compact.CompactCandidateDelegate
 import com.osfans.trime.ime.core.TrimeInputMethodService
@@ -247,6 +246,7 @@ class InputBarDelegate(override val di: DI) :
             add(alwaysUi.root, lParams(matchParent, matchParent))
             add(candidateUi.root, lParams(matchParent, matchParent))
             add(tabUi.root, lParams(matchParent, matchParent))
+            add(customKeyboardBarUi.root, lParams(matchParent, matchParent))
 
             evalAlwaysUiState()
             ClipboardHelper.addOnUpdateListener(onClipboardUpdateListener)
@@ -277,57 +277,25 @@ class InputBarDelegate(override val di: DI) :
         return action.removePrefix("Keyboard_") !in nonCustomKeyboardTargets
     }
 
-    // 统一返回条右侧的折叠键盘钮。
-    private val customKeyboardHideButton by lazy {
-        ToolButton(context, R.drawable.ic_baseline_arrow_drop_down_24, scope).apply {
-            setOnClickListener { service.requestHideSelf(0) }
-            onSwipe = swipeDownHideKeyboardCallback
-        }
+    // 统一返回条：单开一条，左边返回、右边折叠键盘，和页面 Tab 行互不干扰。
+    private val customKeyboardBarUi by lazy {
+        CustomKeyboardBarUi(
+            context,
+            scope,
+            onBack = { returnFromCustomKeyboard() },
+            onHide = { service.requestHideSelf(0) },
+        )
     }
 
-    private fun dpBarTool(): Int = context.dp((themedHeight * uiScale).toInt())
-
-    // 统一返回条：靠右的折叠键盘钮（返回箭头由 TabUi 的返回钮负责）。
-    private val customKeyboardBarTools by lazy {
-        ConstraintLayout(context).apply {
-            addView(
-                customKeyboardHideButton,
-                ConstraintLayout.LayoutParams(dpBarTool(), dpBarTool()).apply {
-                    endToEnd = ConstraintLayout.LayoutParams.PARENT_ID
-                    topToTop = ConstraintLayout.LayoutParams.PARENT_ID
-                    bottomToBottom = ConstraintLayout.LayoutParams.PARENT_ID
-                },
-            )
-            customKeyboardHideButton.applyFloatingScale(uiScale)
-        }
-    }
-
-    // 进自定义键盘：和菜单页/剪贴板页用同一条 Tab 行 —— 左边返回，右边折叠键盘，中间留空。
     private fun enterCustomKeyboard() {
         customKeyboardBar = true
-        showCustomKeyboardBar()
-    }
-
-    private fun showCustomKeyboardBar() {
-        // 标题留空，只留返回箭头；external 拿掉标题后的整段宽度，折叠钮贴右。
-        tabUi.setTitle("")
-        tabUi.setBackButtonOnClickListener { returnFromCustomKeyboard() }
-        tabUi.removeExternal()
-        tabUi.addExternal(customKeyboardBarTools, showTitle = true)
-        barStateMachine.push(InputBarStateMachine.TransitionEvent.PageWithBarShown)
-    }
-
-    private fun leaveCustomKeyboardBar() {
-        customKeyboardBar = false
-        tabUi.setBackButtonOnClickListener { }
-        tabUi.setTitle("")
-        tabUi.removeExternal()
+        barStateMachine.push(InputBarStateMachine.TransitionEvent.CustomKeyboardShown)
     }
 
     private fun returnFromCustomKeyboard() {
-        leaveCustomKeyboardBar()
+        customKeyboardBar = false
         keyboardPage.switchKeyboard(".last")
-        barStateMachine.push(InputBarStateMachine.TransitionEvent.PageHidden)
+        barStateMachine.push(InputBarStateMachine.TransitionEvent.CustomKeyboardHidden)
     }
 
     // 悬浮卡缩放：工具栏、候选栏（含展开钮）、Tab 标题统一按同一比例缩。
@@ -338,15 +306,7 @@ class InputBarDelegate(override val di: DI) :
         candidateUi.applyFloatingScale(scale)
         tabUi.applyFloatingScale(scale)
         candidate.applyFloatingScale()
-        // 触发 lazy 创建：容器若还没建，LP 会直接按新系数算；已建则这里改 LP。
-        customKeyboardHideButton.applyFloatingScale(scale)
-        customKeyboardBarTools.requestLayout()
-        val barToolSize = dpBarTool()
-        (customKeyboardHideButton.layoutParams as? ConstraintLayout.LayoutParams)?.let {
-            it.width = barToolSize
-            it.height = barToolSize
-        }
-        customKeyboardBarTools.requestLayout()
+        customKeyboardBarUi.applyFloatingScale(scale)
     }
 
     fun refreshColors() {
@@ -377,14 +337,11 @@ class InputBarDelegate(override val di: DI) :
         // contents are bound, so both happen in the same layout pass.
         val spec = page?.takeIf { it.showsBar }?.barSpec()
         if (spec == null) {
-            if (customKeyboardBar) {
-                // 从菜单/剪贴板等页面退回来时，统一返回条要顶回去。
-                showCustomKeyboardBar()
-                return
-            }
             barStateMachine.push(InputBarStateMachine.TransitionEvent.PageHidden)
             return
         }
+        // 打开任何页面（菜单、剪贴板、符号…）就退出统一返回条，别和页面自己的 Tab 行抢状态。
+        customKeyboardBar = false
         // Another page with a bar may have left its extra view behind; the
         // state machine only clears it when the bar leaves the tab state.
         tabUi.removeExternal()
