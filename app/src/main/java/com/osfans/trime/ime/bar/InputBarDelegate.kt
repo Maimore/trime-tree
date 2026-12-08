@@ -31,7 +31,6 @@ import com.osfans.trime.data.theme.Theme
 import com.osfans.trime.data.theme.ThemeScope
 import com.osfans.trime.ime.bar.ui.AlwaysUi
 import com.osfans.trime.ime.bar.ui.CandidateUi
-import com.osfans.trime.ime.bar.ui.CustomKeyboardBarUi
 import com.osfans.trime.ime.bar.ui.TabUi
 import com.osfans.trime.ime.broadcast.InputBroadcastReceiver
 import com.osfans.trime.ime.candidates.compact.CompactCandidateDelegate
@@ -146,9 +145,6 @@ class InputBarDelegate(override val di: DI) :
             // ViewAnimator keeps that touch target even when its child becomes GONE.
             if (barStateMachine.currentState != InputBarStateMachine.State.Always) return@AlwaysUi
             if (action.isNotEmpty()) {
-                // 主题里自定义到工具栏的 Keyboard_* 钮：进自定义键盘后 bar 切成统一返回条。
-                // 中英切换、默认/回切/前后切换只是换键盘，不算进自定义键盘，不该出返回钮。
-                if (shouldEnterCustomKeyboard(action)) enterCustomKeyboard()
                 commonKeyboardActionListener.listener.onAction(theme.resolveAction(action))
             } else {
                 navigator.open(InputRoute.Switches)
@@ -246,7 +242,6 @@ class InputBarDelegate(override val di: DI) :
             add(alwaysUi.root, lParams(matchParent, matchParent))
             add(candidateUi.root, lParams(matchParent, matchParent))
             add(tabUi.root, lParams(matchParent, matchParent))
-            add(customKeyboardBarUi.root, lParams(matchParent, matchParent))
 
             evalAlwaysUiState()
             ClipboardHelper.addOnUpdateListener(onClipboardUpdateListener)
@@ -260,44 +255,6 @@ class InputBarDelegate(override val di: DI) :
 
     /** Restyles the bar after a scheme switch without rebuilding its views. */
 
-    // 这些 Keyboard_* 只是切键盘状态（中英、默认、回切、前后切换），不进统一返回。
-    private val nonCustomKeyboardTargets = setOf(
-        "ascii",
-        "default",
-        "last",
-        "last_lock",
-        "next",
-        "prior",
-    )
-
-    private var customKeyboardBar = false
-
-    private fun shouldEnterCustomKeyboard(action: String): Boolean {
-        if (!action.startsWith("Keyboard_")) return false
-        return action.removePrefix("Keyboard_") !in nonCustomKeyboardTargets
-    }
-
-    // 统一返回条：单开一条，左边返回、右边折叠键盘，和页面 Tab 行互不干扰。
-    private val customKeyboardBarUi by lazy {
-        CustomKeyboardBarUi(
-            context,
-            scope,
-            onBack = { returnFromCustomKeyboard() },
-            onHide = { service.requestHideSelf(0) },
-        )
-    }
-
-    private fun enterCustomKeyboard() {
-        customKeyboardBar = true
-        barStateMachine.push(InputBarStateMachine.TransitionEvent.CustomKeyboardShown)
-    }
-
-    private fun returnFromCustomKeyboard() {
-        customKeyboardBar = false
-        keyboardPage.switchKeyboard(".last")
-        barStateMachine.push(InputBarStateMachine.TransitionEvent.CustomKeyboardHidden)
-    }
-
     // 悬浮卡缩放：工具栏、候选栏（含展开钮）、Tab 标题统一按同一比例缩。
     fun applyFloatingScale(scale: Float) {
         if (uiScale == scale) return
@@ -306,7 +263,6 @@ class InputBarDelegate(override val di: DI) :
         candidateUi.applyFloatingScale(scale)
         tabUi.applyFloatingScale(scale)
         candidate.applyFloatingScale()
-        customKeyboardBarUi.applyFloatingScale(scale)
     }
 
     fun refreshColors() {
@@ -340,8 +296,6 @@ class InputBarDelegate(override val di: DI) :
             barStateMachine.push(InputBarStateMachine.TransitionEvent.PageHidden)
             return
         }
-        // 打开任何页面（菜单、剪贴板、符号…）就退出统一返回条，别和页面自己的 Tab 行抢状态。
-        customKeyboardBar = false
         // Another page with a bar may have left its extra view behind; the
         // state machine only clears it when the bar leaves the tab state.
         tabUi.removeExternal()
