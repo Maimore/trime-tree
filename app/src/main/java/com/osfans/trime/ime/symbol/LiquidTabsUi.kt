@@ -38,24 +38,21 @@ class LiquidTabsUi(
         override val ctx = this@LiquidTabsUi.ctx
         private val cornerRadius = ctx.dp(theme.style.candidateCornerRadius)
 
-        // tabs 挂在输入栏的 external 槽里，不在页面内容里，得自己跟着悬浮系数缩。
-        private val scale = FloatingUiScale.factor
-
         val text =
             textView {
-                textSize = theme.style.candidateTextSize * scale
+                textSize = theme.style.candidateTextSize
                 typeface = theme.fonts.candidate
                 setTextColor(scope.colors.candidateTextColor)
             }
 
         override val root =
             view(::GestureFrame) {
-                minimumWidth = dp((40 * scale).toInt())
+                minimumWidth = dp(40)
                 add(
                     text,
                     lParams {
                         gravity = gravityCenter
-                        horizontalPadding = dp((theme.style.candidatePadding * scale).toInt())
+                        horizontalPadding = dp(theme.style.candidatePadding)
                     },
                 )
                 background =
@@ -64,6 +61,17 @@ class LiquidTabsUi(
 
         fun setText(str: String) {
             text.text = str
+        }
+
+        /**
+         * 悬浮系数必须每次 bind 现取：RecyclerView 复用 holder，
+         * 要是在构造时抓一次，先建的和后建的会停在不同的系数上，字号就一大一小。
+         */
+        fun applyScale(scale: Float) {
+            text.textSize = theme.style.candidateTextSize * scale
+            root.minimumWidth = dp((40 * scale).toInt())
+            val padding = dp((theme.style.candidatePadding * scale).toInt())
+            text.setPadding(padding, 0, padding, 0)
         }
 
         fun setActive(active: Boolean) {
@@ -101,6 +109,7 @@ class LiquidTabsUi(
                 holder.ui.apply {
                     setText(item!!.label)
                     setActive(position == selected)
+                    applyScale(FloatingUiScale.factor)
                     root.run {
                         layoutParams = ViewGroup.LayoutParams(wrapContent, matchParent)
                     }
