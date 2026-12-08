@@ -11,11 +11,13 @@ import android.graphics.Color
 import android.view.View
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.view.isVisible
+import androidx.core.view.updateLayoutParams
 import com.osfans.trime.core.CandidateProto
 import com.osfans.trime.data.theme.Theme
 import com.osfans.trime.data.theme.ThemeScope
 import com.osfans.trime.data.theme.model.GeneralStyle
 import com.osfans.trime.ime.core.AutoScaleTextView
+import com.osfans.trime.ime.core.FloatingUiScale
 import com.osfans.trime.ime.keyboard.GestureFrame
 import com.osfans.trime.util.roundedRippleDrawable
 import splitties.dimensions.dp
@@ -49,8 +51,10 @@ class CandidateItemUi(
     private val theme: Theme
         get() = scope.theme
 
-    private val textSize = theme.style.candidateTextSize
-    private val commentSize = theme.style.commentTextSize
+    private val baseTextSize = theme.style.candidateTextSize
+    private val baseCommentSize = theme.style.commentTextSize
+    private val baseHeight = theme.style.candidateViewHeight
+    private val basePadding = theme.style.candidatePadding
 
     // Read at use time so a scheme switch re-binds rows with the new colors.
     private val textColor: Int get() = scope.colors.candidateTextColor
@@ -66,7 +70,7 @@ class CandidateItemUi(
     private val text =
         view(::AutoScaleTextView) {
             id = View.generateViewId()
-            this.textSize = this@CandidateItemUi.textSize
+            this.textSize = this@CandidateItemUi.baseTextSize
             typeface = theme.fonts.candidate
             isSingleLine = true
             gravity = gravityCenter
@@ -76,7 +80,7 @@ class CandidateItemUi(
     private val comment =
         view(::AutoScaleTextView) {
             id = View.generateViewId()
-            this.textSize = commentSize
+            this.textSize = baseCommentSize
             typeface = theme.fonts.comment
             isSingleLine = true
             gravity = gravityCenter
@@ -84,7 +88,7 @@ class CandidateItemUi(
         }
 
     private val content = constraintLayout {
-        horizontalPadding = dp(theme.style.candidatePadding)
+        horizontalPadding = dp(basePadding)
         when (commentPosition) {
             GeneralStyle.CommentPosition.RIGHT -> {
                 add(
@@ -152,10 +156,24 @@ class CandidateItemUi(
     override val root = view(::GestureFrame) {
         add(
             content,
-            lParams(wrapContent, dp(theme.style.candidateViewHeight)) {
+            lParams(wrapContent, dp(baseHeight)) {
                 gravity = gravityCenter
             },
         )
+    }
+
+    /**
+     * 悬浮卡缩放：候选文字、注音、行高、内边距统一按当前系数缩。
+     * RecyclerView 复用同一个 item，所以每次 bind 时重算一次即可。
+     */
+    private fun applyFloatingScale() {
+        val scale = FloatingUiScale.factor
+        text.textSize = baseTextSize * scale
+        comment.textSize = baseCommentSize * scale
+        content.horizontalPadding = ctx.dp((basePadding * scale).toInt())
+        content.updateLayoutParams<ConstraintLayout.LayoutParams> {
+            height = ctx.dp((baseHeight * scale).toInt())
+        }
     }
 
     @SuppressLint("UseKtx")
@@ -168,6 +186,7 @@ class CandidateItemUi(
         val cornerRadius = ctx.dp(theme.style.candidateCornerRadius)
         val contentColor = if (highlighted) hlBackColor else Color.TRANSPARENT
 
+        applyFloatingScale()
         content.background = roundedRippleDrawable(hlBackColor, cornerRadius, contentColor)
         text.text = item.text
         text.setTextColor(tColor)
