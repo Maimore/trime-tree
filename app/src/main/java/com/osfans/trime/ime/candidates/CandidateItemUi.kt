@@ -11,7 +11,6 @@ import android.graphics.Color
 import android.view.View
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.view.isVisible
-import androidx.core.view.updateLayoutParams
 import com.osfans.trime.core.CandidateProto
 import com.osfans.trime.data.theme.Theme
 import com.osfans.trime.data.theme.ThemeScope
@@ -171,9 +170,9 @@ class CandidateItemUi(
         text.textSize = baseTextSize * scale
         comment.textSize = baseCommentSize * scale
         content.horizontalPadding = ctx.dp((basePadding * scale).toInt())
-        content.updateLayoutParams<ConstraintLayout.LayoutParams> {
-            height = ctx.dp((baseHeight * scale).toInt())
-        }
+        // content 的父容器是 GestureFrame（FrameLayout），它的 LayoutParams 不是
+        // ConstraintLayout.LayoutParams，只能直接改 height，不能强转类型。
+        content.layoutParams.height = ctx.dp((baseHeight * scale).toInt())
     }
 
     @SuppressLint("UseKtx")
