@@ -43,6 +43,15 @@ open class PreeditUi(
             onMoveCursor = this@PreeditUi.onMoveCursor
         }
 
+    private var uiScale = 1f
+
+    /** 悬浮卡缩放：预编辑（正在输入的拼音串）字号也缩。 */
+    fun applyFloatingScale(scale: Float) {
+        if (uiScale == scale) return
+        uiScale = scale
+        preedit.textSize = theme.preedit.foreground.fontSize * scale
+    }
+
     override val root =
         object : LinearLayout(ctx) {
             override fun onInterceptTouchEvent(ev: MotionEvent?): Boolean = false

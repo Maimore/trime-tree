@@ -66,6 +66,10 @@ class PreeditDelegate(override val di: DI) :
         }
 
     /** Restyles the text and its background after a scheme switch. */
+
+    // 转发悬浮缩放，交给 PreeditUi 落字号。
+    fun applyFloatingScale(scale: Float) = ui.applyFloatingScale(scale)
+
     fun refreshColors() {
         ui.refreshColors()
         setupPreeditBackground(ui.preedit)
