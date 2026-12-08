@@ -409,6 +409,7 @@ class InputView(
         // 栏高按比例缩了，但栏内文字/图标是固定 sp/dp 建的，这里把同一系数传下去。
         val scale = currentFloatingScaleFactor()
         FloatingUiScale.update(scale)
+        pageHost.setContentScale(scale)
         inputBar.applyFloatingScale(scale)
         preedit.applyFloatingScale(scale)
         floatingKeyboard.setBaseFixedCardHeight(floatingBaseFixedHeightPx)
@@ -418,6 +419,9 @@ class InputView(
             height = keyboardBottomPaddingPx
         }
         updateBottomPaddingMargin()
+        // 悬浮卡自带 elevation，会盖住同层的 popup（按键提示/长按预览）；把 popup 抬到卡片之上。
+        popup.root.translationZ =
+            if (floatingKeyboard.isActive) floatingKeyboard.cardElevationPx + dp(2).toFloat() else 0f
         val sidePadding = keyboardSidePaddingPx
         // The page content is inset by the side padding; the bar keeps its own
         // padding so its background still spans the full width.
