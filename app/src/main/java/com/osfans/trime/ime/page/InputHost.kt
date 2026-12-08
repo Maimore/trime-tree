@@ -61,8 +61,24 @@ class InputHost(override val di: DI) : DIAware {
     private var currentPage: InputPage? = null
     private var currentView: View? = null
 
+    init {
+        // 卡片尺寸变化时重算：页面换了宽高，逻辑尺寸也要跟着变。
+        contentSlot.addOnLayoutChangeListener { _, l, t, r, b, oldL, oldT, oldR, oldB ->
+            if (l != oldL || t != oldT || r != oldR || b != oldB) applyContentScale()
+        }
+    }
+
     private var totalHeightPx = 0
     private var contentHidden = false
+
+    /**
+     * 悬浮卡缩放系数（1f 停靠）。
+     *
+     * 页面里的字号/内边距都是建视图时按固定 dp 算死的，没法逐个改，
+     * 所以这里用「先按 slot/scale 的逻辑尺寸排版，再整体缩回去」的办法：
+     * 视觉上等价于把整块内容按 scale 打印在同样大的区域里。
+     */
+    private var contentScale = 1f
 
     /**
      * Whether the shared bar may be shown at all (the "hide input bar"
@@ -76,6 +92,33 @@ class InputHost(override val di: DI) : DIAware {
             field = value
             currentPage?.let { setBarVisible(barVisibleFor(it)) }
         }
+
+    /** 悬浮卡缩放：整页内容等比缩，停在 1f 即恢复。 */
+    fun setContentScale(scale: Float) {
+        if (contentScale == scale) return
+        contentScale = scale
+        applyContentScale()
+    }
+
+    private fun applyContentScale() {
+        val width = contentSlot.width - contentSlot.paddingLeft - contentSlot.paddingRight
+        val height = contentSlot.height - contentSlot.paddingTop - contentSlot.paddingBottom
+        if (width <= 0 || height <= 0) return
+        // 键盘页的按键本身已经按百分比缩过，不能再缩第二次。
+        val scale = if (currentPage?.scalesWithFloatingCard == false) 1f else contentScale
+        val children = contentSlot.childCount
+        for (i in 0 until children) {
+            val child = contentSlot.getChildAt(i)
+            child.pivotX = 0f
+            child.pivotY = 0f
+            child.scaleX = scale
+            child.scaleY = scale
+            (child.layoutParams as? FrameLayout.LayoutParams)?.let {
+                it.width = (width / scale).toInt()
+                it.height = (height / scale).toInt()
+            }
+        }
+    }
 
     /** Called after the current page changed; set by the input view. */
     var onPageChanged: ((InputPage?) -> Unit)? = null
@@ -203,6 +246,8 @@ class InputHost(override val di: DI) : DIAware {
 
         currentPage = page
         currentView = newView
+        // 新页是按 MATCH_PARENT 加进来的，这里立刻改成“逻辑尺寸 + 缩放”。
+        applyContentScale()
         if (!page.observesWhileHidden) {
             broadcaster.addReceiver(page)
         }

@@ -52,6 +52,14 @@ abstract class InputPage(override val di: DI) : DIAware {
      */
     open val showsBar: Boolean get() = true
 
+    /**
+     * Whether the page content follows the floating card's scale.
+     * The keyboard page does not: its keys are already scaled by
+     * `Keyboard.floatingScalePercent`, so scaling the page again would shrink
+     * them twice.
+     */
+    open val scalesWithFloatingCard: Boolean get() = true
+
     /** Contents of the bar for pages that want a title, a back button or extra views. */
     open fun barSpec(): InputBarSpec? = null
 
