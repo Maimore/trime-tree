@@ -9,6 +9,7 @@ import android.app.Dialog
 import android.view.View
 import android.widget.PopupMenu
 import android.widget.Toast
+import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.lifecycle.lifecycleScope
 import com.osfans.trime.R
 import com.osfans.trime.core.RimeApi
@@ -228,6 +229,17 @@ class SwitchOptionPage(di: DI) :
     }
 
     override fun barSpec(): InputBarSpec = InputBarSpec(external = barExternalView)
+
+    /** 悬浮卡缩放：右上设置钮在输入栏 external 槽里，得自己缩。 */
+    override fun onFloatingScaleChanged(scale: Float) {
+        settingsButton.applyFloatingScale(scale)
+        val size = dp((theme.style.run { candidateViewHeight + commentHeight } * scale).toInt())
+        (settingsButton.layoutParams as? ConstraintLayout.LayoutParams)?.let {
+            it.width = size
+            it.height = size
+        }
+        barExternalView.requestLayout()
+    }
 
     override fun onShown() {
         rime.launchOnReady { api ->
