@@ -37,6 +37,7 @@ import com.osfans.trime.ime.candidates.compact.CompactCandidateDelegate
 import com.osfans.trime.ime.core.TrimeInputMethodService
 import com.osfans.trime.ime.keyboard.CommonKeyboardActionListener
 import com.osfans.trime.ime.keyboard.KeyBehavior
+import com.osfans.trime.ime.keyboard.KeyboardPage
 import com.osfans.trime.ime.page.InputNavigator
 import com.osfans.trime.ime.page.InputPage
 import com.osfans.trime.ime.page.InputRoute
@@ -68,6 +69,10 @@ class InputBarDelegate(override val di: DI) :
     private val theme: Theme get() = scope.theme
     private val navigator: InputNavigator by instance()
     private val commonKeyboardActionListener: CommonKeyboardActionListener by instance()
+
+    private val keyboardPage: KeyboardPage by instance()
+
+    private var uiScale = 1f
     private val candidate: CompactCandidateDelegate by instance()
     private val rime: RimeConnection by instance()
 
@@ -140,6 +145,8 @@ class InputBarDelegate(override val di: DI) :
             // ViewAnimator keeps that touch target even when its child becomes GONE.
             if (barStateMachine.currentState != InputBarStateMachine.State.Always) return@AlwaysUi
             if (action.isNotEmpty()) {
+                // 主题里自定义到工具栏的 Keyboard_* 钮：进自定义键盘，并让左上钮变统一返回。
+                if (action.startsWith("Keyboard_")) enterCustomKeyboard()
                 commonKeyboardActionListener.listener.onAction(theme.resolveAction(action))
             } else {
                 navigator.open(InputRoute.Switches)
@@ -249,6 +256,27 @@ class InputBarDelegate(override val di: DI) :
     }
 
     /** Restyles the bar after a scheme switch without rebuilding its views. */
+
+    // 进自定义键盘：左上主钮换 back 图标，点击回到上一个键盘。
+    private fun enterCustomKeyboard() {
+        alwaysUi.setCustomKeyboardBack(true, ::returnFromCustomKeyboard)
+    }
+
+    private fun returnFromCustomKeyboard() {
+        alwaysUi.setCustomKeyboardBack(false)
+        keyboardPage.switchKeyboard(".last")
+    }
+
+    // 悬浮卡缩放：工具栏、候选栏（含展开钮）、Tab 标题统一按同一比例缩。
+    fun applyFloatingScale(scale: Float) {
+        if (uiScale == scale) return
+        uiScale = scale
+        alwaysUi.applyFloatingScale(scale)
+        candidateUi.applyFloatingScale(scale)
+        tabUi.applyFloatingScale(scale)
+        candidate.applyFloatingScale()
+    }
+
     fun refreshColors() {
         view.background =
             scope.decorDrawable(
