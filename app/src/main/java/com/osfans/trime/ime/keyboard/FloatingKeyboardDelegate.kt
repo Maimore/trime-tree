@@ -275,6 +275,9 @@ class FloatingKeyboardDelegate(override val di: DI) : DIAware {
 
     val isActive: Boolean get() = floatingActive
 
+    /** 当前悬浮缩放百分比；输入栏、候选、预编辑都要按同一比例缩。 */
+    val scalePercent: Int get() = currentFloatingScale
+
     val systemInsets: Insets get() = floatingSystemInsets
 
     /**

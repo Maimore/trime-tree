@@ -48,6 +48,9 @@ class KeyboardView(
      */
     internal fun scaledTextSize(size: Float): Float = size * textScaleFactor
 
+    /** 主题里的偏移量（dp）也要同比缩，否则缩小的键上符号会跑出边界。 */
+    internal fun scaledOffset(value: Float): Float = value * textScaleFactor
+
     init {
         setWillNotDraw(false)
         buildKeyViews()
