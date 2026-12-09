@@ -67,6 +67,15 @@ class CompactCandidateDelegate(override val di: DI) :
     private var canExpand = false
 
     /**
+     * 同一次组字里只要溢出过一次，展开钮就一直留着。
+     *
+     * 悬浮/停靠来回切时，卡片宽度和条目尺寸是一起变的，逐次按几何采样会在
+     * "刚好全部放得下"的边界上跳来跳去，按钮就闪来闪去。
+     * 组字结束（候选清空）时清零，短组字全程放得下就从头到尾不出现。
+     */
+    private var overflowedThisComposition = false
+
+    /**
      * Whether some candidates are not laid out in the row, i.e. expanding would
      * show more. Only the unroll button reads it.
      */
@@ -84,6 +93,8 @@ class CompactCandidateDelegate(override val di: DI) :
     // 悬浮缩放后重建行，让每个 item 按新系数重算字号与行高。
     fun applyFloatingScale() {
         adapter.notifyDataSetChanged()
+        // 宽度和条目尺寸同时变了，等这一帧布局落定再按新几何重算一次。
+        view.post { refreshCanExpand() }
     }
 
     fun refreshColors() {
@@ -130,37 +141,46 @@ class CompactCandidateDelegate(override val di: DI) :
                 }
                 // The row does not scroll, so a candidate that is not laid out
                 // can only be reached through the expanded page.
-                // 判据只能看"这一条是不是真的落在栏里"：本行不滚动，放不下的候选
-                // 照样被摆到可视区外，childCount 一直等于 itemCount，
-                // 拿 cnt 去比只会恒假，展开钮就永远出不来。
-                setCanExpand(
-                    adapter.itemCount > 0 &&
-                        (visibleChildCount() < adapter.itemCount || adapter.total > adapter.itemCount),
-                )
-            }
-
-            /** 完全落在可视区里的子项个数；横向溢出的、被裁掉的都不算。 */
-            private fun visibleChildCount(): Int {
-                val left = paddingLeft
-                val top = paddingTop
-                val right = width - paddingRight
-                val bottom = height - paddingBottom
-                if (right <= left || bottom <= top) return 0
-                var count = 0
-                for (i in 0 until childCount) {
-                    val child = getChildAt(i)
-                    if (child == null) continue
-                    if (child.left >= left &&
-                        child.right <= right &&
-                        child.top >= top &&
-                        child.bottom <= bottom
-                    ) {
-                        count++
-                    }
-                }
-                return count
+                refreshCanExpand()
             }
         }
+    }
+
+    /**
+     * 展开钮的唯一判据：本行不滚动，放不下的候选照样被摆到可视区外，
+     * childCount 一直等于 itemCount，拿它去比只会恒假，所以只能数
+     * "四条边都落在栏里"的子项。
+     */
+    private fun refreshCanExpand() {
+        // 还没量过尺寸时几何没有意义，等 onLayoutCompleted 再来。
+        if (view.width <= 0 || view.height <= 0) return
+        val overflow =
+            adapter.itemCount > 0 &&
+                (visibleCandidateCount() < adapter.itemCount || adapter.total > adapter.itemCount)
+        if (overflow) overflowedThisComposition = true
+        setCanExpand(adapter.itemCount > 0 && (overflow || overflowedThisComposition))
+    }
+
+    /** 完全落在可视区里的子项个数；横向溢出的、被裁掉的都不算。 */
+    private fun visibleCandidateCount(): Int {
+        val rv = view
+        val left = rv.paddingLeft
+        val top = rv.paddingTop
+        val right = rv.width - rv.paddingRight
+        val bottom = rv.height - rv.paddingBottom
+        if (right <= left || bottom <= top) return 0
+        var count = 0
+        for (i in 0 until rv.childCount) {
+            val child = rv.getChildAt(i) ?: continue
+            if (child.left >= left &&
+                child.right <= right &&
+                child.top >= top &&
+                child.bottom <= bottom
+            ) {
+                count++
+            }
+        }
+        return count
     }
 
     private val separatorDrawable by lazy {
@@ -229,6 +249,7 @@ class CompactCandidateDelegate(override val di: DI) :
 
         // An empty list may not trigger `FlexboxLayoutManager#onLayoutCompleted()`.
         if (candidates.isEmpty()) {
+            overflowedThisComposition = false
             setCanExpand(false)
         }
     }
