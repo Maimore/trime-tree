@@ -6,6 +6,7 @@
 
 package com.osfans.trime.ime.page
 
+import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
 import android.view.ContextThemeWrapper
@@ -211,13 +212,17 @@ class InputHost(override val di: DI) : DIAware {
                 }
                 addListener(
                     object : AnimatorListenerAdapter() {
-                        override fun onAnimationEnd(animation: ValueAnimator) {
+                        // AnimatorListenerAdapter 里回调参数是 Animator，写成 ValueAnimator 会
+                        // "overrides nothing"；要判类型再 smart cast。
+                        override fun onAnimationEnd(animation: Animator) {
                             barSlot.updateLayoutParams<LinearLayout.LayoutParams> {
                                 height = ViewGroup.LayoutParams.WRAP_CONTENT
                             }
                             child.alpha = 1f
                             if (!visible) barSlot.visibility = View.GONE
-                            if (barAnimator === animation) barAnimator = null
+                            if (animation is ValueAnimator && barAnimator === animation) {
+                                barAnimator = null
+                            }
                         }
                     },
                 )
