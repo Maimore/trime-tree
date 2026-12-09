@@ -18,6 +18,7 @@ import com.osfans.trime.data.clip.FavoriteHelper
 import com.osfans.trime.data.prefs.AppPrefs
 import com.osfans.trime.data.theme.Theme
 import com.osfans.trime.data.theme.ThemeScope
+import com.osfans.trime.ime.core.FloatingUiScale
 import com.osfans.trime.ime.core.InputTabLayout
 import com.osfans.trime.ime.core.TrimeInputMethodService
 import com.osfans.trime.ime.page.InputBarSpec
@@ -214,9 +215,18 @@ class ClipboardPage(di: DI, private val initialTab: Int = 0) : InputPage(di) {
             }
         tabUi.label.apply {
             setText(label)
-            textSize = theme.style.candidateTextSize * 0.7f
+            // 这里的标题在输入栏里，不随页面内容缩放，得自己乘系数；
+            // 停靠时系数是 1.0，就是主题原值，不会再比别处小一圈。
+            textSize = theme.style.candidateTextSize * FloatingUiScale.factor
             setTypeface(theme.fonts.candidate, Typeface.BOLD)
             setTextColor(scope.colors.keyTextColor)
+        }
+    }
+
+    override fun onFloatingScaleChanged(scale: Float) {
+        if (!everShown) return
+        clipboardLayout.titleUi.tabLayout.reconfigureTabs { tabUi, position ->
+            configureTab(tabUi, position)
         }
     }
 
