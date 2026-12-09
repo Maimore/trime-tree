@@ -130,12 +130,35 @@ class CompactCandidateDelegate(override val di: DI) :
                 }
                 // The row does not scroll, so a candidate that is not laid out
                 // can only be reached through the expanded page.
-                // 只要本行放不下（cnt < itemCount）或 Rime 还有没提交上来的候选（total > itemCount），
-                // 就给展开钮。原来只看 total != cnt，重排时会瞬时相等，按钮闪一下就没了。
+                // 判据只能看"这一条是不是真的落在栏里"：本行不滚动，放不下的候选
+                // 照样被摆到可视区外，childCount 一直等于 itemCount，
+                // 拿 cnt 去比只会恒假，展开钮就永远出不来。
                 setCanExpand(
                     adapter.itemCount > 0 &&
-                        (cnt < adapter.itemCount || adapter.total > adapter.itemCount),
+                        (visibleChildCount() < adapter.itemCount || adapter.total > adapter.itemCount),
                 )
+            }
+
+            /** 完全落在可视区里的子项个数；横向溢出的、被裁掉的都不算。 */
+            private fun visibleChildCount(): Int {
+                val left = paddingLeft
+                val top = paddingTop
+                val right = width - paddingRight
+                val bottom = height - paddingBottom
+                if (right <= left || bottom <= top) return 0
+                var count = 0
+                for (i in 0 until childCount) {
+                    val child = getChildAt(i)
+                    if (child == null) continue
+                    if (child.left >= left &&
+                        child.right <= right &&
+                        child.top >= top &&
+                        child.bottom <= bottom
+                    ) {
+                        count++
+                    }
+                }
+                return count
             }
         }
     }
