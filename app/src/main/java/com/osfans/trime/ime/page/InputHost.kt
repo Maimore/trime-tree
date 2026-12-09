@@ -32,6 +32,11 @@ import timber.log.Timber
  * know any concrete page.
  */
 class InputHost(override val di: DI) : DIAware {
+    private companion object {
+        /** 页切换统一 130ms：够看出是淡入，又不会拖到影响打字。 */
+        const val PAGE_TRANSITION_MS = 130L
+    }
+
     private val context: ContextThemeWrapper by instance()
     private val broadcaster: InputBroadcaster by instance()
 
@@ -330,7 +335,9 @@ class InputHost(override val di: DI) : DIAware {
             TransitionSet().apply {
                 enterAnimation?.let { addTransition(it) }
                 exitAnimation?.let { addTransition(it) }
-                duration = 100
+                // 进和出必须同速：一快一慢会让交叉淡入变成"先空一帧再出现"。
+                duration = PAGE_TRANSITION_MS
+                ordering = TransitionSet.ORDERING_TOGETHER
             },
         )
     }
