@@ -6,7 +6,9 @@
 package com.osfans.trime.ime.switches
 
 import android.app.Dialog
+import android.view.Gravity
 import android.view.View
+import android.widget.FrameLayout
 import android.widget.PopupMenu
 import android.widget.Toast
 import androidx.constraintlayout.widget.ConstraintLayout
@@ -23,6 +25,7 @@ import com.osfans.trime.data.theme.Theme
 import com.osfans.trime.data.theme.ThemeScope
 import com.osfans.trime.ime.bar.ui.ToolButton
 import com.osfans.trime.ime.broadcast.InputBroadcastReceiver
+import com.osfans.trime.ime.core.FloatingUiScale
 import com.osfans.trime.ime.core.TrimeInputMethodService
 import com.osfans.trime.ime.dialog.EnabledSchemaPickerDialog
 import com.osfans.trime.ime.page.InputBarSpec
@@ -217,15 +220,24 @@ class SwitchOptionPage(di: DI) :
     }
 
     private val barExternalView by lazy {
-        context.constraintLayout {
-            val size = dp(theme.style.run { candidateViewHeight + commentHeight })
+        // 用 FrameLayout 而不是 ConstraintLayout：齿轮只靠 endOfParent 没有竖直约束，
+        // 悬浮时栏高和按钮高度分两步更新，就会上下错位、被圆角栏底切掉。
+        // FrameLayout + END|CENTER_VERTICAL 永远贴着右边并竖直居中。
+        FrameLayout(context).apply {
             add(
                 settingsButton,
-                lParams(size, size) {
-                    endOfParent()
-                },
+                FrameLayout.LayoutParams(
+                    settingsButtonSize(),
+                    settingsButtonSize(),
+                    Gravity.END or Gravity.CENTER_VERTICAL,
+                ),
             )
         }
+    }
+
+    private fun settingsButtonSize(): Int {
+        val base = theme.style.run { candidateViewHeight + commentHeight }
+        return context.dp((base * FloatingUiScale.factor).toInt())
     }
 
     override fun barSpec(): InputBarSpec = InputBarSpec(external = barExternalView)
@@ -233,10 +245,11 @@ class SwitchOptionPage(di: DI) :
     /** 悬浮卡缩放：右上设置钮在输入栏 external 槽里，得自己缩。 */
     override fun onFloatingScaleChanged(scale: Float) {
         settingsButton.applyFloatingScale(scale)
-        val size = context.dp((theme.style.run { candidateViewHeight + commentHeight } * scale).toInt())
-        (settingsButton.layoutParams as? ConstraintLayout.LayoutParams)?.let {
+        val size = settingsButtonSize()
+        (settingsButton.layoutParams as? FrameLayout.LayoutParams)?.let {
             it.width = size
             it.height = size
+            it.gravity = Gravity.END or Gravity.CENTER_VERTICAL
         }
         barExternalView.requestLayout()
     }
