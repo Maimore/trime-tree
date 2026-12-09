@@ -247,6 +247,11 @@ class ToolButton(context: Context, private val scope: ThemeScope) : GestureFrame
     }
 
     private fun updateContent() {
+        // 用图标资源建的按钮（展开钮、菜单页齿轮等）没有 config，也就没有 style；
+        // 这里再走一遍会把 setIcon 放进去的图标清掉、换成一个空 label，
+        // 于是缩放一次（悬浮↔停靠来回切）图标就"消失"了。
+        if (config == null) return
+
         val style = if (option != null && optionStyles.size == 2) {
             optionStyles[if (optionEnabled) 1 else 0]
         } else {
