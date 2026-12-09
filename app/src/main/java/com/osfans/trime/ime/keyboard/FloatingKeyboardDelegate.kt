@@ -750,10 +750,36 @@ class FloatingKeyboardDelegate(override val di: DI) : DIAware {
 
     private fun setFloatingCollapsed(collapsed: Boolean) {
         if (floatingCollapsed == collapsed) return
+        val card = keyboardView
+        // 卡片是按"占可用区间的比例"定位的，高度一变就会被重新算到别的位置，
+        // 看着就是折叠时整块往下跳一下。记下折叠前的底边，重排后钉回原处，
+        // 只让上边收起来/放出去，位置不动。
+        val bottomBefore =
+            if (floatingActive && card != null && card.height > 0) {
+                card.top + card.translationY + card.height
+            } else {
+                null
+            }
         floatingCollapsed = collapsed
         prefs.floatingKeyboard.collapsed.setValue(collapsed)
         applyFloatingCollapsedState()
         positionFloatingCard()
+        if (bottomBefore != null && card != null) {
+            // 等这一帧布局（含上面那次按比例的重排）落定后再校正。
+            card.postOnAnimation {
+                card.postOnAnimation {
+                    if (floatingDragging || card.height <= 0) return@postOnAnimation
+                    val delta = bottomBefore - (card.top + card.translationY + card.height)
+                    if (delta != 0f) {
+                        card.translationY = clampFloatingY(card.translationY + delta, card.height, card.top)
+                        updateDragHandlePosition()
+                        updatePreeditTranslation()
+                        // 记回新的比例，之后键盘高度变化重排也停在这个位置。
+                        saveFloatingPosition()
+                    }
+                }
+            }
+        }
         service.requestInputViewInsetsUpdate()
     }
 
