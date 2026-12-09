@@ -70,8 +70,11 @@ class LiquidTabsUi(
         fun applyScale(scale: Float) {
             text.textSize = theme.style.candidateTextSize * scale
             root.minimumWidth = ctx.dp((40 * scale).toInt())
+            // 内边距只留在 root 上（建视图时 lParams 就是给 root 设的）。
+            // 文字再叠一层的话左右各多一份，tab 之间就空得离谱。
             val padding = ctx.dp((theme.style.candidatePadding * scale).toInt())
-            text.setPadding(padding, 0, padding, 0)
+            text.setPadding(0, 0, 0, 0)
+            root.setPadding(padding, 0, padding, 0)
         }
 
         fun setActive(active: Boolean) {
