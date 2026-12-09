@@ -5,12 +5,10 @@
 
 package com.osfans.trime.ime.candidates.unrolled.page
 
-import android.view.Gravity
 import android.view.ViewGroup
 import androidx.recyclerview.widget.LinearSmoothScroller
 import androidx.recyclerview.widget.RecyclerView
 import androidx.transition.Fade
-import androidx.transition.Slide
 import androidx.transition.Transition
 import com.google.android.flexbox.AlignItems
 import com.google.android.flexbox.FlexboxLayoutManager
@@ -28,9 +26,7 @@ class FlexboxUnrolledCandidatePage(di: DI) : BaseUnrolledCandidatePage(di) {
     /** The page fills the board, so it fades in place instead of sliding over the grid. */
     override fun enterAnimation(from: InputPage?): Transition = Fade()
 
-    override fun exitAnimation(to: InputPage?): Transition = Slide().apply {
-        slideEdge = Gravity.TOP
-    }
+    override fun exitAnimation(to: InputPage?): Transition = Fade()
 
     override val adapter by lazy {
         object : PagingCandidateViewAdapter(scope) {
