@@ -6,6 +6,7 @@
 package com.osfans.trime.ime.clipboard
 
 import com.osfans.trime.data.clip.ClipboardEntity
+import com.osfans.trime.data.clip.DraftEntity
 import com.osfans.trime.data.clip.FavoriteEntity
 
 /**
@@ -22,3 +23,5 @@ data class ClipboardItem(
 fun ClipboardEntity.toClipboardItem() = ClipboardItem(id = id, text = text, pinned = pinned, mask = sensitive)
 
 fun FavoriteEntity.toClipboardItem() = ClipboardItem(id = id, text = text, pinned = false, mask = false)
+
+fun DraftEntity.toClipboardItem() = ClipboardItem(id = id, text = text, pinned = false, mask = false)

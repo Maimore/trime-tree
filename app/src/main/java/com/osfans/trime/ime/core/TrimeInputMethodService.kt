@@ -42,6 +42,7 @@ import com.osfans.trime.core.RimeKeyMapping
 import com.osfans.trime.core.RimeMessage
 import com.osfans.trime.daemon.RimeConnection
 import com.osfans.trime.daemon.RimeDaemon
+import com.osfans.trime.data.clip.DraftHelper
 import com.osfans.trime.data.prefs.AppPrefs
 import com.osfans.trime.data.prefs.PreferenceDelegate
 import com.osfans.trime.data.prefs.PreferenceDelegateProvider
@@ -76,6 +77,7 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
     private val jobs = Channel<Job>(capacity = Channel.UNLIMITED)
 
     private val prefs = AppPrefs.defaultInstance()
+    private var lastDraftSnapshot = ""
     private lateinit var decorView: View
     private lateinit var contentView: FrameLayout
     private lateinit var lastKnownConfig: Configuration
@@ -749,10 +751,51 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
                 candidatesView?.updateCursorAnchor(contentSize)
             }
         }
+        captureDraftSnapshot()
+    }
+
+    /**
+     * 草稿快照：老版本 draft 的行为——键盘在普通文本框出现时和收起时，各把输入框的
+     * 整段内容记一条进草稿表。密码类输入框、要求不留个人化数据的框直接跳过。
+     */
+    private fun captureDraftSnapshot() {
+        val limit = prefs.clipboard.draftMaxSize.getValue()
+        if (limit <= 0) return
+        val attribute = currentInputEditorInfo ?: return
+        if ((attribute.imeOptions and EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) != 0) return
+        if (isPasswordField(attribute.inputType)) return
+        val connection = currentInputConnection ?: return
+        val text =
+            try {
+                val extracted = connection.getExtractedText(ExtractedTextRequest(), 0) ?: return
+                extracted.text?.toString()?.trim().orEmpty()
+            } catch (e: Exception) {
+                Timber.w("captureDraftSnapshot: ${e.message}")
+                return
+            }
+        if (text.isEmpty() || text == lastDraftSnapshot) return
+        lastDraftSnapshot = text
+        DraftHelper.addNewEntity(text, limit)
+    }
+
+    private fun isPasswordField(inputType: Int): Boolean {
+        val variation = inputType and InputType.TYPE_MASK_VARIATION
+        return when (inputType and InputType.TYPE_MASK_CLASS) {
+            InputType.TYPE_CLASS_TEXT ->
+                variation == InputType.TYPE_TEXT_VARIATION_PASSWORD ||
+                    variation == InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD ||
+                    variation == InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD
+
+            InputType.TYPE_CLASS_NUMBER ->
+                variation == InputType.TYPE_NUMBER_VARIATION_PASSWORD
+
+            else -> false
+        }
     }
 
     override fun onFinishInputView(finishingInput: Boolean) {
         Timber.d("onFinishInputView: finishingInput=$finishingInput")
+        captureDraftSnapshot()
         editorGeneration++
         decorLocationUpdated = false
         inputView?.onInputViewHidden()

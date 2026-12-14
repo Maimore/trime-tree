@@ -9,14 +9,17 @@ import androidx.room.Database
 import androidx.room.RoomDatabase
 
 @Database(
-    version = 1,
+    version = 2,
     entities = [
         ClipboardEntity::class,
         FavoriteEntity::class,
+        DraftEntity::class,
     ],
 )
 abstract class ClipDatabase : RoomDatabase() {
     abstract fun clipboardDao(): ClipboardDao
 
     abstract fun favoriteDao(): FavoriteDao
+
+    abstract fun draftDao(): DraftDao
 }

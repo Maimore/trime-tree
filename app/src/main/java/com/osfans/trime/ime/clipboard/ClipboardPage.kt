@@ -8,12 +8,14 @@ package com.osfans.trime.ime.clipboard
 import android.app.AlertDialog
 import android.content.Intent
 import android.graphics.Typeface
+import android.widget.EditText
 import androidx.lifecycle.lifecycleScope
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.map
 import com.osfans.trime.R
 import com.osfans.trime.data.clip.ClipboardHelper
+import com.osfans.trime.data.clip.DraftHelper
 import com.osfans.trime.data.clip.FavoriteHelper
 import com.osfans.trime.data.prefs.AppPrefs
 import com.osfans.trime.data.theme.Theme
@@ -32,9 +34,16 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import org.kodein.di.DI
 import org.kodein.di.instance
+import splitties.dimensions.dp
 import splitties.views.recyclerview.verticalLayoutManager
 
 class ClipboardPage(di: DI, private val initialTab: Int = 0) : InputPage(di) {
+    companion object {
+        const val TAB_CLIPBOARD = 0
+        const val TAB_FAVORITE = 1
+        const val TAB_DRAFT = 2
+        const val TAB_COUNT = 3
+    }
 
     override val route: InputRoute
         get() = InputRoute.Clipboard(initialTab)
@@ -55,11 +64,15 @@ class ClipboardPage(di: DI, private val initialTab: Int = 0) : InputPage(di) {
     private val clipboardEntitiesPager by lazy {
         Pager(PagingConfig(pageSize = 16)) { ClipboardHelper.allEntities() }
     }
+    private val draftEntitiesPager by lazy {
+        Pager(PagingConfig(pageSize = 16)) { DraftHelper.allEntities() }
+    }
     private val favoriteEntitiesPager by lazy {
         Pager(PagingConfig(pageSize = 16)) { FavoriteHelper.allEntities() }
     }
     private var clipboardEntitiesSubmitJob: Job? = null
     private var favoriteEntitiesSubmitJob: Job? = null
+    private var draftEntitiesSubmitJob: Job? = null
 
     private val clipboardEntitiesAdapter by lazy {
         object : ClipboardAdapter(scope, clipboardMaskSensitive) {
@@ -100,6 +113,62 @@ class ClipboardPage(di: DI, private val initialTab: Int = 0) : InputPage(di) {
 
             override val enableClipActions: Boolean = true
         }
+    }
+
+    private val draftEntitiesAdapter by lazy {
+        object : DraftAdapter(scope) {
+            override fun onPaste(item: ClipboardItem) {
+                service.commitText(item.text)
+                if (clipboardReturnAfterPaste) {
+                    navigator.resetTo(InputRoute.Keyboard)
+                }
+            }
+
+            override fun onEdit(item: ClipboardItem) {
+                promptEditDraft(item)
+            }
+
+            override fun onShare(item: ClipboardItem) {
+                launchTextSharing(item.text)
+            }
+
+            override fun onSegment(item: ClipboardItem) {
+                navigator.open(InputRoute.Segments(item.text, item.mask))
+            }
+
+            override fun onFavorite(item: ClipboardItem) {
+                // 收进收藏后草稿就没必要留一份了。
+                FavoriteHelper.addNewEntity(item.text)
+                service.lifecycleScope.launch { DraftHelper.delete(item.id) }
+            }
+
+            override fun onDelete(id: Int) {
+                service.lifecycleScope.launch { DraftHelper.delete(id) }
+            }
+        }
+    }
+
+    /** 草稿只有一条纯文本内容，改动就地弹个输入框，不走剪贴板那套编辑页。 */
+    private fun promptEditDraft(item: ClipboardItem) {
+        val input =
+            EditText(context).apply {
+                setText(item.text)
+                setPadding(context.dp(20), context.dp(12), context.dp(20), context.dp(12))
+                setSelection(item.text.length)
+            }
+        val dialog =
+            AlertDialog
+                .Builder(context)
+                .setTitle(R.string.draft_title)
+                .setView(input)
+                .setPositiveButton(R.string.ok) { _, _ ->
+                    val text = input.text.toString()
+                    if (text.isNotBlank()) {
+                        service.lifecycleScope.launch { DraftHelper.updateText(item.id, text) }
+                    }
+                }.setNegativeButton(R.string.cancel, null)
+                .create()
+        service.showDialog(dialog)
     }
 
     private val favoriteEntitiesAdapter by lazy {
@@ -149,13 +218,23 @@ class ClipboardPage(di: DI, private val initialTab: Int = 0) : InputPage(di) {
         }
     }
 
+    private val draftPage by lazy {
+        ClipboardPageUi(context).apply {
+            recyclerView.apply {
+                layoutManager = verticalLayoutManager()
+                adapter = draftEntitiesAdapter
+            }
+        }
+    }
+
     override fun contentView() = ClipboardLayout(context, scope).apply {
         clipboardLayout = this
         clipboardPagesAdapter = object : ClipboardPagesAdapter() {
-            override fun getItemCount(): Int = 2
+            override fun getItemCount(): Int = TAB_COUNT
             override fun onCreatePage(position: Int): ClipboardPageUi = when (position) {
-                0 -> clipboardPage
-                else -> favoritePage
+                TAB_CLIPBOARD -> clipboardPage
+                TAB_FAVORITE -> favoritePage
+                else -> draftPage
             }
         }
         viewPager.apply {
@@ -166,15 +245,14 @@ class ClipboardPage(di: DI, private val initialTab: Int = 0) : InputPage(di) {
                 configureTab(tabUi, position)
             }
             deleteAllButton.setOnClickListener {
-                val currentItem = viewPager.currentItem
-                when (currentItem) {
-                    0 -> promptDeleteAll {
+                when (viewPager.currentItem) {
+                    TAB_CLIPBOARD -> promptDeleteAll {
                         ClipboardHelper.deleteAll(ClipboardHelper.haveUnpinned())
                     }
 
-                    else -> promptDeleteAll {
-                        FavoriteHelper.deleteAll()
-                    }
+                    TAB_FAVORITE -> promptDeleteAll { FavoriteHelper.deleteAll() }
+
+                    else -> promptDeleteAll { DraftHelper.deleteAll() }
                 }
             }
         }
@@ -210,8 +288,9 @@ class ClipboardPage(di: DI, private val initialTab: Int = 0) : InputPage(di) {
     ) {
         val label =
             when (position) {
-                0 -> R.string.clipboard
-                else -> R.string.collection
+                TAB_CLIPBOARD -> R.string.clipboard
+                TAB_FAVORITE -> R.string.collection
+                else -> R.string.draft_title
             }
         tabUi.label.apply {
             setText(label)
@@ -219,8 +298,8 @@ class ClipboardPage(di: DI, private val initialTab: Int = 0) : InputPage(di) {
             // 停靠时系数是 1.0，就是主题原值，不会再比别处小一圈。
             textSize = theme.style.candidateTextSize * FloatingUiScale.factor
             setTypeface(theme.fonts.candidate, Typeface.BOLD)
-            setTextColor(scope.colors.keyTextColor)
         }
+        tabUi.setColor(scope.colors.keyTextColor)
     }
 
     override fun onFloatingScaleChanged(scale: Float) {
@@ -235,7 +314,7 @@ class ClipboardPage(di: DI, private val initialTab: Int = 0) : InputPage(di) {
         // tab the user switched to, since the page instance is still cached.
         if (!everShown) {
             everShown = true
-            clipboardLayout.viewPager.setCurrentItem(initialTab, false)
+            clipboardLayout.viewPager.setCurrentItem(initialTab.coerceIn(0, TAB_COUNT - 1), false)
         }
         clipboardEntitiesSubmitJob = service.lifecycleScope.launch {
             clipboardEntitiesPager.flow
@@ -244,6 +323,14 @@ class ClipboardPage(di: DI, private val initialTab: Int = 0) : InputPage(di) {
                     clipboardEntitiesAdapter.submitData(it)
                 }
         }
+        draftEntitiesSubmitJob =
+            service.lifecycleScope.launch {
+                draftEntitiesPager.flow
+                    .map { pagingData -> pagingData.map { it.toClipboardItem() } }
+                    .collect {
+                        draftEntitiesAdapter.submitData(it)
+                    }
+            }
         favoriteEntitiesSubmitJob = service.lifecycleScope.launch {
             favoriteEntitiesPager.flow
                 .map { pagingData -> pagingData.map { it.toClipboardItem() } }
@@ -255,8 +342,10 @@ class ClipboardPage(di: DI, private val initialTab: Int = 0) : InputPage(di) {
 
     override fun onHidden() {
         clipboardEntitiesAdapter.dismissPopupMenu()
+        draftEntitiesAdapter.dismissPopupMenu()
         favoriteEntitiesAdapter.dismissPopupMenu()
         clipboardEntitiesSubmitJob?.cancel()
+        draftEntitiesSubmitJob?.cancel()
         favoriteEntitiesSubmitJob?.cancel()
     }
 
@@ -266,6 +355,7 @@ class ClipboardPage(di: DI, private val initialTab: Int = 0) : InputPage(di) {
         clipboardLayout.titleUi.tabLayout.reconfigureTabs { tabUi, position ->
             configureTab(tabUi, position)
         }
+        draftEntitiesAdapter.refreshColors()
         clipboardEntitiesAdapter.refreshColors()
         favoriteEntitiesAdapter.refreshColors()
     }

@@ -42,10 +42,24 @@ class InputTabLayout(context: Context) : LinearLayout(context) {
             label.text = str
         }
 
+        /** 主题色；高亮只是在这上面套一个透明度，不能拿当前颜色反复乘。 */
+        private var baseColor: Int? = null
+        private var isActive = false
+
+        fun setColor(color: Int) {
+            baseColor = color
+            applyActive()
+        }
+
         fun setActive(active: Boolean) {
-            val color = label.currentTextColor
-                .alpha(if (active) 1f else 0.5f)
-            label.setTextColor(color)
+            isActive = active
+            if (baseColor == null) baseColor = label.currentTextColor
+            applyActive()
+        }
+
+        private fun applyActive() {
+            val color = baseColor ?: return
+            label.setTextColor(color.alpha(if (isActive) 1f else 0.5f))
         }
     }
 
@@ -88,11 +102,18 @@ class InputTabLayout(context: Context) : LinearLayout(context) {
         }
         onPageChangeCallback = callback
         pager.registerOnPageChangeCallback(callback)
+        // ViewPager2 只在"页面真的变了"时回调：首次进来停在当前页（initialTab == currentItem），
+        // 就没人点亮标题，看着像高亮失效。
+        activateTab(pager.currentItem)
     }
 
     /** Re-runs [setup] on the existing tabs, e.g. to re-apply scheme colors. */
     fun reconfigureTabs(setup: (TabUi, Int) -> Unit) {
-        tabs.forEach { tabUi -> setup(tabUi, tabUi.position) }
+        tabs.forEach { tabUi ->
+            setup(tabUi, tabUi.position)
+            // setup 会重设颜色，选中态要跟着补回来，否则换配色后整排一样亮。
+            tabUi.setActive(tabUi.position == selected)
+        }
     }
 
     private fun activateTab(index: Int) {

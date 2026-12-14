@@ -4050,7 +4050,9 @@ preset_keys:
   liquid_keyboard_tabs: { label: 更多, send: FUNCTION, command: liquid_keyboard, option: "更多" }
   liquid_keyboard_emoji: { label: 🙂, send: FUNCTION, command: liquid_keyboard, option: "emoji" }
   menu_keyboard: { label: 菜单, send: FUNCTION, command: menu_keyboard }
-  clipboard_window: { label: "剪贴", send: FUNCTION, command: "clipboard_window", option: '0' } #0剪贴板，1收藏夹
+  clipboard_window: { label: "剪贴", send: FUNCTION, command: "clipboard_window", option: '0' } #0剪贴板，1收藏夹，2草稿
+  favorites: { label: "收藏", send: FUNCTION, command: "clipboard_window", option: '1' } #收藏夹页
+  draft: { label: "草稿", send: FUNCTION, command: "clipboard_window", option: '2' } #草稿页
   # rime状态
   Mode_switch: {toggle: ascii_mode, functional: false, send: SWITCH_CHARSET, states: [ 中文, 西文 ]}
   Zenkaku_Hankaku: {toggle: full_shape, send: SWITCH_CHARSET, states: [ 半角, 全角 ]}

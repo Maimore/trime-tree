@@ -405,6 +405,7 @@ class AppPrefs(
             const val CLIPBOARD_SUGGESTION_TIMEOUT = "clipboard_suggestion_timeout"
             const val CLIPBOARD_RETURN_AFTER_PASTE = "clipboard_return_after_paste"
             const val CLIPBOARD_MASK_SENSITIVE = "clipboard_mask_sensitive"
+            const val DRAFT_MAX_SIZE = "draft_max_size"
         }
         val clipboardListening = switch(R.string.clipboard_listening, CLIPBOARD_LISTENING, true)
         val clipboardLimit = int(
@@ -447,6 +448,8 @@ class AppPrefs(
             CLIPBOARD_MASK_SENSITIVE,
             true,
         ) { clipboardListening.getValue() }
+        // 和「剪贴板历史上限」保持同一种样式（数字输入对话框），不走滑块
+        val draftMaxSize = int(R.string.draft_max_size, DRAFT_MAX_SIZE, 10)
     }
 
     class Advanced(

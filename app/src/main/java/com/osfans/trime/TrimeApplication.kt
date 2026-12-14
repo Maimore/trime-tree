@@ -18,6 +18,7 @@ import androidx.core.content.edit
 import androidx.preference.PreferenceManager
 import com.osfans.trime.daemon.RimeDaemon
 import com.osfans.trime.data.clip.ClipboardHelper
+import com.osfans.trime.data.clip.DraftHelper
 import com.osfans.trime.data.clip.FavoriteHelper
 import com.osfans.trime.data.prefs.AppPrefs
 import com.osfans.trime.data.theme.ColorManager
@@ -193,6 +194,7 @@ class TrimeApplication :
             }
             ClipboardHelper.init(ctx)
             FavoriteHelper.init(ctx)
+            DraftHelper.init(ctx)
             if (!isDirectBootMode) {
                 AppPrefs.defaultInstance().syncToDeviceEncryptedStorage()
                 ThemeManager.syncToDeviceEncryptedStorage()

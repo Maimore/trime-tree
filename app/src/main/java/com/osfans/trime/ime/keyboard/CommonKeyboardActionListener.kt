@@ -222,7 +222,7 @@ class CommonKeyboardActionListener(override val di: DI) : DIAware {
             }
 
             private fun handleClipboardWindow(arg: String) {
-                val tabIndex = arg.toIntOrNull()?.coerceIn(0, 1) ?: 0
+                val tabIndex = arg.toIntOrNull()?.coerceIn(0, 2) ?: 0
                 val route = InputRoute.Clipboard(tabIndex)
                 // Asking for another tab of the page already on screen should
                 // switch the tab, not stack a second clipboard page.
