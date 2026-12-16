@@ -75,7 +75,7 @@ class CandidateUi(
 
     private companion object {
         const val UNROLL_BUTTON_DP = 40
-        /** 候选栏两端缩进（dp），右侧展开钮距屏幕边缘同工具栏。 */
-        const val SIDE_PADDING_DP = 8
+        /** 候选栏两端缩进（dp），右侧展开钮距屏幕边缘。 */
+        const val SIDE_PADDING_DP = 4
     }
 }

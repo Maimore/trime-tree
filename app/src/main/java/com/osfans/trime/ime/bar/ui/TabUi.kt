@@ -1,5 +1,6 @@
 /*
  * SPDX-FileCopyrightText: 2015 - 2026 Rime community
+ *
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
@@ -58,6 +59,7 @@ class TabUi(
     }
 
     private var external: View? = null
+    private var externalHasTitle = false
 
     private var uiScale = 1f
 
@@ -65,15 +67,22 @@ class TabUi(
 
     private val size: Int get() = ctx.dp((baseSize * uiScale).toInt())
 
+    /**
+     * 根布局不再统一加左右 padding，而是只给需要内缩的控件加 margin：
+     * 这样液体键盘的 Tab 行（showTitle = false 的 external）可以真正通栏，
+     * 由它自己的 RecyclerView 负责左右 4dp padding + clipToPadding=false，
+     * 滚动时 Tab 能一直滑到屏幕边缘，而不是在距屏幕 8dp 的容器边界被硬裁。
+     * 返回钮、设置钮等页面栏元素仍保持 8dp 缩进。
+     */
     override val root =
         constraintLayout {
             val sidePad = ctx.dp(SIDE_PADDING_DP)
-            setPadding(sidePad, 0, sidePad, 0)
             add(
                 backButton,
                 lParams(size, size) {
                     startOfParent()
                     centerVertically()
+                    marginStart = sidePad
                 },
             )
             add(
@@ -96,17 +105,20 @@ class TabUi(
 
     private fun updateSize() {
         val sidePad = (ctx.dp(SIDE_PADDING_DP) * uiScale).toInt()
-        root.setPadding(sidePad, 0, sidePad, 0)
         val size = size
         (backButton.layoutParams as? ConstraintLayout.LayoutParams)?.let {
             it.width = size
             it.height = size
+            it.marginStart = sidePad
         }
         (titleText.layoutParams as? ConstraintLayout.LayoutParams)?.let {
             it.height = size
         }
-        external?.let {
-            (it.layoutParams as? ConstraintLayout.LayoutParams)?.let { lp -> lp.height = size }
+        external?.let { view ->
+            (view.layoutParams as? ConstraintLayout.LayoutParams)?.let { lp ->
+                lp.height = size
+                if (externalHasTitle) lp.marginEnd = sidePad
+            }
         }
         root.requestLayout()
     }
@@ -131,6 +143,7 @@ class TabUi(
         backButton.isVisible = showTitle
         titleText.isVisible = showTitle
         external = view
+        externalHasTitle = showTitle
         root.run {
             add(
                 view,
@@ -139,7 +152,9 @@ class TabUi(
                     if (showTitle) {
                         after(titleText, dp(8))
                         endOfParent()
+                        marginEnd = (ctx.dp(SIDE_PADDING_DP) * uiScale).toInt()
                     } else {
+                        // 通栏：根布局没有 padding，液体键盘 Tab 行从这里拿到整屏宽度。
                         centerHorizontally()
                     }
                 },
@@ -151,6 +166,7 @@ class TabUi(
         external?.let {
             root.removeView(it)
             external = null
+            externalHasTitle = false
         }
     }
 
@@ -161,7 +177,7 @@ class TabUi(
     }
 
     private companion object {
-        /** 页面栏左右两端缩进（dp）：返回钮、右侧外部钮（齿轮/删除/液体 Tab）统一同宽。 */
+        /** 页面栏元素（返回钮、设置钮等）左右两端缩进（dp）。 */
         const val SIDE_PADDING_DP = 8
     }
 }
