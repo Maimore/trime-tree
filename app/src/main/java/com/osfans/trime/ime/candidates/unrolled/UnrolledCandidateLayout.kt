@@ -17,6 +17,7 @@ import com.osfans.trime.ime.bar.ui.ToolButton
 import splitties.dimensions.dp
 import splitties.views.dsl.constraintlayout.bottomOfParent
 import splitties.views.dsl.constraintlayout.endOfParent
+import splitties.views.dsl.constraintlayout.endToStartOf
 import splitties.views.dsl.constraintlayout.lParams
 import splitties.views.dsl.constraintlayout.startOfParent
 import splitties.views.dsl.constraintlayout.topOfParent
@@ -27,8 +28,9 @@ import splitties.views.dsl.recyclerview.recyclerView
  * 展开后的候选网格。只留一个折叠钮：位置和候选栏上的展开钮相同（右上角、
  * 40dp 方块、在首行里垂直居中），图标换成向上的尖头。
  *
- * 网格本身铺满整块区域；首行给折叠钮让出的右侧空间由页面在布局后给首行
- * 最后一项加右边距实现，其余行没有按钮、整行铺满。
+ * 网格右侧直接约束到折叠钮左缘，整列候选都不进按钮所在的 40dp 栏位；
+ * 不再在布局完成后给首行末项逐项加右边距（那种做法会被 SPACE_AROUND
+ * 重新分摊自由空间，导致首行整体左移、末项被钮盖住）。
  */
 @SuppressLint("ViewConstructor")
 class UnrolledCandidateLayout(
@@ -59,16 +61,18 @@ class UnrolledCandidateLayout(
                 topOfParent()
                 bottomOfParent()
                 startOfParent()
-                endOfParent()
+                endToStartOf(backButton)
             },
         )
         val buttonSize = dp(BUTTON_WIDTH_DP)
         val barHeight = dp(theme.style.run { candidateViewHeight + commentHeight })
+        val sidePad = dp(SIDE_PADDING_DP)
         add(
             backButton,
             lParams(buttonSize, buttonSize) {
                 topOfParent()
                 endOfParent()
+                marginEnd = sidePad
                 topMargin = ((barHeight - buttonSize) / 2).coerceAtLeast(0)
             },
         )
@@ -98,5 +102,7 @@ class UnrolledCandidateLayout(
     companion object {
         /** 折叠钮边长，与候选栏展开钮（CandidateUi.UNROLL_BUTTON_DP）一致。 */
         const val BUTTON_WIDTH_DP = 40
+        /** 折叠钮距右边缘的缩进（dp），与候选栏展开钮、工具栏两端保持同一值。 */
+        const val SIDE_PADDING_DP = 8
     }
 }
