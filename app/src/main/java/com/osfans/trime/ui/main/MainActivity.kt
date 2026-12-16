@@ -37,6 +37,7 @@ import com.osfans.trime.data.prefs.AppPrefs
 import com.osfans.trime.data.soundeffect.SoundEffectManager
 import com.osfans.trime.databinding.ActivityMainBinding
 import com.osfans.trime.ui.setup.SetupActivity
+import com.osfans.trime.util.AppUtils
 import com.osfans.trime.util.item
 import com.osfans.trime.util.parcelable
 import com.osfans.trime.util.startActivity
@@ -164,6 +165,17 @@ class MainActivity : AppCompatActivity() {
                 navController.popBackStack(NavigationRoute.Main, false)
                 navController.navigate(route)
             }
+
+            ACTION_SHORTCUT_DEPLOY -> {
+                viewModel.rime.launchOnReady { it.deploy() }
+            }
+
+            ACTION_SHORTCUT_LOG -> AppUtils.launchLogActivity(this)
+
+            ACTION_SHORTCUT_ABOUT -> {
+                navController.popBackStack(NavigationRoute.Main, false)
+                navController.navigate(NavigationRoute.About)
+            }
         }
     }
 
@@ -254,5 +266,8 @@ class MainActivity : AppCompatActivity() {
 
     companion object {
         const val EXTRA_SETTINGS_ROUTE = "${BuildConfig.APPLICATION_ID}.EXTRA_SETTINGS_ROUTE"
+        const val ACTION_SHORTCUT_DEPLOY = "${BuildConfig.APPLICATION_ID}.action.SHORTCUT_DEPLOY"
+        const val ACTION_SHORTCUT_LOG = "${BuildConfig.APPLICATION_ID}.action.SHORTCUT_LOG"
+        const val ACTION_SHORTCUT_ABOUT = "${BuildConfig.APPLICATION_ID}.action.SHORTCUT_ABOUT"
     }
 }

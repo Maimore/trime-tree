@@ -83,7 +83,7 @@ class MainFragment : PaddingPreferenceFragment() {
                     NavigationRoute.Theme,
                 )
                 addDestinationPreference(
-                    R.string.clipboard,
+                    R.string.clipboard_prefs_title,
                     R.drawable.ic_clipboard_24,
                     NavigationRoute.Clipboard,
                 )

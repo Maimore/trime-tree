@@ -95,7 +95,7 @@ sealed class NavigationRoute : Parcelable {
                 label = ctx.getString(R.string.theme)
             }
             fragment<ClipboardSettingsFragment, Clipboard> {
-                label = ctx.getString(R.string.clipboard)
+                label = ctx.getString(R.string.clipboard_prefs_title)
             }
             fragment<AdvancedSettingsFragment, Advanced> {
                 label = ctx.getString(R.string.advanced)
