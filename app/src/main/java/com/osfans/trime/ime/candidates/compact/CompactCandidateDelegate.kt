@@ -8,9 +8,8 @@ package com.osfans.trime.ime.candidates.compact
 import android.graphics.drawable.ShapeDrawable
 import android.graphics.drawable.shapes.RectShape
 import android.view.ContextThemeWrapper
+import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.google.android.flexbox.FlexWrap
-import com.google.android.flexbox.FlexboxLayoutManager
 import com.osfans.trime.R
 import com.osfans.trime.core.Candidates
 import com.osfans.trime.daemon.RimeConnection
@@ -94,7 +93,7 @@ class CompactCandidateDelegate(override val di: DI) :
     }
 
     val layoutManager by lazy {
-        object : FlexboxLayoutManager(context) {
+        object : LinearLayoutManager(context, RecyclerView.HORIZONTAL, false) {
             override fun canScrollHorizontally(): Boolean = true
 
             override fun canScrollVertically(): Boolean = false
@@ -104,9 +103,6 @@ class CompactCandidateDelegate(override val di: DI) :
                 refreshCanExpand()
                 scrollHighlightedIntoView()
             }
-        }.apply {
-            // 横栏不换行：超出可视区的候选靠横向滑动查看，不再均分整行宽度。
-            flexWrap = FlexWrap.NOWRAP
         }
     }
 
@@ -197,9 +193,7 @@ class CompactCandidateDelegate(override val di: DI) :
         adapter.updateLayoutParams(layoutMinWidth, layoutFlexGrow)
         adapter.updateCandidates(candidates, total, highlighted)
 
-        view.post {
-            if (highlightedPosition >= 0) view.scrollToPosition(highlightedPosition)
-        }
+        view.post { scrollHighlightedIntoView() }
 
         // An empty list may not trigger `FlexboxLayoutManager#onLayoutCompleted()`.
         if (candidates.isEmpty()) {
