@@ -17,7 +17,6 @@ import com.osfans.trime.ime.bar.ui.ToolButton
 import splitties.dimensions.dp
 import splitties.views.dsl.constraintlayout.bottomOfParent
 import splitties.views.dsl.constraintlayout.endOfParent
-import splitties.views.dsl.constraintlayout.endToStartOf
 import splitties.views.dsl.constraintlayout.lParams
 import splitties.views.dsl.constraintlayout.startOfParent
 import splitties.views.dsl.constraintlayout.topOfParent
@@ -28,9 +27,9 @@ import splitties.views.dsl.recyclerview.recyclerView
  * 展开后的候选网格。只留一个折叠钮：位置和候选栏上的展开钮相同（右上角、
  * 40dp 方块、在首行里垂直居中），图标换成向上的尖头。
  *
- * 网格右侧直接约束到折叠钮左缘，整列候选都不进按钮所在的 40dp 栏位；
- * 不再在布局完成后给首行末项逐项加右边距（那种做法会被 SPACE_AROUND
- * 重新分摊自由空间，导致首行整体左移、末项被钮盖住）。
+ * 网格本身始终占满全宽，保证除首行之外的每一行都能铺满；折叠钮浮在右上角，
+ * 由 FlexboxUnrolledCandidatePage 只给首行末项加 44dp 右边距（40dp 钮 + 4dp 缩进）
+ * 留出占位。这样不会像把 RecyclerView 整体缩窄那样让所有行右侧空出一列、整页左偏。
  */
 @SuppressLint("ViewConstructor")
 class UnrolledCandidateLayout(
@@ -61,7 +60,7 @@ class UnrolledCandidateLayout(
                 topOfParent()
                 bottomOfParent()
                 startOfParent()
-                endToStartOf(backButton)
+                endOfParent()
             },
         )
         val buttonSize = dp(BUTTON_WIDTH_DP)
@@ -102,7 +101,7 @@ class UnrolledCandidateLayout(
     companion object {
         /** 折叠钮边长，与候选栏展开钮（CandidateUi.UNROLL_BUTTON_DP）一致。 */
         const val BUTTON_WIDTH_DP = 40
-        /** 折叠钮距右边缘的缩进（dp），与候选栏展开钮、工具栏两端保持同一值。 */
-        const val SIDE_PADDING_DP = 8
+        /** 折叠钮距右边缘的缩进（dp），与候选栏展开钮保持同一值。 */
+        const val SIDE_PADDING_DP = 4
     }
 }
