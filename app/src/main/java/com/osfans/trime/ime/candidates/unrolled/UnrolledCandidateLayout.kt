@@ -16,25 +16,19 @@ import com.osfans.trime.data.theme.ThemeScope
 import com.osfans.trime.ime.bar.ui.ToolButton
 import splitties.dimensions.dp
 import splitties.views.dsl.constraintlayout.bottomOfParent
-import splitties.views.dsl.constraintlayout.bottomToTopOf
-import splitties.views.dsl.constraintlayout.constraintLayout
 import splitties.views.dsl.constraintlayout.endOfParent
-import splitties.views.dsl.constraintlayout.endToStartOf
 import splitties.views.dsl.constraintlayout.lParams
 import splitties.views.dsl.constraintlayout.startOfParent
-import splitties.views.dsl.constraintlayout.startToEndOf
 import splitties.views.dsl.constraintlayout.topOfParent
-import splitties.views.dsl.constraintlayout.topToBottomOf
 import splitties.views.dsl.core.add
 import splitties.views.dsl.recyclerview.recyclerView
 
 /**
- * The expanded grid, with the board-wide actions in a column on its end side.
+ * 展开后的候选网格。只留一个折叠钮：位置和候选栏上的展开钮相同（右上角、
+ * 40dp 方块、在首行里垂直居中），图标换成向上的尖头。
  *
- * The column is about as wide as one candidate, so the grid keeps a whole
- * number of columns and never sits underneath the actions. The actions are
- * plain icons: borders, dividers and key backgrounds are left for a future
- * customisation pass.
+ * 网格本身铺满整块区域；首行给折叠钮让出的右侧空间由页面在布局后给首行
+ * 最后一项加右边距实现，其余行没有按钮、整行铺满。
  */
 @SuppressLint("ViewConstructor")
 class UnrolledCandidateLayout(
@@ -46,41 +40,14 @@ class UnrolledCandidateLayout(
 
     val recyclerView =
         recyclerView {
-            // The grid and the column are constrained to each other, so both
-            // need an id before either is measured.
+            // 网格和折叠钮都要在测量前有 id。
             id = View.generateViewId()
             isVerticalScrollBarEnabled = false
         }
 
-    val backButton = stripButton(R.drawable.ic_baseline_arrow_back_24, R.string.candidates_collapse)
+    val backButton = stripButton(R.drawable.ic_baseline_expand_less_24, R.string.candidates_collapse)
 
-    val backspaceButton =
-        stripButton(R.drawable.ic_baseline_backspace_24, R.string.candidates_backspace).apply {
-            // Holding it keeps deleting, like a held keyboard key.
-            isRepeatable = true
-        }
-
-    val pageUpBtn = stripButton(R.drawable.ic_baseline_expand_less_24, R.string.candidates_page_up)
-    val pageDnBtn = stripButton(R.drawable.ic_baseline_expand_more_24, R.string.candidates_page_down)
-
-    private val buttons = listOf(backButton, backspaceButton, pageUpBtn, pageDnBtn)
-
-    private val strip = constraintLayout {
-        id = View.generateViewId()
-        buttons.forEachIndexed { index, button ->
-            add(
-                button,
-                lParams {
-                    matchConstraintPercentWidth = 1f
-                    startOfParent()
-                    endOfParent()
-                    if (index == 0) topOfParent() else topToBottomOf(buttons[index - 1])
-                    if (index == buttons.lastIndex) bottomOfParent() else bottomToTopOf(buttons[index + 1])
-                    verticalWeight = 1f
-                },
-            )
-        }
-    }
+    private val buttons = listOf(backButton)
 
     init {
         id = R.id.unrolled_candidate_view
@@ -92,22 +59,22 @@ class UnrolledCandidateLayout(
                 topOfParent()
                 bottomOfParent()
                 startOfParent()
-                endToStartOf(strip)
+                endOfParent()
             },
         )
+        val buttonSize = dp(BUTTON_WIDTH_DP)
+        val barHeight = dp(theme.style.run { candidateViewHeight + commentHeight })
         add(
-            strip,
-            lParams {
-                matchConstraintPercentWidth = 0.15f
+            backButton,
+            lParams(buttonSize, buttonSize) {
                 topOfParent()
-                startToEndOf(recyclerView)
-                bottomOfParent()
                 endOfParent()
+                topMargin = ((barHeight - buttonSize) / 2).coerceAtLeast(0)
             },
         )
     }
 
-    /** Restyles the container and its actions after a scheme switch. */
+    /** Restyles the container and its action after a scheme switch. */
     fun refreshColors() {
         background = pageBackground()
         buttons.forEach { it.refreshColors() }
@@ -126,5 +93,10 @@ class UnrolledCandidateLayout(
     ) = ToolButton(context, icon, scope).apply {
         id = generateViewId()
         contentDescription = context.getString(description)
+    }
+
+    companion object {
+        /** 折叠钮边长，与候选栏展开钮（CandidateUi.UNROLL_BUTTON_DP）一致。 */
+        const val BUTTON_WIDTH_DP = 40
     }
 }
