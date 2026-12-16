@@ -67,7 +67,7 @@ class FlexboxUnrolledCandidatePage(di: DI) : BaseUnrolledCandidatePage(di) {
      * 该行剩余空间减少后自然整体收进钮的左侧。布局完成后检查一次，收敛即止。
      */
     private fun reserveFoldButtonSpace() {
-        if (!::candidateLayout.isInitialized) return
+        if (!isCandidateLayoutInitialized()) return
         val rv = candidateLayout.recyclerView
         val width = rv.width
         if (width <= 0 || rv.childCount == 0) return

@@ -65,6 +65,9 @@ abstract class BaseUnrolledCandidatePage(di: DI) :
 
     protected lateinit var candidateLayout: UnrolledCandidateLayout
 
+    /** 子类不能对基类的 lateinit 属性写 `::candidateLayout.isInitialized`（反射拿不到基类字段），统一走这里。 */
+    protected fun isCandidateLayoutInitialized(): Boolean = ::candidateLayout.isInitialized
+
     override val route: InputRoute
         get() = InputRoute.Candidates
 
