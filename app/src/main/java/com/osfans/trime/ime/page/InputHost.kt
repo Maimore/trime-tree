@@ -99,11 +99,25 @@ class InputHost(override val di: DI) : DIAware {
     }
 
     private fun applyContentScale() {
-        val width = contentSlot.width - contentSlot.paddingLeft - contentSlot.paddingRight
-        val height = contentSlot.height - contentSlot.paddingTop - contentSlot.paddingBottom
+        val width =
+            (contentSlot.width - contentSlot.paddingLeft - contentSlot.paddingRight)
+                .takeIf { it > 0 }
+                ?: (view.width - contentSlot.paddingLeft - contentSlot.paddingRight)
+        val paddingV = contentSlot.paddingTop + contentSlot.paddingBottom
+        // 刚切换 bar 显隐时 contentSlot 还没经历新一次布局，直接读 height 会拿到旧值，
+        // 导致页面先按旧高度排一遍、下一帧再改高度，展开/收起时底部纵向跳一下。
+        // 页面区最终高度可以由 host 总高和当前 bar 状态直接算出来，这里一次算准。
+        val height =
+            if (!contentHidden && totalHeightPx > 0) {
+                val bar = if (barSlot.visibility == View.VISIBLE) barHeightPx else 0
+                totalHeightPx - bar - paddingV
+            } else {
+                contentSlot.height - paddingV
+            }
         if (width <= 0 || height <= 0) return
         // 键盘页的按键本身已经按百分比缩过，不能再缩第二次。
         val scale = if (currentPage?.scalesWithFloatingCard == false) 1f else contentScale
+        var changed = false
         val children = contentSlot.childCount
         for (i in 0 until children) {
             val child = contentSlot.getChildAt(i)
@@ -112,10 +126,16 @@ class InputHost(override val di: DI) : DIAware {
             child.scaleX = scale
             child.scaleY = scale
             (child.layoutParams as? FrameLayout.LayoutParams)?.let {
-                it.width = (width / scale).toInt()
-                it.height = (height / scale).toInt()
+                val targetW = (width / scale).toInt()
+                val targetH = (height / scale).toInt()
+                if (it.width != targetW || it.height != targetH) {
+                    it.width = targetW
+                    it.height = targetH
+                    changed = true
+                }
             }
         }
+        if (changed) contentSlot.requestLayout()
     }
 
     /** Called after the current page changed; set by the input view. */
