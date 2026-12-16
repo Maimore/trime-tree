@@ -8,8 +8,6 @@ package com.osfans.trime.ime.page
 
 import android.view.ContextThemeWrapper
 import android.view.View
-import androidx.transition.Fade
-import androidx.transition.Transition
 import org.kodein.di.DI
 import org.kodein.di.DIAware
 import org.kodein.di.instance
@@ -78,14 +76,6 @@ abstract class InputPage(override val di: DI) : DIAware {
 
     /** Restyles colors after a scheme switch; subclasses re-read the current scope here. */
     open fun refreshColors() {}
-
-    /**
-     * 页面是同一块区域里的平面切换，没有"从上面掉下来"的空间关系，
-     * 位移只会和内容区高度不变的事实打架、看着生硬，所以统一交叉淡入淡出。
-     */
-    open fun enterAnimation(from: InputPage?): Transition? = Fade()
-
-    open fun exitAnimation(to: InputPage?): Transition? = Fade()
 
     override fun toString(): String = javaClass.name
 }

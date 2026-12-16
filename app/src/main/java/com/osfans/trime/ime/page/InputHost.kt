@@ -6,19 +6,12 @@
 
 package com.osfans.trime.ime.page
 
-import android.animation.Animator
-import android.animation.AnimatorListenerAdapter
-import android.animation.ValueAnimator
 import android.view.ContextThemeWrapper
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import androidx.core.view.updateLayoutParams
-import androidx.interpolator.view.animation.FastOutSlowInInterpolator
-import androidx.transition.Transition
-import androidx.transition.TransitionManager
-import androidx.transition.TransitionSet
 import com.osfans.trime.R
 import com.osfans.trime.ime.broadcast.InputBroadcaster
 import org.kodein.di.DI
@@ -36,11 +29,6 @@ import timber.log.Timber
  * know any concrete page.
  */
 class InputHost(override val di: DI) : DIAware {
-    private companion object {
-        /** 页切换统一 130ms：够看出是淡入，又不会拖到影响打字。 */
-        const val PAGE_TRANSITION_MS = 130L
-    }
-
     private val context: ContextThemeWrapper by instance()
     private val broadcaster: InputBroadcaster by instance()
 
@@ -99,7 +87,7 @@ class InputHost(override val di: DI) : DIAware {
         set(value) {
             if (field == value) return
             field = value
-            currentPage?.let { setBarVisible(barVisibleFor(it), animate = false) }
+            currentPage?.let { setBarVisible(barVisibleFor(it)) }
         }
 
     /** 悬浮卡缩放：整页内容等比缩，停在 1f 即恢复。 */
@@ -133,9 +121,8 @@ class InputHost(override val di: DI) : DIAware {
     /** Called after the current page changed; set by the input view. */
     var onPageChanged: ((InputPage?) -> Unit)? = null
 
-    /** The bar's own height; the slot animates to and from it. */
+    /** The bar's own height. */
     private var barHeightPx = 0
-    private var barAnimator: ValueAnimator? = null
 
     /** Places the shared bar in its slot. */
     fun setBar(
@@ -155,11 +142,6 @@ class InputHost(override val di: DI) : DIAware {
         barHeightPx = px
         val child = barSlot.getChildAt(0) ?: return
         child.updateLayoutParams<FrameLayout.LayoutParams> { height = px }
-        if (barSlot.visibility == View.VISIBLE && barAnimator == null) {
-            barSlot.updateLayoutParams<LinearLayout.LayoutParams> {
-                height = ViewGroup.LayoutParams.WRAP_CONTENT
-            }
-        }
     }
 
     /**
@@ -172,63 +154,18 @@ class InputHost(override val di: DI) : DIAware {
     }
 
     /**
-     * Shows or collapses the shared bar. A page without a bar must not leave an
+     * Shows or hides the shared bar. A page without a bar must not leave an
      * empty strip above it: the content then takes the whole page area.
+     * 切换不做动画，直接换：高度收放会让内容区和候选行上下位移。
      */
-    private fun setBarVisible(
-        visible: Boolean,
-        animate: Boolean = true,
-    ) {
+    private fun setBarVisible(visible: Boolean) {
         val target = if (visible) View.VISIBLE else View.GONE
-        if (barSlot.visibility == target && barAnimator == null) return
-        barAnimator?.cancel()
-        barAnimator = null
-        val child = barSlot.getChildAt(0)
-        // 展开候选页会整条去掉输入栏：栏位高度一帧内归零，内容区就被顶上去一格，
-        // 看着就是"跳一下"。这里把栏高做成 130ms 收放，页面淡入的同时内容区连续长高。
-        if (!animate || child == null || barHeightPx <= 0 || !barSlot.isLaidOut) {
-            barSlot.visibility = target
-            child?.alpha = 1f
-            barSlot.updateLayoutParams<LinearLayout.LayoutParams> {
-                height = ViewGroup.LayoutParams.WRAP_CONTENT
-            }
-            return
+        if (barSlot.visibility == target) return
+        barSlot.updateLayoutParams<LinearLayout.LayoutParams> {
+            height = ViewGroup.LayoutParams.WRAP_CONTENT
         }
-        if (visible) {
-            barSlot.visibility = View.VISIBLE
-            barSlot.updateLayoutParams<LinearLayout.LayoutParams> { height = 0 }
-            child.alpha = 0f
-        }
-        val from = if (visible) 0 else barSlot.height.coerceAtLeast(0)
-        val to = if (visible) barHeightPx else 0
-        val animator =
-            ValueAnimator.ofInt(from, to).apply {
-                duration = PAGE_TRANSITION_MS
-                interpolator = FastOutSlowInInterpolator()
-                addUpdateListener {
-                    val h = it.animatedValue as Int
-                    barSlot.updateLayoutParams<LinearLayout.LayoutParams> { height = h }
-                    child.alpha = (h.toFloat() / barHeightPx).coerceIn(0f, 1f)
-                }
-                addListener(
-                    object : AnimatorListenerAdapter() {
-                        // AnimatorListenerAdapter 里回调参数是 Animator，写成 ValueAnimator 会
-                        // "overrides nothing"；要判类型再 smart cast。
-                        override fun onAnimationEnd(animation: Animator) {
-                            barSlot.updateLayoutParams<LinearLayout.LayoutParams> {
-                                height = ViewGroup.LayoutParams.WRAP_CONTENT
-                            }
-                            child.alpha = 1f
-                            if (!visible) barSlot.visibility = View.GONE
-                            if (animation is ValueAnimator && barAnimator === animation) {
-                                barAnimator = null
-                            }
-                        }
-                    },
-                )
-            }
-        barAnimator = animator
-        animator.start()
+        barSlot.getChildAt(0)?.alpha = 1f
+        barSlot.visibility = target
     }
 
     private fun barVisibleFor(page: InputPage): Boolean = barEnabled && page.showsBar
@@ -268,22 +205,10 @@ class InputHost(override val di: DI) : DIAware {
         val oldView = currentView
 
         // The bar is part of the page's layout: a page without one takes the
-        // bar's height as well. Applying that before the new view is measured
-        // keeps the swap from animating an empty strip.
+        // bar's height as well.
         val previousBar = barSlot.visibility == View.VISIBLE
         val barVisible = barVisibleFor(page)
         setBarVisible(barVisible)
-
-        if (oldView != null) {
-            // 栏位现在是动画收放的，内容区连续长高或变矮，
-            // 所以"页面要不要栏"两种情况都可以照常交叉淡入。
-            prepareAnimation(
-                oldPage?.exitAnimation(page),
-                page.enterAnimation(oldPage),
-                oldView,
-                newView,
-            )
-        }
 
         contentSlot.add(
             newView,
@@ -300,7 +225,7 @@ class InputHost(override val di: DI) : DIAware {
             releaseView(page)
             broadcaster.removeReceiver(page)
             // Put the bar back the way the page that stayed needs it.
-            setBarVisible(previousBar, animate = false)
+            setBarVisible(previousBar)
             return false
         }
 
@@ -386,25 +311,5 @@ class InputHost(override val di: DI) : DIAware {
             broadcaster.addReceiver(page)
         }
         return view
-    }
-
-    private fun prepareAnimation(
-        exitAnimation: Transition?,
-        enterAnimation: Transition?,
-        remove: View,
-        add: View,
-    ) {
-        enterAnimation?.addTarget(add)
-        exitAnimation?.addTarget(remove)
-        TransitionManager.beginDelayedTransition(
-            view,
-            TransitionSet().apply {
-                enterAnimation?.let { addTransition(it) }
-                exitAnimation?.let { addTransition(it) }
-                // 进和出必须同速：一快一慢会让交叉淡入变成"先空一帧再出现"。
-                duration = PAGE_TRANSITION_MS
-                ordering = TransitionSet.ORDERING_TOGETHER
-            },
-        )
     }
 }
