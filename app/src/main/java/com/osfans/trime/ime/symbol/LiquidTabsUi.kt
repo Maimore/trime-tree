@@ -75,8 +75,8 @@ class LiquidTabsUi(
                         gravity = gravityCenter
                     },
                 )
-                background =
-                    roundedRippleDrawable(scope.colors.hilitedCandidateBackColor, cornerRadius)
+                // 高亮和点击水波纹都只在 content（文字胶囊）上，root 不再叠一层背景，
+                // 避免按下/选中时外层大胶囊 + 内层小胶囊形成重影。
             }
 
         fun setText(str: String) {
@@ -161,6 +161,7 @@ class LiquidTabsUi(
             adapter = this@LiquidTabsUi.adapter
             isVerticalScrollBarEnabled = false
             isHorizontalScrollBarEnabled = false
+            itemAnimator = null
             clipToPadding = false
             val pad = ctx.dp((SIDE_PADDING_DP * FloatingUiScale.factor).toInt())
             setPadding(pad, 0, pad, 0)
