@@ -27,9 +27,11 @@ import splitties.views.dsl.recyclerview.recyclerView
  * 展开后的候选网格。只留一个折叠钮：位置和候选栏上的展开钮相同（右上角、
  * 40dp 方块、在首行里垂直居中），图标换成向上的尖头。
  *
- * 网格本身始终占满全宽，保证除首行之外的每一行都能铺满；折叠钮浮在右上角，
- * 由 FlexboxUnrolledCandidatePage 只给首行末项加 44dp 右边距（40dp 钮 + 4dp 缩进）
- * 留出占位。这样不会像把 RecyclerView 整体缩窄那样让所有行右侧空出一列、整页左偏。
+ * 网格本身始终占满全宽，保证除首行之外的每一行都能铺满；网格自身左右各留 4dp padding，
+ * 与候选栏两端缩进对齐。折叠钮浮在右上角（距右边缘 4dp、宽 40dp），
+ * 由 FlexboxUnrolledCandidatePage 只给首行末项加 40dp 右边距留出钮的位置（网格右 padding
+ * 的 4dp 已经让出了钮右侧的缩进）。这样不会像把 RecyclerView 整体缩窄那样让所有行
+ * 右侧空出一列、整页左偏。
  */
 @SuppressLint("ViewConstructor")
 class UnrolledCandidateLayout(
@@ -53,6 +55,8 @@ class UnrolledCandidateLayout(
     init {
         id = R.id.unrolled_candidate_view
         background = pageBackground()
+        val sidePad = dp(SIDE_PADDING_DP)
+        recyclerView.setPadding(sidePad, 0, sidePad, 0)
 
         add(
             recyclerView,
@@ -65,7 +69,6 @@ class UnrolledCandidateLayout(
         )
         val buttonSize = dp(BUTTON_WIDTH_DP)
         val barHeight = dp(theme.style.run { candidateViewHeight + commentHeight })
-        val sidePad = dp(SIDE_PADDING_DP)
         add(
             backButton,
             lParams(buttonSize, buttonSize) {
