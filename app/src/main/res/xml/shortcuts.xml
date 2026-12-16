@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!--
+SPDX-FileCopyrightText: 2015 - 2026 Rime community
+
+SPDX-License-Identifier: GPL-3.0-or-later
+-->
+
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- 部署：拉起主界面后由 MainActivity 触发重新部署 -->
+    <shortcut
+        android:shortcutId="tree_deploy"
+        android:enabled="true"
+        android:icon="@drawable/ic_baseline_refresh_reversed_24"
+        android:shortcutShortLabel="@string/deploy">
+        <intent
+            android:targetPackage="com.osfans.trime.tree"
+            android:targetClass="com.osfans.trime.ui.main.MainActivity"
+            android:action="com.osfans.trime.tree.action.SHORTCUT_DEPLOY" />
+    </shortcut>
+
+    <!-- 日志 -->
+    <shortcut
+        android:shortcutId="tree_log"
+        android:enabled="true"
+        android:icon="@drawable/ic_baseline_list_alt_24"
+        android:shortcutShortLabel="@string/shortcut_log">
+        <intent
+            android:targetPackage="com.osfans.trime.tree"
+            android:targetClass="com.osfans.trime.ui.main.MainActivity"
+            android:action="com.osfans.trime.tree.action.SHORTCUT_LOG" />
+    </shortcut>
+
+    <!-- 关于 -->
+    <shortcut
+        android:shortcutId="tree_about"
+        android:enabled="true"
+        android:icon="@drawable/ic_baseline_info_24"
+        android:shortcutShortLabel="@string/about">
+        <intent
+            android:targetPackage="com.osfans.trime.tree"
+            android:targetClass="com.osfans.trime.ui.main.MainActivity"
+            android:action="com.osfans.trime.tree.action.SHORTCUT_ABOUT" />
+    </shortcut>
+
+</shortcuts>
