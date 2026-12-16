@@ -56,7 +56,7 @@
     <string name="only_available_on_some_roms">This option is only available on some ROMs</string>
     <string name="default_">Default</string>
     <string name="clipboard_limit">Clipboard history limit</string>
-    <string name="draft_max_size">Draft snapshot limit (0 to disable)</string>
+    <string name="draft_max_size">Draft box limit (0 to disable)</string>
     <string name="clipboard_compare_rules">Clipboard deduplication rules</string>
     <string name="clipboard_output_rules">Clipboard filtering rules</string>
     <string name="clipboard_suggestion">Show clipboard suggestions</string>
@@ -105,6 +105,7 @@
     <string name="app_crash">Application crash</string>
     <string name="app_crash_message">Sorry, something went wrong. These logs may help us investigate.</string>
     <string name="real_time_logs">Real-time logs</string>
+    <string name="shortcut_log">Log</string>
     <string name="real_time_logs_clear">Clear all logs</string>
     <string name="real_time_logs_confirm">Clear all logs? This action cannot be undone.</string>
     <string name="crash_logs">Crash logs</string>
@@ -141,8 +142,9 @@
     <string name="cancel">Cancel</string>
     <string name="licenses_of_third_party_libraries">Third-party library licenses</string>
     <string name="clipboard">Clipboard</string>
+    <string name="clipboard_prefs_title">Clipboard &amp; Draft Box</string>
     <string name="collection">Favorites</string>
-    <string name="draft_title">Drafts</string>
+    <string name="draft_title">Draft Box</string>
     <string name="simple_key_unpin">Unpin</string>
     <string name="simple_key_pin">Pin</string>
     <string name="delete_all">Delete all</string>
