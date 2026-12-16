@@ -7,6 +7,7 @@ package com.osfans.trime.ime.symbol
 import android.content.Context
 import android.graphics.Color
 import android.view.ViewGroup
+import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.chad.library.adapter4.BaseQuickAdapter
 import com.osfans.trime.data.theme.Theme
@@ -107,6 +108,8 @@ class LiquidTabsUi(
     }
 
     private var onTabClick: ((Int) -> Unit)? = null
+
+    private var activePosition = -1
 
     private class TabUiHolder(
         val ui: TabUi,
@@ -212,12 +215,29 @@ class LiquidTabsUi(
     }
 
     fun setTags(tags: List<LiquidKeyboard.Tag>) {
+        activePosition = -1
         adapter.submitList(tags)
     }
 
     fun activateTab(index: Int) {
+        activePosition = index
         adapter.activateTab(index)
-        root.post { root.scrollToPosition(index) }
+        root.post { scrollActiveIntoView() }
+    }
+
+    /** 高亮 Tab 滑出可视区时，把它拉回可视区边缘。 */
+    private fun scrollActiveIntoView() {
+        if (activePosition < 0 || activePosition >= adapter.itemCount) return
+        val lm = root.layoutManager as? LinearLayoutManager ?: return
+        val child = lm.findViewByPosition(activePosition) ?: run {
+            root.scrollToPosition(activePosition)
+            return
+        }
+        val left = root.paddingLeft
+        val right = root.width - root.paddingRight
+        if (child.left < left || child.right > right) {
+            root.scrollToPosition(activePosition)
+        }
     }
 
     fun setOnTabClickListener(listener: ((Int) -> Unit)? = null) {
