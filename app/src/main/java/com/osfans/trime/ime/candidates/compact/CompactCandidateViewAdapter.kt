@@ -81,6 +81,8 @@ open class CompactCandidateViewAdapter(
         holder.ui.root.updateLayoutParams<FlexboxLayoutManager.LayoutParams> {
             minWidth = this@CompactCandidateViewAdapter.layoutMinWidth
             flexGrow = this@CompactCandidateViewAdapter.layoutFlexGrow
+            // 横向滑动栏不压缩条目自然宽度，超出部分交给 RecyclerView 横向滚动。
+            flexShrink = 0f
         }
     }
 }

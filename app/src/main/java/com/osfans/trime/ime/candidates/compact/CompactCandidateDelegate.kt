@@ -5,18 +5,16 @@
 
 package com.osfans.trime.ime.candidates.compact
 
-import android.content.res.Configuration
 import android.graphics.drawable.ShapeDrawable
 import android.graphics.drawable.shapes.RectShape
 import android.view.ContextThemeWrapper
-import androidx.core.view.updateLayoutParams
 import androidx.recyclerview.widget.RecyclerView
+import com.google.android.flexbox.FlexWrap
 import com.google.android.flexbox.FlexboxLayoutManager
 import com.osfans.trime.R
 import com.osfans.trime.core.Candidates
 import com.osfans.trime.daemon.RimeConnection
 import com.osfans.trime.daemon.launchOnReady
-import com.osfans.trime.data.prefs.AppPrefs
 import com.osfans.trime.data.theme.Theme
 import com.osfans.trime.data.theme.ThemeScope
 import com.osfans.trime.ime.broadcast.InputBroadcastReceiver
@@ -40,29 +38,10 @@ class CompactCandidateDelegate(override val di: DI) :
     private val theme: Theme
         get() = scope.theme
 
-    private val fillStyle by AppPrefs.defaultInstance().keyboard.horizontalCandidateMode
-
-    private val maxSpanCountPref by lazy {
-        AppPrefs.defaultInstance().keyboard.run {
-            if (context.resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT) {
-                maxSpanCount
-            } else {
-                maxSpanCountLandscape
-            }
-        }
-    }
-
     private var layoutMinWidth = 0
     private var layoutFlexGrow = 0f
 
-    /**
-     * (for [CompactCandidateMode.AUTO_FILL] only)
-     * Second layout pass is needed when:
-     * [^1] total candidates count < maxSpanCount && [^2] RecyclerView cannot display all of them
-     * In that case, displayed candidates should be stretched evenly (by setting flexGrow to 1.0f).
-     */
-    private var secondLayoutPassNeeded = false
-    private var secondLayoutPassDone = false
+    private var highlightedPosition = -1
 
     private var canExpand = false
 
@@ -116,40 +95,24 @@ class CompactCandidateDelegate(override val di: DI) :
 
     val layoutManager by lazy {
         object : FlexboxLayoutManager(context) {
-            override fun canScrollHorizontally(): Boolean = false
+            override fun canScrollHorizontally(): Boolean = true
 
             override fun canScrollVertically(): Boolean = false
 
             override fun onLayoutCompleted(state: RecyclerView.State?) {
                 super.onLayoutCompleted(state)
-                val cnt = childCount
-                if (secondLayoutPassNeeded) {
-                    if (cnt < adapter.itemCount) {
-                        // [^2] RecyclerView can't display all candidates
-                        // update LayoutParams in onLayoutCompleted would trigger another
-                        // onLayoutCompleted, skip the second one to avoid infinite loop
-                        if (secondLayoutPassDone) return
-                        secondLayoutPassDone = true
-                        for (i in 0 until cnt) {
-                            getChildAt(i)!!.updateLayoutParams<LayoutParams> {
-                                flexGrow = 1f
-                            }
-                        }
-                    } else {
-                        secondLayoutPassNeeded = false
-                    }
-                }
-                // The row does not scroll, so a candidate that is not laid out
-                // can only be reached through the expanded page.
                 refreshCanExpand()
+                scrollHighlightedIntoView()
             }
+        }.apply {
+            // 横栏不换行：超出可视区的候选靠横向滑动查看，不再均分整行宽度。
+            flexWrap = FlexWrap.NOWRAP
         }
     }
 
     /**
-     * 展开钮的唯一判据：本行不滚动，放不下的候选照样被摆到可视区外，
-     * childCount 一直等于 itemCount，拿它去比只会恒假，所以只能数
-     * "四条边都落在栏里"的子项。
+     * 展开钮的判据：初始停在左端，完全落在可视区外的候选即表示还有更多。
+     * 同一次组字一旦溢出过，展开钮就保持到候选清空。
      */
     private fun refreshCanExpand() {
         // 还没量过尺寸时几何没有意义，等 onLayoutCompleted 再来。
@@ -183,6 +146,20 @@ class CompactCandidateDelegate(override val di: DI) :
         return count
     }
 
+    /** 当前高亮项滑出可视区时，把它拉回可视区边缘。 */
+    private fun scrollHighlightedIntoView() {
+        if (highlightedPosition < 0) return
+        val child = layoutManager.findViewByPosition(highlightedPosition) ?: run {
+            view.scrollToPosition(highlightedPosition)
+            return
+        }
+        val left = view.paddingLeft
+        val right = view.width - view.paddingRight
+        if (child.left < left || child.right > right) {
+            view.scrollToPosition(highlightedPosition)
+        }
+    }
+
     private val separatorDrawable by lazy {
         ShapeDrawable(RectShape()).apply {
             val spacing = theme.style.candidateSpacing
@@ -194,19 +171,12 @@ class CompactCandidateDelegate(override val di: DI) :
     }
 
     val view by lazy {
-        object : RecyclerView(context) {
-            override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
-                super.onSizeChanged(w, h, oldw, oldh)
-                if (fillStyle == CompactCandidateMode.AUTO_FILL) {
-                    val maxSpanCount = maxSpanCountPref.getValue()
-                    layoutMinWidth = w / maxSpanCount - separatorDrawable.intrinsicWidth
-                }
-            }
-        }
         context.recyclerView(R.id.candidate_view) {
             itemAnimator = null
             isFocusable = false
             isFocusableInTouchMode = false
+            isHorizontalScrollBarEnabled = false
+            isVerticalScrollBarEnabled = false
             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
                 defaultFocusHighlightEnabled = false
             }
@@ -219,33 +189,17 @@ class CompactCandidateDelegate(override val di: DI) :
     override fun onCandidateListUpdate(data: Candidates.Bulk) {
         latestBulk = data
         val (total, highlighted, candidates) = data
+        highlightedPosition = highlighted
 
-        val maxSpanCount = maxSpanCountPref.getValue()
-
-        when (fillStyle) {
-            CompactCandidateMode.NEVER_FILL -> {
-                layoutMinWidth = 0
-                layoutFlexGrow = 0f
-                secondLayoutPassNeeded = false
-            }
-
-            CompactCandidateMode.AUTO_FILL -> {
-                layoutMinWidth = view.width / maxSpanCount - separatorDrawable.intrinsicWidth
-                layoutFlexGrow = if (candidates.size < maxSpanCount) 0f else 1f
-                // [^1] total candidates count < maxSpanCount
-                secondLayoutPassNeeded = candidates.size < maxSpanCount
-                secondLayoutPassDone = false
-            }
-
-            CompactCandidateMode.ALWAYS_FILL -> {
-                layoutMinWidth = 0
-                layoutFlexGrow = 1f
-                secondLayoutPassNeeded = false
-            }
-        }
-
+        // 横向滑动栏按自然宽度排列，不按最大列数拉伸，也不留二次布局。
+        layoutMinWidth = 0
+        layoutFlexGrow = 0f
         adapter.updateLayoutParams(layoutMinWidth, layoutFlexGrow)
         adapter.updateCandidates(candidates, total, highlighted)
+
+        view.post {
+            if (highlightedPosition >= 0) view.scrollToPosition(highlightedPosition)
+        }
 
         // An empty list may not trigger `FlexboxLayoutManager#onLayoutCompleted()`.
         if (candidates.isEmpty()) {
