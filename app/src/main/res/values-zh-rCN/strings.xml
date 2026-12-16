@@ -54,7 +54,7 @@
     <string name="only_available_on_some_roms">此选项仅对部分 ROM 有效</string>
     <string name="default_">默认</string>
     <string name="clipboard_limit">剪贴板历史记录上限</string>
-    <string name="draft_max_size">草稿数量上限（0 为不记录）</string>
+    <string name="draft_max_size">草稿箱数量上限（0 为不记录）</string>
     <string name="clipboard_compare_rules">剪贴板去重规则</string>
     <string name="clipboard_output_rules">剪贴板过滤规则</string>
     <string name="clipboard_suggestion">显示剪贴板提示</string>
@@ -104,6 +104,7 @@
     <string name="clear">清空画面</string>
     <string name="crash_logs">崩溃日志</string>
     <string name="real_time_logs">实时日志</string>
+    <string name="shortcut_log">日志</string>
     <string name="real_time_logs_clear">清除所有日志</string>
     <string name="real_time_logs_confirm">确定要清除所有日志吗？此操作无法撤销。</string>
     <string name="app_crash">应用崩溃</string>
@@ -141,8 +142,9 @@
     <string name="open_source_licenses">开源软件许可证</string>
     <string name="licenses_of_third_party_libraries">第三方软件库许可证</string>
     <string name="clipboard">剪贴板</string>
+    <string name="clipboard_prefs_title">剪贴板与草稿箱</string>
     <string name="collection">收藏夹</string>
-    <string name="draft_title">草稿</string>
+    <string name="draft_title">草稿箱</string>
     <string name="simple_key_unpin">取消置顶</string>
     <string name="simple_key_pin">置顶</string>
     <string name="delete_all">删除全部</string>
