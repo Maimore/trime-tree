@@ -26,6 +26,7 @@ import splitties.views.dsl.core.view
 import splitties.views.dsl.core.wrapContent
 import splitties.views.gravityCenter
 import splitties.views.recyclerview.horizontalLayoutManager
+import splitties.views.dsl.recyclerview.recyclerView
 import kotlin.math.abs
 
 class LiquidTabsUi(
