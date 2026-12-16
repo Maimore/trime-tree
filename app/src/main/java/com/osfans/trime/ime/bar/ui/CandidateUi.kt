@@ -33,6 +33,8 @@ class CandidateUi(
 
     override val root =
         ctx.constraintLayout {
+            val sidePad = ctx.dp(SIDE_PADDING_DP)
+            setPadding(sidePad, 0, sidePad, 0)
             add(
                 unrollButton,
                 lParams(dp(UNROLL_BUTTON_DP)) {
@@ -56,6 +58,8 @@ class CandidateUi(
     fun applyFloatingScale(scale: Float) {
         if (uiScale == scale) return
         uiScale = scale
+        val sidePad = (ctx.dp(SIDE_PADDING_DP) * scale).toInt()
+        root.setPadding(sidePad, 0, sidePad, 0)
         unrollButton.applyFloatingScale(scale)
         unrollButton.layoutParams = unrollButton.layoutParams.apply {
             width = ctx.dp((UNROLL_BUTTON_DP * scale).toInt())
@@ -71,5 +75,7 @@ class CandidateUi(
 
     private companion object {
         const val UNROLL_BUTTON_DP = 40
+        /** 候选栏两端缩进（dp），右侧展开钮距屏幕边缘同工具栏。 */
+        const val SIDE_PADDING_DP = 8
     }
 }

@@ -67,6 +67,8 @@ class TabUi(
 
     override val root =
         constraintLayout {
+            val sidePad = ctx.dp(SIDE_PADDING_DP)
+            setPadding(sidePad, 0, sidePad, 0)
             add(
                 backButton,
                 lParams(size, size) {
@@ -93,6 +95,8 @@ class TabUi(
     }
 
     private fun updateSize() {
+        val sidePad = (ctx.dp(SIDE_PADDING_DP) * uiScale).toInt()
+        root.setPadding(sidePad, 0, sidePad, 0)
         val size = size
         (backButton.layoutParams as? ConstraintLayout.LayoutParams)?.let {
             it.width = size
@@ -154,5 +158,10 @@ class TabUi(
     fun refreshColors() {
         backButton.refreshColors()
         titleText.setTextColor(scope.colors.keyTextColor)
+    }
+
+    private companion object {
+        /** 页面栏左右两端缩进（dp）：返回钮、右侧外部钮（齿轮/删除/液体 Tab）统一同宽。 */
+        const val SIDE_PADDING_DP = 8
     }
 }

@@ -14,6 +14,7 @@ import com.osfans.trime.R
 import com.osfans.trime.data.theme.Theme
 import com.osfans.trime.data.theme.ThemeScope
 import com.osfans.trime.data.theme.model.ToolBar
+import splitties.dimensions.dp
 import splitties.views.dsl.constraintlayout.after
 import splitties.views.dsl.constraintlayout.before
 import splitties.views.dsl.constraintlayout.centerVertically
@@ -129,12 +130,17 @@ class AlwaysUi(
         )
     }.apply {
         updateRightMostButton(State.Toolbar)
+        // 工具栏两端按钮距屏幕边缘留白（图标自身还有 4dp 内边距，视觉约 12dp）
+        val sidePad = ctx.dp(SIDE_PADDING_DP)
+        setPadding(sidePad, 0, sidePad, 0)
     }
 
     /** 悬浮卡缩放：主钮、隐藏钮、整排按钮都按同一比例缩。 */
     fun applyFloatingScale(scale: Float) {
         if (uiScale == scale) return
         uiScale = scale
+        val sidePad = (ctx.dp(SIDE_PADDING_DP) * scale).toInt()
+        root.setPadding(sidePad, 0, sidePad, 0)
         leftMostButton.applyFloatingScale(scale)
         hideKeyboardButton.applyFloatingScale(scale)
         buttonsUi.applyFloatingScale(scale)
@@ -203,5 +209,10 @@ class AlwaysUi(
             width = buttonWidth
             height = buttonHeight
         }
+    }
+
+    private companion object {
+        /** 工具栏左右两端缩进（dp）。 */
+        const val SIDE_PADDING_DP = 8
     }
 }
