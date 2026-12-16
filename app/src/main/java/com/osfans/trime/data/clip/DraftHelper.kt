@@ -53,7 +53,6 @@ object DraftHelper : CoroutineScope by CoroutineScope(SupervisorJob() + Dispatch
                         return@withLock
                     }
                     dao.insert(DraftEntity(text = text, timestamp = timestamp))
-                    if (limit > 0) dao.trim(limit)
                     dao.trimTo(maxSize)
                 } catch (e: Exception) {
                     Timber.w("Failed to update draft database: $e")

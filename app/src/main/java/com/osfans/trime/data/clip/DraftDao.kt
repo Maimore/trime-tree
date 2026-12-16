@@ -40,9 +40,6 @@ interface DraftDao {
     )
     suspend fun trimTo(maxSize: Int)
 
-    @Query("DELETE FROM ${DraftEntity.TABLE_NAME} WHERE id NOT IN (SELECT id FROM ${DraftEntity.TABLE_NAME} ORDER BY timestamp DESC LIMIT :limit)")
-    suspend fun trim(limit: Int)
-
     @Query("SELECT * FROM ${DraftEntity.TABLE_NAME} ORDER BY timestamp DESC")
     fun all(): PagingSource<Int, DraftEntity>
 
