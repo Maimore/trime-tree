@@ -36,7 +36,9 @@ class FlexboxUnrolledCandidatePage(di: DI) : BaseUnrolledCandidatePage(di) {
     private var measureProbe: CandidateItemUi? = null
 
     private val reserveEndPx: Int
-        get() = context.dp(UnrolledCandidateLayout.BUTTON_WIDTH_DP + UnrolledCandidateLayout.SIDE_PADDING_DP)
+        // 网格左右各有 4dp padding，折叠钮右缘与网格内容右缘对齐（距屏幕 4dp），
+        // 所以首行在本行内容里只需再让出折叠钮本身 40dp。
+        get() = context.dp(UnrolledCandidateLayout.BUTTON_WIDTH_DP)
 
     /**
      * 按真实字体/注音/缩放量出每项的自然宽度，推算出「首行在给折叠钮留出
@@ -47,7 +49,13 @@ class FlexboxUnrolledCandidatePage(di: DI) : BaseUnrolledCandidatePage(di) {
         if (rowWidth <= 0) return -1
         val count = adapter.itemCount
         if (count <= 0) return -1
-        val available = rowWidth - reserveEndPx
+        val rvPadding =
+            if (isCandidateLayoutInitialized()) {
+                candidateLayout.recyclerView.paddingLeft + candidateLayout.recyclerView.paddingRight
+            } else {
+                0
+            }
+        val available = rowWidth - rvPadding - reserveEndPx
         if (available <= 0) return 0
         val probe = measureProbe ?: CandidateItemUi(context, scope).also { measureProbe = it }
         val scale = FloatingUiScale.factor
