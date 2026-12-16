@@ -5,9 +5,14 @@
 
 package com.osfans.trime.ime.candidates.compact
 
+import android.graphics.Canvas
+import android.graphics.Rect
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.ShapeDrawable
 import android.graphics.drawable.shapes.RectShape
 import android.view.ContextThemeWrapper
+import android.view.View
+import android.view.ViewGroup
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.osfans.trime.R
@@ -17,7 +22,6 @@ import com.osfans.trime.daemon.launchOnReady
 import com.osfans.trime.data.theme.Theme
 import com.osfans.trime.data.theme.ThemeScope
 import com.osfans.trime.ime.broadcast.InputBroadcastReceiver
-import com.osfans.trime.ime.candidates.unrolled.decoration.FlexboxVerticalDecoration
 import com.osfans.trime.ime.core.InputView
 import org.kodein.di.DI
 import org.kodein.di.DIAware
@@ -178,7 +182,7 @@ class CompactCandidateDelegate(override val di: DI) :
             }
             adapter = this@CompactCandidateDelegate.adapter
             layoutManager = this@CompactCandidateDelegate.layoutManager
-            addItemDecoration(FlexboxVerticalDecoration(separatorDrawable))
+            addItemDecoration(HorizontalSeparatorDecoration(separatorDrawable))
         }
     }
 
@@ -206,5 +210,49 @@ class CompactCandidateDelegate(override val di: DI) :
         if (canExpand == value) return
         canExpand = value
         onCanExpandChanged?.invoke(value)
+    }
+
+    /** 横向候选栏分隔线：只依赖 RecyclerView 布局参数，兼容 LinearLayoutManager。 */
+    private class HorizontalSeparatorDecoration(
+        private val drawable: Drawable,
+    ) : RecyclerView.ItemDecoration() {
+        override fun getItemOffsets(
+            outRect: Rect,
+            view: View,
+            parent: RecyclerView,
+            state: RecyclerView.State,
+        ) {
+            when (parent.layoutDirection) {
+                View.LAYOUT_DIRECTION_RTL -> outRect.left = drawable.intrinsicWidth
+                else -> outRect.right = drawable.intrinsicWidth
+            }
+        }
+
+        override fun onDraw(
+            c: Canvas,
+            parent: RecyclerView,
+            state: RecyclerView.State,
+        ) {
+            val width = drawable.intrinsicWidth
+            if (width <= 0) return
+            val inset = parent.dp(8)
+            for (i in 0 until parent.childCount) {
+                val view = parent.getChildAt(i)
+                val lp = view.layoutParams as? ViewGroup.MarginLayoutParams
+                val left: Int
+                val right: Int
+                if (parent.layoutDirection == View.LAYOUT_DIRECTION_RTL) {
+                    right = view.left - (lp?.leftMargin ?: 0)
+                    left = right - width
+                } else {
+                    left = view.right + (lp?.rightMargin ?: 0)
+                    right = left + width
+                }
+                val top = view.top - (lp?.topMargin ?: 0)
+                val bottom = view.bottom + (lp?.bottomMargin ?: 0)
+                drawable.setBounds(left, top + inset, right, bottom - inset)
+                drawable.draw(c)
+            }
+        }
     }
 }
