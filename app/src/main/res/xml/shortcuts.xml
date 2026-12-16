@@ -8,11 +8,11 @@ SPDX-License-Identifier: GPL-3.0-or-later
 
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- 部署：拉起主界面后由 MainActivity 触发重新部署 -->
+    <!-- 部署：拉起主界面后由 MainActivity 触发重新部署。图标用中性灰，浅色/深色卡片上都可见。 -->
     <shortcut
         android:shortcutId="tree_deploy"
         android:enabled="true"
-        android:icon="@drawable/ic_baseline_refresh_reversed_24"
+        android:icon="@drawable/ic_shortcut_deploy_24"
         android:shortcutShortLabel="@string/deploy">
         <intent
             android:targetPackage="com.osfans.trime.tree"
@@ -24,7 +24,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
     <shortcut
         android:shortcutId="tree_log"
         android:enabled="true"
-        android:icon="@drawable/ic_baseline_list_alt_24"
+        android:icon="@drawable/ic_shortcut_log_24"
         android:shortcutShortLabel="@string/shortcut_log">
         <intent
             android:targetPackage="com.osfans.trime.tree"
@@ -36,7 +36,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
     <shortcut
         android:shortcutId="tree_about"
         android:enabled="true"
-        android:icon="@drawable/ic_baseline_info_24"
+        android:icon="@drawable/ic_shortcut_about_24"
         android:shortcutShortLabel="@string/about">
         <intent
             android:targetPackage="com.osfans.trime.tree"
