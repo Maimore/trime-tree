@@ -36,6 +36,37 @@ jobs:
         with:
           packages: 'platform-tools cmake;4.1.2'
 
+      # 仓库 tree 里这四个子模块的 gitlink 丢失（网页上传空目录不会产生 gitlink），
+      # checkout 后目录为空，CMake 找不到 snappy / lua thirdparty / octagram / predict。
+      # 这里按上游 trime 锁定的提交号手动 clone 补齐；其余子模块仍由 recursive 拉取。
+      - name: Restore missing JNI submodules
+        shell: bash
+        run: |
+          set -euo pipefail
+          restore() {
+            local path="$1" url="$2" sha="$3" branch="${4:-}"
+            rm -rf "$path"
+            if [ -n "$branch" ]; then
+              git clone --quiet --branch "$branch" "$url" "$path"
+            else
+              git clone --quiet "$url" "$path"
+            fi
+            git -C "$path" checkout --quiet "$sha"
+            echo "restored $path -> $(git -C "$path" rev-parse --short HEAD)"
+          }
+          restore app/src/main/jni/snappy \
+            https://github.com/google/snappy.git \
+            9c28114a38866f6deeaa826db918293bc28ae410
+          restore app/src/main/jni/librime-lua-deps \
+            https://github.com/hchunhui/librime-lua.git \
+            9e5bb71db1544913f8005dadc3df8439c00d08b7 thirdparty
+          restore app/src/main/jni/librime-octagram \
+            https://github.com/lotem/librime-octagram.git \
+            bd12863f45fbbd5c7db06d5ec8be8987b10253bf
+          restore app/src/main/jni/librime-predict \
+            https://github.com/rime/librime-predict.git \
+            67c2881914a0242fc14ec7d6877782771b75800c
+
       - name: Patch JNI deps
         run: make patch-apply
 
