@@ -18,6 +18,7 @@ import splitties.views.dsl.constraintlayout.lParams
 import splitties.views.dsl.constraintlayout.startOfParent
 import splitties.views.dsl.core.Ui
 import splitties.views.dsl.core.add
+import splitties.views.dsl.core.matchParent
 
 class CandidateUi(
     override val ctx: Context,
@@ -44,7 +45,7 @@ class CandidateUi(
             )
             add(
                 compatView,
-                lParams {
+                lParams(0, matchParent) {
                     centerVertically()
                     startOfParent(dp(theme.style.candidatePadding / 2))
                     before(unrollButton)
