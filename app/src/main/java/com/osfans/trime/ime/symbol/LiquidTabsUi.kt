@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2015 - 2024 Rime community
+// SPDX-FileCopyrightText: 2015 - 2026 Rime community
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -18,15 +18,15 @@ import com.osfans.trime.util.roundedRippleDrawable
 import splitties.dimensions.dp
 import splitties.views.dsl.core.Ui
 import splitties.views.dsl.core.add
+import splitties.views.dsl.core.frameLayout
 import splitties.views.dsl.core.lParams
 import splitties.views.dsl.core.matchParent
 import splitties.views.dsl.core.textView
 import splitties.views.dsl.core.view
 import splitties.views.dsl.core.wrapContent
-import splitties.views.dsl.recyclerview.recyclerView
 import splitties.views.gravityCenter
-import splitties.views.horizontalPadding
 import splitties.views.recyclerview.horizontalLayoutManager
+import kotlin.math.abs
 
 class LiquidTabsUi(
     override val ctx: Context,
@@ -37,22 +37,41 @@ class LiquidTabsUi(
     inner class TabUi : Ui {
         override val ctx = this@LiquidTabsUi.ctx
         private val cornerRadius = ctx.dp(theme.style.candidateCornerRadius)
+        private val basePadding = theme.style.candidatePadding
+        private val baseHeight = theme.style.candidateViewHeight
 
         val text =
             textView {
                 textSize = theme.style.candidateTextSize
                 typeface = theme.fonts.candidate
                 setTextColor(scope.colors.candidateTextColor)
+                gravity = gravityCenter
+            }
+
+        /**
+         * 文字高亮只包住文字本体，尺寸与候选高亮一致：
+         * 高度 = candidate_view_height、左右内边距 = candidate_padding，
+         * 居中放在整格触控区域里，不再把整格铺满。
+         */
+        private val content =
+            frameLayout {
+                add(
+                    text,
+                    lParams {
+                        gravity = gravityCenter
+                    },
+                )
+                background =
+                    roundedRippleDrawable(scope.colors.hilitedCandidateBackColor, cornerRadius)
             }
 
         override val root =
             view(::GestureFrame) {
                 minimumWidth = dp(40)
                 add(
-                    text,
-                    lParams {
+                    content,
+                    lParams(wrapContent, dp(baseHeight)) {
                         gravity = gravityCenter
-                        horizontalPadding = dp(theme.style.candidatePadding)
                     },
                 )
                 background =
@@ -70,11 +89,9 @@ class LiquidTabsUi(
         fun applyScale(scale: Float) {
             text.textSize = theme.style.candidateTextSize * scale
             root.minimumWidth = ctx.dp((40 * scale).toInt())
-            // 内边距只留在 root 上（建视图时 lParams 就是给 root 设的）。
-            // 文字再叠一层的话左右各多一份，tab 之间就空得离谱。
-            val padding = ctx.dp((theme.style.candidatePadding * scale).toInt())
-            text.setPadding(0, 0, 0, 0)
-            root.setPadding(padding, 0, padding, 0)
+            val padding = ctx.dp((basePadding * scale).toInt())
+            content.setPadding(padding, 0, padding, 0)
+            content.layoutParams.height = ctx.dp((baseHeight * scale).toInt())
         }
 
         fun setActive(active: Boolean) {
@@ -83,7 +100,7 @@ class LiquidTabsUi(
             val contentColor =
                 if (active) scope.colors.hilitedCandidateBackColor else Color.TRANSPARENT
             text.setTextColor(color)
-            root.background =
+            content.background =
                 roundedRippleDrawable(scope.colors.hilitedCandidateBackColor, cornerRadius, contentColor)
         }
     }
@@ -111,8 +128,8 @@ class LiquidTabsUi(
             ) {
                 holder.ui.apply {
                     setText(item!!.label)
-                    setActive(position == selected)
                     applyScale(FloatingUiScale.factor)
+                    setActive(position == selected)
                     root.run {
                         layoutParams = ViewGroup.LayoutParams(wrapContent, matchParent)
                     }
@@ -143,7 +160,54 @@ class LiquidTabsUi(
             adapter = this@LiquidTabsUi.adapter
             isVerticalScrollBarEnabled = false
             isHorizontalScrollBarEnabled = false
+            clipToPadding = false
+            val pad = ctx.dp((SIDE_PADDING_DP * FloatingUiScale.factor).toInt())
+            setPadding(pad, 0, pad, 0)
+            addOnScrollListener(
+                object : RecyclerView.OnScrollListener() {
+                    override fun onScrollStateChanged(
+                        recyclerView: RecyclerView,
+                        newState: Int,
+                    ) {
+                        if (newState == RecyclerView.SCROLL_STATE_IDLE) {
+                            snapToTabBoundary()
+                        }
+                    }
+                },
+            )
         }
+
+    /**
+     * 松手/惯性结束后吸附到最近的 Tab 起始边界，避免静止时留下半截 Tab。
+     * 只吸附到项起点，不做居中。
+     */
+    private fun snapToTabBoundary() {
+        val rv = root
+        if (rv.childCount == 0) return
+        if (!rv.canScrollHorizontally(-1) && !rv.canScrollHorizontally(1)) return
+        val paddingStart = rv.paddingLeft
+        var bestLeft = 0
+        var bestDist = Int.MAX_VALUE
+        for (i in 0 until rv.childCount) {
+            val left = rv.getChildAt(i).left
+            val dist = abs(left - paddingStart)
+            if (dist < bestDist) {
+                bestDist = dist
+                bestLeft = left
+            }
+        }
+        val delta = bestLeft - paddingStart
+        if (abs(delta) <= 1) return
+        // 到边界了就不再往超范围方向滚，避免反复触发 idle。
+        if (delta > 0 && !rv.canScrollHorizontally(1)) return
+        if (delta < 0 && !rv.canScrollHorizontally(-1)) return
+        rv.smoothScrollBy(delta, 0)
+    }
+
+    private fun applySidePadding() {
+        val pad = ctx.dp((SIDE_PADDING_DP * FloatingUiScale.factor).toInt())
+        root.setPadding(pad, 0, pad, 0)
+    }
 
     fun setTags(tags: List<LiquidKeyboard.Tag>) {
         adapter.submitList(tags)
@@ -160,11 +224,17 @@ class LiquidTabsUi(
 
     /** 悬浮卡缩放：重建每个 tab，字号与最小宽度按新的系数算。 */
     fun applyFloatingScale() {
+        applySidePadding()
         adapter.notifyDataSetChanged()
     }
 
     /** Restyles the tabs after a scheme switch; rows re-apply colors on rebind. */
     fun refreshColors() {
         adapter.notifyDataSetChanged()
+    }
+
+    private companion object {
+        /** 流式 Tab 行两端缩进（dp）。 */
+        const val SIDE_PADDING_DP = 4
     }
 }
