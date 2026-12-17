@@ -160,8 +160,6 @@ class CompactCandidateDelegate(override val di: DI) :
         }
     }
 
-    private val separatorGapPx = context.dp(theme.style.candidateSeparatorGap)
-
     private val separatorDrawable by lazy {
         ShapeDrawable(RectShape()).apply {
             val spacing = theme.style.candidateSpacing
@@ -184,7 +182,7 @@ class CompactCandidateDelegate(override val di: DI) :
             }
             adapter = this@CompactCandidateDelegate.adapter
             layoutManager = this@CompactCandidateDelegate.layoutManager
-            addItemDecoration(HorizontalSeparatorDecoration(separatorDrawable, separatorGapPx))
+            addItemDecoration(HorizontalSeparatorDecoration(separatorDrawable))
         }
     }
 
@@ -217,7 +215,6 @@ class CompactCandidateDelegate(override val di: DI) :
     /** 横向候选栏分隔线：只依赖 RecyclerView 布局参数，兼容 LinearLayoutManager。 */
     private class HorizontalSeparatorDecoration(
         private val drawable: Drawable,
-        private val sideGapPx: Int,
     ) : RecyclerView.ItemDecoration() {
         override fun getItemOffsets(
             outRect: Rect,
@@ -225,10 +222,9 @@ class CompactCandidateDelegate(override val di: DI) :
             parent: RecyclerView,
             state: RecyclerView.State,
         ) {
-            val offset = sideGapPx * 2 + drawable.intrinsicWidth
             when (parent.layoutDirection) {
-                View.LAYOUT_DIRECTION_RTL -> outRect.left = offset
-                else -> outRect.right = offset
+                View.LAYOUT_DIRECTION_RTL -> outRect.left = drawable.intrinsicWidth
+                else -> outRect.right = drawable.intrinsicWidth
             }
         }
 
@@ -246,10 +242,10 @@ class CompactCandidateDelegate(override val di: DI) :
                 val left: Int
                 val right: Int
                 if (parent.layoutDirection == View.LAYOUT_DIRECTION_RTL) {
-                    right = view.left - (lp?.leftMargin ?: 0) - sideGapPx
+                    right = view.left - (lp?.leftMargin ?: 0)
                     left = right - width
                 } else {
-                    left = view.right + (lp?.rightMargin ?: 0) + sideGapPx
+                    left = view.right + (lp?.rightMargin ?: 0)
                     right = left + width
                 }
                 val top = view.top - (lp?.topMargin ?: 0)
