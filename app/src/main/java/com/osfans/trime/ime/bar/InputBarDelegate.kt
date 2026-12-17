@@ -10,6 +10,7 @@ import android.util.Size
 import android.view.ContextThemeWrapper
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewOutlineProvider
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InlineSuggestion
 import android.view.inputmethod.InlineSuggestionsResponse
@@ -239,6 +240,8 @@ class InputBarDelegate(override val di: DI) :
                     dp(theme.style.candidateBorder),
                     dp(theme.style.candidateBorderRound),
                 )
+            clipToOutline = true
+            outlineProvider = ViewOutlineProvider.BACKGROUND
             add(alwaysUi.root, lParams(matchParent, matchParent))
             add(candidateUi.root, lParams(matchParent, matchParent))
             add(tabUi.root, lParams(matchParent, matchParent))
@@ -273,6 +276,7 @@ class InputBarDelegate(override val di: DI) :
                 context.dp(theme.style.candidateBorder),
                 context.dp(theme.style.candidateBorderRound),
             )
+        view.invalidateOutline()
         alwaysUi.refreshColors()
         candidateUi.refreshColors()
         // the compact candidate rows live inside candidateUi and re-bind via the delegate
