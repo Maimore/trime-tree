@@ -54,6 +54,7 @@ class CandidateItemUi(
     private val baseCommentSize = theme.style.commentTextSize
     private val baseHeight = theme.style.candidateViewHeight
     private val basePadding = theme.style.candidatePadding
+    private val baseMargin = theme.style.candidateMargin
 
     // Read at use time so a scheme switch re-binds rows with the new colors.
     private val textColor: Int get() = scope.colors.candidateTextColor
@@ -153,6 +154,7 @@ class CandidateItemUi(
      * candidate long press feedback is handled by `showCandidateActionMenu`
      */
     override val root = view(::GestureFrame) {
+        horizontalPadding = dp(baseMargin)
         add(
             content,
             lParams(wrapContent, dp(baseHeight)) {
@@ -176,6 +178,7 @@ class CandidateItemUi(
         text.textSize = baseTextSize * scale
         comment.textSize = baseCommentSize * scale
         content.horizontalPadding = ctx.dp((basePadding * scale).toInt())
+        root.horizontalPadding = ctx.dp((baseMargin * scale).toInt())
         // content 的父容器是 GestureFrame（FrameLayout），它的 LayoutParams 不是
         // ConstraintLayout.LayoutParams，只能直接改 height，不能强转类型。
         content.layoutParams.height = ctx.dp((baseHeight * scale).toInt())
