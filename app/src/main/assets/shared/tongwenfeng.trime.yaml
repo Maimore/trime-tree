@@ -30,7 +30,7 @@ style:
   auto_caps: false #自動句首大寫:true|false
   candidate_font: han.ttf  #候选字体
   candidate_padding: 5  #候选项内边距
-  candidate_separator_gap: 3  #候选胶囊与分隔线两侧留白（dp）
+  candidate_margin: 3  #候选胶囊两侧外距（dp）
   candidate_spacing: 0.0  #候选分割线
   candidate_text_size: 18  #候选字号
   candidate_text_vertical_bias: 1.0 #候选文本垂直偏移位置（仅 overlay 模式使用，需要间隙空间足够，范围 0.0~1.0，0.0=top，0.5=center，1.0=bottom）
