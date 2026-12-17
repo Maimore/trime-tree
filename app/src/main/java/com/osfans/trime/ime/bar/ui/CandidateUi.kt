@@ -7,7 +7,6 @@ package com.osfans.trime.ime.bar.ui
 import android.content.Context
 import android.view.View
 import com.osfans.trime.R
-import com.osfans.trime.data.theme.Theme
 import com.osfans.trime.data.theme.ThemeScope
 import splitties.dimensions.dp
 import splitties.views.dsl.constraintlayout.before
@@ -25,8 +24,6 @@ class CandidateUi(
     private val scope: ThemeScope,
     private val compatView: View,
 ) : Ui {
-    private val theme: Theme get() = scope.theme
-
     val unrollButton =
         ToolButton(ctx, R.drawable.ic_baseline_expand_more_24, scope).apply {
             visibility = View.INVISIBLE
@@ -35,7 +32,7 @@ class CandidateUi(
     override val root =
         ctx.constraintLayout {
             val sidePad = ctx.dp(SIDE_PADDING_DP)
-            setPadding(sidePad, 0, sidePad, 0)
+            setPadding(0, 0, sidePad, 0)
             add(
                 unrollButton,
                 lParams(dp(UNROLL_BUTTON_DP)) {
@@ -47,7 +44,7 @@ class CandidateUi(
                 compatView,
                 lParams(0, matchParent) {
                     centerVertically()
-                    startOfParent(dp(theme.style.candidatePadding / 2))
+                    startOfParent(0)
                     before(unrollButton)
                 },
             )
@@ -60,7 +57,7 @@ class CandidateUi(
         if (uiScale == scale) return
         uiScale = scale
         val sidePad = (ctx.dp(SIDE_PADDING_DP) * scale).toInt()
-        root.setPadding(sidePad, 0, sidePad, 0)
+        root.setPadding(0, 0, sidePad, 0)
         unrollButton.applyFloatingScale(scale)
         unrollButton.layoutParams = unrollButton.layoutParams.apply {
             width = ctx.dp((UNROLL_BUTTON_DP * scale).toInt())
