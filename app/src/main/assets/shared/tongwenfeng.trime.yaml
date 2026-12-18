@@ -61,10 +61,6 @@ style:
   reset_ascii_mode_on_focus_change: false #焦点变更弹起输入法软键盘时，重置 ascii_mode
   round_corner: *round1 #按键圆角半径
   shadow_radius: 0.0 #按键阴影半径
-  key_shadow_radius: 2.0  #按键阴影模糊半径（dp，浮点，0=关闭）
-  key_shadow_dx: 1.0      #按键阴影水平偏移（dp，浮点，正=右）
-  key_shadow_dy: 1.5      #按键阴影垂直偏移（dp，浮点，正=下）
-  key_shadow_alpha: 0.25  #按键阴影透明度（0.0~1.0，浮点）
   symbol_font: symbol.ttf #符号字体
   symbol_text_size: 10 #符号字号
   text_font: latin.ttf #编码字体
