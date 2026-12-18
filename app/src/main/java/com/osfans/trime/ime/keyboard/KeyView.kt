@@ -8,17 +8,14 @@ package com.osfans.trime.ime.keyboard
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Canvas
-import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffColorFilter
 import android.graphics.Rect
-import android.graphics.RectF
 import android.graphics.drawable.GradientDrawable
 import android.view.KeyEvent
 import com.mikepenz.iconics.IconicsDrawable
 import com.mikepenz.iconics.utils.sizeDp
-import com.osfans.trime.data.theme.ColorManager
 import com.osfans.trime.data.theme.Theme
 import com.osfans.trime.ime.core.TrimeInputMethodService
 import com.osfans.trime.ime.popup.PopupAction
@@ -69,8 +66,6 @@ class KeyView(
     private var iconColorFilter: PorterDuffColorFilter? = null
     private var iconColorFilterColor = 0
 
-    private val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-
     fun updateBounds() {
         val (x, y) = cachedLocation.also { getLocationInWindow(it) }
         cachedBounds.set(x + key.extraWidthLeft, y, x + width - key.extraWidthRight, y + height)
@@ -78,10 +73,6 @@ class KeyView(
 
     init {
         setWillNotDraw(false)
-        // Paint.setShadowLayer 在硬件加速下只对文字生效；按键形状阴影需要软件层才能渲染。
-        if (theme.style.keyShadowRadius > 0f) {
-            setLayerType(LAYER_TYPE_SOFTWARE, null)
-        }
         isRepeatable = key.click?.isRepeatable ?: false
         isSlideCursor = key.click?.isSlideCursor ?: false
         isSlideDelete = key.click?.isSlideDelete ?: false
@@ -305,10 +296,6 @@ class KeyView(
     private fun drawBackground(canvas: Canvas, k: Key) {
         val bg = k.getBackgroundDrawable() ?: return
 
-        if (!keyPressed) {
-            drawKeyShadow(canvas, k)
-        }
-
         if (bg is GradientDrawable) {
             k.roundCorner.takeIf { it > 0f }?.let { bg.cornerRadius = dp(it) }
             k.keyBorder.takeIf { it > 0 }?.let { bg.setStroke(dp(it), k.getBorderColor()) }
@@ -321,40 +308,6 @@ class KeyView(
             height - paddingBottom,
         )
         bg.draw(canvas)
-    }
-
-    private fun drawKeyShadow(canvas: Canvas, k: Key) {
-        val blurDp = theme.style.keyShadowRadius
-        if (blurDp <= 0f) return
-
-        val density = context.resources.displayMetrics.density
-        val blur = blurDp * density
-        val dx = theme.style.keyShadowDx * density
-        val dy = theme.style.keyShadowDy * density
-        val alpha = theme.style.keyShadowAlpha.coerceIn(0f, 1f)
-        val base = runCatching { ColorManager.getColor("shadow_color") }.getOrDefault(0xFF000000.toInt())
-        val shadowColor =
-            Color.argb(
-                (Color.alpha(base) * alpha).toInt().coerceIn(0, 255),
-                Color.red(base),
-                Color.green(base),
-                Color.blue(base),
-            )
-
-        val corner = dp(k.roundCorner).toFloat()
-        val rect =
-            RectF(
-                paddingLeft.toFloat(),
-                paddingTop.toFloat(),
-                (width - paddingRight).toFloat(),
-                (height - paddingBottom).toFloat(),
-            )
-
-        shadowPaint.apply {
-            color = 0x00000000
-            setShadowLayer(blur, dx, dy, shadowColor)
-        }
-        canvas.drawRoundRect(rect, corner, corner, shadowPaint)
     }
 
     private fun drawLabel(canvas: Canvas, label: String) {
