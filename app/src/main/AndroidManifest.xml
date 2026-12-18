@@ -99,6 +99,14 @@ SPDX-License-Identifier: GPL-3.0-or-later
             android:launchMode="singleTask"
             android:windowSoftInputMode="adjustResize" />
 
+        <!-- 桌面“部署”快捷方式：不进入设置界面，触发部署后立即结束 -->
+        <activity
+            android:name=".ui.main.ShortcutDeployActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:launchMode="singleInstance"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
         <activity
             android:name=".ui.setup.SetupActivity"
             android:exported="false" />
