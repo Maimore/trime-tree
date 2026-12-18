@@ -8,7 +8,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
 
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- 部署：拉起主界面后由 MainActivity 触发重新部署。图标用中性灰，浅色/深色卡片上都可见。 -->
+    <!-- 部署：由透明快捷方式入口直接触发部署，不打开设置界面，结果走通知栏。 -->
     <shortcut
         android:shortcutId="tree_deploy"
         android:enabled="true"
@@ -16,7 +16,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
         android:shortcutShortLabel="@string/deploy">
         <intent
             android:targetPackage="com.osfans.trime.tree"
-            android:targetClass="com.osfans.trime.ui.main.MainActivity"
+            android:targetClass="com.osfans.trime.ui.main.ShortcutDeployActivity"
             android:action="com.osfans.trime.tree.action.SHORTCUT_DEPLOY" />
     </shortcut>
 
