@@ -44,4 +44,16 @@ SPDX-License-Identifier: GPL-3.0-or-later
             android:action="com.osfans.trime.tree.action.SHORTCUT_ABOUT" />
     </shortcut>
 
+    <!-- 源代码：透明入口，直接打开 Git 仓库 -->
+    <shortcut
+        android:shortcutId="tree_source"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_source_24"
+        android:shortcutShortLabel="@string/source_code">
+        <intent
+            android:targetPackage="com.osfans.trime.tree"
+            android:targetClass="com.osfans.trime.ui.main.ShortcutSourceActivity"
+            android:action="android.intent.action.VIEW" />
+    </shortcut>
+
 </shortcuts>
