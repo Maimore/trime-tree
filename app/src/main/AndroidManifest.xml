@@ -107,6 +107,13 @@ SPDX-License-Identifier: GPL-3.0-or-later
             android:launchMode="singleInstance"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 
+        <!-- 桌面“源代码”快捷方式：不进入设置界面，直接用浏览器打开 Git 仓库 -->
+        <activity
+            android:name=".ui.main.ShortcutSourceActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
         <activity
             android:name=".ui.setup.SetupActivity"
             android:exported="false" />
