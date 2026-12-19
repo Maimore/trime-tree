@@ -129,16 +129,27 @@ class PopupDelegate(override val di: DI) : DIAware {
         val v = ui.root
         if (v.parent == root) return
         (v.parent as? ViewGroup)?.removeView(v)
+        val rawLeft = (bounds.left + bounds.right - popupWidth) / 2 - rootBounds.left
+        val left = clampRawLeft(rawLeft, popupWidth)
         root.apply {
             add(
                 v,
                 lParams(popupWidth, popupHeight) {
                     // align popup bottom with key border bottom
                     topMargin = bounds.bottom - popupHeight - popupBottomMargin
-                    leftMargin = (bounds.left + bounds.right - popupWidth) / 2
+                    leftMargin = left
                 },
             )
         }
+    }
+
+    private fun clampRawLeft(rawLeft: Int, width: Int): Int {
+        if (rootBounds.isEmpty || width <= 0) return rawLeft
+        var left = rawLeft
+        val right = left + width
+        if (right > rootBounds.right) left -= right - rootBounds.right
+        if (left < rootBounds.left) left = rootBounds.left
+        return left
     }
 
     private fun updatePopup(viewId: Int, content: String) {

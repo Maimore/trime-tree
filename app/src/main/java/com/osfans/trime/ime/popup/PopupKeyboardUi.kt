@@ -121,18 +121,16 @@ class PopupKeyboardUi(
         setColor(scope.colors.hilitedPopupBackColor)
     }
 
-    private val rowCount: Int
-    private val columnCount: Int
+    private val keyCount: Float = keys.size.toFloat()
+    private val rowCount: Int = ceil(keyCount / 5).toInt()
+    private val columnCount: Int = ceil(keyCount / rowCount).toInt()
+    override val contentWidth: Int = columnCount * keyWidth
 
     // those 2 variables meas initial focus row/column during initialization
     private val focusRow: Int
     private val focusColumn: Int
 
     init {
-        val keyCount: Float = keys.size.toFloat()
-        rowCount = ceil(keyCount / 5).toInt()
-        columnCount = ceil(keyCount / rowCount).toInt()
-
         focusRow = 0
         focusColumn = calcInitialFocusedColumn(columnCount, keyWidth, outerBounds, triggerBounds)
     }
@@ -166,7 +164,11 @@ class PopupKeyboardUi(
      * Applying only `1.` parts of both X and Y offset, the origin should transform from `o` to `p`.
      * `2.` parts of both offset transform it from `p` to `c`.
      */
-    override val offsetX = ((triggerBounds.width() - keyWidth) / 2) - (keyWidth * focusColumn)
+    override val offsetX: Int =
+        clampHorizontalOffset(
+            contentWidth,
+            ((triggerBounds.width() - keyWidth) / 2) - (keyWidth * focusColumn),
+        )
     override val offsetY = (triggerBounds.height() - popupHeight) - (keyHeight * (rowCount - 1))
 
     private val columnOrder = createColumnOrder(columnCount, focusColumn)

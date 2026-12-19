@@ -25,6 +25,11 @@ abstract class PopupContainerUi(
     abstract override val root: View
 
     /**
+     * Horizontal content width used to keep the whole popup inside [outerBounds].
+     */
+    abstract val contentWidth: Int
+
+    /**
      * Offset on X axis to put this [PopupKeyboardUi] relative to popup trigger view [triggerBounds]
      */
     abstract val offsetX: Int
@@ -33,6 +38,19 @@ abstract class PopupContainerUi(
      * Offset on Y axis to put this [PopupKeyboardUi] relative to popup trigger view [triggerBounds]
      */
     abstract val offsetY: Int
+
+    /**
+     * Keeps the whole popup inside the keyboard root bounds when a trigger key is close to an edge.
+     * Returns the final X offset from the trigger bounds left edge.
+     */
+    protected fun clampHorizontalOffset(contentWidth: Int, rawOffsetX: Int): Int {
+        if (outerBounds.isEmpty || contentWidth <= 0) return rawOffsetX
+        var left = triggerBounds.left + rawOffsetX
+        val right = left + contentWidth
+        if (right > outerBounds.right) left -= right - outerBounds.right
+        if (left < outerBounds.left) left = outerBounds.left
+        return left - triggerBounds.left
+    }
 
     fun calcInitialFocusedColumn(
         columnCount: Int,
