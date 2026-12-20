@@ -471,13 +471,15 @@ class Rime :
             }
 
             is RimeMessage.OptionMessage -> {
-                // Option change won't trigger response update
+                // 选项切换后（如单字/全部过滤）引擎已重新翻译候选，这里补一次
+                // 响应刷新，把最新候选与编码区重新拉到前端；否则列表仍是旧的。
                 val status = getRimeStatus()
                 statusCached = status
                 updateSchemaCached(status)
                 if (it.data.option == "ascii_mode") {
                     showAsciiSwitchTips(status)
                 }
+                emitResponse()
             }
 
             is RimeMessage.DeployMessage -> {
