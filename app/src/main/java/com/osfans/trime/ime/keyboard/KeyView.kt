@@ -311,13 +311,15 @@ class KeyView(
     }
 
     private fun drawLabel(canvas: Canvas, label: String) {
-        val textColor = key.getTextColor()
-        val textSize = sp(
-            keyboardView.scaledTextSize(
-                key.keyTextSize.takeIf { it > 0 }
-                    ?: if (label.length > 1 && !label.isIconFont) keyboardView.keyLongTextSize else keyboardView.keyTextSize,
-            ),
-        )
+        val useComposing = key.isComposingActionActive
+        val textColor = if (useComposing) key.composingLabelTextColor else key.getTextColor()
+        val sizeRef = when {
+            useComposing && key.composingTextSize > 0 -> key.composingTextSize
+            key.keyTextSize > 0 -> key.keyTextSize
+            label.length > 1 && !label.isIconFont -> keyboardView.keyLongTextSize
+            else -> keyboardView.keyTextSize
+        }
+        val textSize = sp(keyboardView.scaledTextSize(sizeRef))
 
         if (label.isIconFont) {
             drawIcon(

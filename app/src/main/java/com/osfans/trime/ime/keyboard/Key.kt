@@ -78,6 +78,7 @@ class Key(
 
     val keyTextSize: Float = keyDef?.keyTextSize ?: 0f
     val symbolTextSize: Float = keyDef?.symbolTextSize ?: 0f
+    val composingTextSize: Float = keyDef?.composingTextSize ?: 0f
     val roundCorner: Float = keyDef?.roundCorner?.takeIf { it >= 0 } ?: parent.roundCorner
     val keyBorder: Int = keyDef?.keyBorder?.takeIf { it >= 0 } ?: parent.keyBorder
     var keyTextOffsetX = 0f
@@ -157,6 +158,7 @@ class Key(
     private val hlOnKeyBorderColor by schemeColor { getColor("hilited_on_key_border_color", hlKeyBorderColor) }
 
     private val keyTextColor by schemeColor { getColor({ keyTextColor }, "key_text_color") }
+    private val composingTextColor by schemeColor { getColor({ composingTextColor }, "key_text_color") }
     private val offKeyTextColor by schemeColor { getColor("off_key_text_color", keyTextColor) }
     private val onKeyTextColor by schemeColor { getColor("on_key_text_color", keyTextColor) }
     private val hlKeyTextColor by schemeColor { getColor({ hilitedKeyTextColor }, "hilited_key_text_color") }
@@ -300,6 +302,20 @@ class Key(
 
         else -> keyAction!!.getLabel(parent) // 中文狀態顯示標籤
     }
+
+    /** 当前实际生效的行为（ASCII/PAGING/HAS_MENU/COMPOSING/CLICK）。 */
+    val activeBehavior: KeyBehavior?
+        get() = checkKeyAction()?.let { action ->
+            keyActions.entries.firstOrNull { it.value === action }?.key
+        }
+
+    /** 生效行为是否为 COMPOSING（编码态才显示的动作标签）。 */
+    val isComposingActionActive: Boolean
+        get() = activeBehavior == KeyBehavior.COMPOSING
+
+    /** composing 动作标签字色，未配置时回退普通按键文字色。 */
+    val composingLabelTextColor: Int
+        get() = composingTextColor
 
     fun getPreviewText(behavior: KeyBehavior): String = when (behavior) {
         KeyBehavior.CLICK -> keyAction!!.getPreview(parent)
