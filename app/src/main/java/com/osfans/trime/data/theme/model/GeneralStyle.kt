@@ -40,6 +40,7 @@ data class GeneralStyle(
     val keyHeight: Int = 0,
     val keyLongTextSize: Float = 15f,
     val keyTextSize: Float = 15f,
+    val composingTextSize: Float = 0f,
     val keyTextOffsetX: Float = 0f,
     val keyTextOffsetY: Float = 0f,
     val keySymbolOffsetX: Float = 0f,
