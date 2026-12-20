@@ -315,6 +315,7 @@ class KeyView(
         val textColor = if (useComposing) key.composingLabelTextColor else key.getTextColor()
         val sizeRef = when {
             useComposing && key.composingTextSize > 0 -> key.composingTextSize
+            useComposing && keyboardView.composingTextSize > 0 -> keyboardView.composingTextSize
             key.keyTextSize > 0 -> key.keyTextSize
             label.length > 1 && !label.isIconFont -> keyboardView.keyLongTextSize
             else -> keyboardView.keyTextSize

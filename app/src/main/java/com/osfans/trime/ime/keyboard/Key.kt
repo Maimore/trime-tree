@@ -158,7 +158,7 @@ class Key(
     private val hlOnKeyBorderColor by schemeColor { getColor("hilited_on_key_border_color", hlKeyBorderColor) }
 
     private val keyTextColor by schemeColor { getColor({ keyTextColor }, "key_text_color") }
-    private val composingTextColor by schemeColor { getColor({ composingTextColor }, "key_text_color") }
+    private val composingTextColor by schemeColor { getColor({ composingTextColor }, "composing_text_color") }
     private val offKeyTextColor by schemeColor { getColor("off_key_text_color", keyTextColor) }
     private val onKeyTextColor by schemeColor { getColor("on_key_text_color", keyTextColor) }
     private val hlKeyTextColor by schemeColor { getColor({ hilitedKeyTextColor }, "hilited_key_text_color") }

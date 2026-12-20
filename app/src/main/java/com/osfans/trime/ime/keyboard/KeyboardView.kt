@@ -36,6 +36,7 @@ class KeyboardView(
     /** 悬浮缩放系数，1f 表示停靠状态。 */
     internal val textScaleFactor: Float = keyboard.textScaleFactor
     internal val keyTextSize = theme.style.keyTextSize
+    internal val composingTextSize = theme.style.composingTextSize
     internal val keyLongTextSize = theme.style.keyLongTextSize.takeIf { it > 0 } ?: keyTextSize
     internal val symbolTextSize = theme.style.symbolTextSize.takeIf { it > 0 } ?: keyTextSize
     internal val popupOnKeyPress by AppPrefs.defaultInstance().keyboard.popupOnKeyPress
