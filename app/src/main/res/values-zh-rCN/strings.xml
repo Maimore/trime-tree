@@ -105,6 +105,7 @@
     <string name="crash_logs">崩溃日志</string>
     <string name="real_time_logs">实时日志</string>
     <string name="shortcut_log">日志</string>
+    <string name="shortcut_source">源码</string>
     <string name="real_time_logs_clear">清除所有日志</string>
     <string name="real_time_logs_confirm">确定要清除所有日志吗？此操作无法撤销。</string>
     <string name="app_crash">应用崩溃</string>
