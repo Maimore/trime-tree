@@ -37,6 +37,7 @@ data class TextKeyboard(
     val keyHintOffsetY: Float = 0f,
     val keyPressOffsetX: Float = 0f,
     val keyPressOffsetY: Float = 0f,
+    val keyPressHideBorder: Boolean? = null,
     val importPreset: String = "",
     val keys: List<TextKey> = emptyList(),
 ) {
@@ -66,6 +67,7 @@ data class TextKeyboard(
         val keyHintOffsetY: Float = 0f,
         val keyPressOffsetX: Float = 0f,
         val keyPressOffsetY: Float = 0f,
+        val keyPressHideBorder: Boolean? = null,
         val keyTextColor: String = "",
         val composingTextColor: String = "",
         val keyBackColor: String = "",
