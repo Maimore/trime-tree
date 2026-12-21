@@ -95,6 +95,7 @@ class Key(
         get() = field + keyOffsetY
     var keyPressOffsetX = 0f
     var keyPressOffsetY = 0f
+    var keyPressHideBorder = false
 
     // get color from key customization or just fallback to specified color
     private fun getColor(

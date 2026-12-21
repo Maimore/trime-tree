@@ -302,6 +302,7 @@ class Keyboard(
                 key.keyHintOffsetY = resolveOffset(textKey.keyHintOffsetY, selfConfig.keyHintOffsetY, theme.style.keyHintOffsetY)
                 key.keyPressOffsetX = resolveOffset(textKey.keyPressOffsetX, selfConfig.keyPressOffsetX, theme.style.keyPressOffsetX)
                 key.keyPressOffsetY = resolveOffset(textKey.keyPressOffsetY, selfConfig.keyPressOffsetY, theme.style.keyPressOffsetY)
+                key.keyPressHideBorder = textKey.keyPressHideBorder ?: selfConfig?.keyPressHideBorder ?: theme.style.keyPressHideBorder
 
                 key.x = xPos
                 key.y = yPos

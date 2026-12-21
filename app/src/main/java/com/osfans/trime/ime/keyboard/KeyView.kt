@@ -272,7 +272,12 @@ class KeyView(
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
 
+        val pressDx = if (keyPressed) keyboardView.scaledOffset(key.keyPressOffsetX) else 0f
+        val pressDy = if (keyPressed) keyboardView.scaledOffset(key.keyPressOffsetY) else 0f
+        canvas.save()
+        canvas.translate(pressDx, pressDy)
         drawBackground(canvas, key)
+        canvas.restore()
 
         val label = key.getLabel().let {
             if (it == "enter_labels") keyboardView.labelEnter else it
@@ -298,7 +303,12 @@ class KeyView(
 
         if (bg is GradientDrawable) {
             k.roundCorner.takeIf { it > 0f }?.let { bg.cornerRadius = dp(it) }
-            k.keyBorder.takeIf { it > 0 }?.let { bg.setStroke(dp(it), k.getBorderColor()) }
+            val hideBorder = keyPressed && k.keyPressHideBorder
+            if (hideBorder) {
+                bg.setStroke(0, 0)
+            } else {
+                k.keyBorder.takeIf { it > 0 }?.let { bg.setStroke(dp(it), k.getBorderColor()) }
+            }
         }
 
         bg.setBounds(
