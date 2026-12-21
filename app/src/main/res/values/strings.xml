@@ -188,6 +188,11 @@
     <string name="no_effect_to_select">No key sound effects available.</string>
     <string name="setup_channel">Setup wizard</string>
     <string name="forget_this_word">Forget this word</string>
+    <string name="candidate_move_top">Move to top</string>
+    <string name="candidate_move_up">Move up one</string>
+    <string name="candidate_move_down">Move down one</string>
+    <string name="candidate_reset_order">Reset order</string>
+    <string name="block_this_word">Block this word</string>
     <string name="synchronization">Sync</string>
     <string name="periodic_background_sync_interval">Background sync interval (minutes)</string>
     <string name="candidates_window">Candidates window</string>
