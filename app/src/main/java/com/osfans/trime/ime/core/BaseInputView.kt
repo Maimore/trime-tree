@@ -8,14 +8,11 @@ package com.osfans.trime.ime.core
 import android.annotation.SuppressLint
 import android.content.res.ColorStateList
 import android.content.res.Resources
-import android.graphics.Color
 import android.os.Build
 import android.view.View
 import android.view.WindowInsets
 import android.widget.PopupMenu
 import androidx.constraintlayout.widget.ConstraintLayout
-import androidx.core.text.buildSpannedString
-import androidx.core.text.color
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
 import com.osfans.trime.R
@@ -100,10 +97,10 @@ abstract class BaseInputView(
                     menu.item(R.string.candidate_move_top, R.drawable.ic_baseline_push_pin_24, iconTint) {
                         sortCandidate(idx, global, KEY_PIN)
                     }
-                    menu.item(R.string.candidate_move_up, R.drawable.ic_baseline_arrow_left_24, iconTint) {
+                    menu.item(R.string.candidate_move_up, R.drawable.ic_baseline_arrow_back_24, iconTint) {
                         sortCandidate(idx, global, KEY_MOVE_UP)
                     }
-                    menu.item(R.string.candidate_move_down, R.drawable.ic_baseline_arrow_right_24, iconTint) {
+                    menu.item(R.string.candidate_move_down, R.drawable.ic_baseline_arrow_forward_24, iconTint) {
                         sortCandidate(idx, global, KEY_MOVE_DOWN)
                     }
                     menu.item(R.string.candidate_reset_order, R.drawable.ic_baseline_refresh_reversed_24, iconTint) {
@@ -112,12 +109,9 @@ abstract class BaseInputView(
                     menu.item(R.string.block_this_word, R.drawable.ic_baseline_visibility_off_24, iconTint) {
                         blockCandidate(text)
                     }
-                    val forgetTitle = buildSpannedString {
-                        color(Color.RED) { append(themedContext.getString(R.string.forget_this_word)) }
-                    }
-                    menu.add(GROUP_FORGET, 0, 0, forgetTitle)
+                    menu.add(GROUP_FORGET, 0, 0, R.string.forget_this_word)
                         .setIcon(R.drawable.ic_baseline_delete_24)
-                        .apply { iconTintList = ColorStateList.valueOf(Color.RED) }
+                        .apply { iconTintList = ColorStateList.valueOf(iconTint) }
                         .setOnMenuItemClickListener {
                             rime.runIfReady { deleteCandidate(idx, global) }
                             true

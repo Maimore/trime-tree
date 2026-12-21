@@ -78,6 +78,8 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
 
     private val prefs = AppPrefs.defaultInstance()
     private var lastDraftSnapshot = ""
+    // 本次编辑器会话是否真正上屏过，没上屏就不写草稿
+    private var draftTyped = false
     private lateinit var decorView: View
     private lateinit var contentView: FrameLayout
     private lateinit var lastKnownConfig: Configuration
@@ -677,6 +679,7 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
         restarting: Boolean,
     ) {
         composingText = ""
+        draftTyped = false
         Timber.d("onStartInput: restarting=$restarting")
         editorGeneration++
         val isNullType = attribute.inputType and InputType.TYPE_MASK_CLASS == InputType.TYPE_NULL
@@ -711,6 +714,7 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
         restarting: Boolean,
     ) {
         Timber.d("onStartInputView: restarting=$restarting")
+        draftTyped = false
         // A previous startup may have been refused before the storage became reachable
         // (for example right after a reboot); this is the point where trying again is
         // both cheap and most likely to succeed.
@@ -755,10 +759,11 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
     }
 
     /**
-     * 草稿快照：老版本 draft 的行为——键盘在普通文本框出现时和收起时，各把输入框的
-     * 整段内容记一条进草稿表。密码类输入框、要求不留个人化数据的框直接跳过。
+     * 草稿快照：键盘出现/收起时把输入框整段内容记一条进草稿表。
+     * 本次会话没上屏过（只点开看内容）、密码框、不留痕框都跳过。
      */
     private fun captureDraftSnapshot() {
+        if (!draftTyped) return
         val limit = prefs.clipboard.draftMaxSize.getValue()
         if (limit <= 0) return
         val attribute = currentInputEditorInfo ?: return
@@ -824,6 +829,7 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
         }
         lastCommittedText = text
         composingText = ""
+        if (text.isNotBlank()) draftTyped = true
         InputFeedbackManager.textCommitSpeak(text)
     }
 
