@@ -6,18 +6,23 @@
 package com.osfans.trime.ime.core
 
 import android.annotation.SuppressLint
+import android.content.res.ColorStateList
 import android.content.res.Resources
+import android.graphics.Color
+import android.os.Build
 import android.view.View
 import android.view.WindowInsets
 import android.widget.PopupMenu
 import androidx.constraintlayout.widget.ConstraintLayout
-import androidx.core.text.bold
 import androidx.core.text.buildSpannedString
 import androidx.core.text.color
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
 import com.osfans.trime.R
+import com.osfans.trime.core.KeyModifier
+import com.osfans.trime.core.KeyModifiers
 import com.osfans.trime.core.RimeMessage
+import com.osfans.trime.core.data.UserDataManager
 import com.osfans.trime.daemon.RimeConnection
 import com.osfans.trime.data.prefs.AppPrefs
 import com.osfans.trime.data.theme.Theme
@@ -25,10 +30,17 @@ import com.osfans.trime.data.theme.ThemeManager
 import com.osfans.trime.data.theme.ThemePrefs
 import com.osfans.trime.data.theme.ThemeScope
 import com.osfans.trime.ime.feedback.InputFeedbackManager
+import com.osfans.trime.util.item
+import com.osfans.trime.util.toast
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import splitties.dimensions.dp
+import splitties.resources.styledColor
 import splitties.views.dsl.core.withTheme
+import timber.log.Timber
+import java.io.File
 import kotlin.math.max
 
 abstract class BaseInputView(
@@ -73,28 +85,84 @@ abstract class BaseInputView(
     fun showCandidateActionMenu(idx: Int, text: String, view: View, global: Boolean) {
         candidateActionMenu?.dismiss()
         candidateActionMenu = null
-        val highlightColor = scope.colors.hilitedCandidateTextColor
-        val title = buildSpannedString {
-            bold {
-                color(highlightColor) { append(text) }
-            }
-        }
         service.lifecycleScope.launch {
             InputFeedbackManager.keyPressVibrate(view, longPress = true)
+            val iconTint = themedContext.styledColor(android.R.attr.colorControlNormal)
             candidateActionMenu =
                 PopupMenu(themedContext, view).apply {
-                    menu.add(title).apply {
-                        isEnabled = false
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                        menu.setGroupDividerEnabled(true)
                     }
-                    menu.add(R.string.forget_this_word).setOnMenuItemClickListener {
-                        rime.runIfReady { deleteCandidate(idx, global) }
-                        true
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        setForceShowIcon(true)
                     }
+                    menu.item(R.string.candidate_move_top, R.drawable.ic_baseline_push_pin_24, iconTint) {
+                        sortCandidate(idx, global, KEY_PIN)
+                    }
+                    menu.item(R.string.candidate_move_up, R.drawable.ic_baseline_arrow_left_24, iconTint) {
+                        sortCandidate(idx, global, KEY_MOVE_UP)
+                    }
+                    menu.item(R.string.candidate_move_down, R.drawable.ic_baseline_arrow_right_24, iconTint) {
+                        sortCandidate(idx, global, KEY_MOVE_DOWN)
+                    }
+                    menu.item(R.string.candidate_reset_order, R.drawable.ic_baseline_refresh_reversed_24, iconTint) {
+                        sortCandidate(idx, global, KEY_RESET)
+                    }
+                    menu.item(R.string.block_this_word, R.drawable.ic_baseline_visibility_off_24, iconTint) {
+                        blockCandidate(text)
+                    }
+                    val forgetTitle = buildSpannedString {
+                        color(Color.RED) { append(themedContext.getString(R.string.forget_this_word)) }
+                    }
+                    menu.add(GROUP_FORGET, 0, 0, forgetTitle)
+                        .setIcon(R.drawable.ic_baseline_delete_24)
+                        .apply { iconTintList = ColorStateList.valueOf(Color.RED) }
+                        .setOnMenuItemClickListener {
+                            rime.runIfReady { deleteCandidate(idx, global) }
+                            true
+                        }
                     setOnDismissListener {
                         candidateActionMenu = null
                     }
                     show()
                 }
+        }
+    }
+
+    /** 先把高亮落到被长按的候选，再下 ctrl 调序命令交给 lua 处理。 */
+    private fun sortCandidate(idx: Int, global: Boolean, keyCode: Int) {
+        rime.runIfReady {
+            highlightCandidate(idx, global)
+            processKey(keyCode, KeyModifiers(KeyModifier.Control))
+        }
+    }
+
+    private fun blockCandidate(text: String) {
+        if (text.isBlank()) return
+        service.lifecycleScope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                runCatching {
+                    val file = File(UserDataManager.userDataDir, "blacklist.txt")
+                    val lines = if (file.exists()) file.readLines() else emptyList()
+                    val exists = lines.any {
+                        val word = it.split("\t").lastOrNull().orEmpty().trim()
+                        it.trim() == text || word == text
+                    }
+                    if (!exists) {
+                        if (file.exists() && file.readText().isNotBlank() &&
+                            !file.readText().endsWith("\n")
+                        ) {
+                            file.appendText("\n")
+                        }
+                        file.appendText("$text\n")
+                    }
+                    true
+                }.getOrElse {
+                    Timber.w(it, "blockCandidate failed: $text")
+                    false
+                }
+            }
+            if (ok) themedContext.toast(R.string.block_this_word)
         }
     }
 
@@ -152,5 +220,10 @@ abstract class BaseInputView(
 
     companion object {
         private const val FALLBACK_NAVBAR_HEIGHT = 16
+        private const val GROUP_FORGET = 1
+        private const val KEY_MOVE_UP = 0x6A
+        private const val KEY_MOVE_DOWN = 0x6B
+        private const val KEY_RESET = 0x6C
+        private const val KEY_PIN = 0x70
     }
 }
