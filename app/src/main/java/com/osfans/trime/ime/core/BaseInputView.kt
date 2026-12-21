@@ -21,6 +21,7 @@ import androidx.lifecycle.lifecycleScope
 import com.osfans.trime.R
 import com.osfans.trime.core.KeyModifier
 import com.osfans.trime.core.KeyModifiers
+import com.osfans.trime.core.KeyValue
 import com.osfans.trime.core.RimeMessage
 import com.osfans.trime.core.data.UserDataManager
 import com.osfans.trime.daemon.RimeConnection
@@ -133,7 +134,7 @@ abstract class BaseInputView(
     private fun sortCandidate(idx: Int, global: Boolean, keyCode: Int) {
         rime.runIfReady {
             highlightCandidate(idx, global)
-            processKey(keyCode, KeyModifiers(KeyModifier.Control))
+            processKey(KeyValue(keyCode), KeyModifiers(KeyModifier.Control))
         }
     }
 
