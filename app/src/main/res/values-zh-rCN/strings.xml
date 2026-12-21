@@ -188,6 +188,11 @@
     <string name="no_effect_to_select">当前没有可用的按键音效。</string>
     <string name="setup_channel">设置向导</string>
     <string name="forget_this_word">忘记该词</string>
+    <string name="candidate_move_top">置顶</string>
+    <string name="candidate_move_up">前移一位</string>
+    <string name="candidate_move_down">后移一位</string>
+    <string name="candidate_reset_order">重置排序</string>
+    <string name="block_this_word">屏蔽该词</string>
     <string name="synchronization">同步</string>
     <string name="periodic_background_sync_interval">后台同步间隔（分钟）</string>
     <string name="candidates_window">候选窗口</string>
