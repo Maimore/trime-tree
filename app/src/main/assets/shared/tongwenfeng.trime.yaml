@@ -61,6 +61,9 @@ style:
   reset_ascii_mode_on_focus_change: false #焦点变更弹起输入法软键盘时，重置 ascii_mode
   round_corner: *round1 #按键圆角半径
   shadow_radius: 0.0 #按键阴影半径
+  key_press_offset_x: 1.5 #按下横向偏移
+  key_press_offset_y: 1.5 #按下纵向偏移
+  key_press_hide_border: true #按下隐藏边框线
   symbol_font: symbol.ttf #符号字体
   symbol_text_size: 10 #符号字号
   text_font: latin.ttf #编码字体
