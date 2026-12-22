@@ -193,6 +193,9 @@
     <string name="candidate_move_down">Move down one</string>
     <string name="candidate_reset_order">Reset order</string>
     <string name="block_this_word">Block this word</string>
+    <string name="blocked_word_done_fmt">Blocked: %1$s</string>
+    <string name="blocked_word_exists_fmt">Already blocked: %1$s</string>
+    <string name="single_char_none">No single-character candidates</string>
     <string name="synchronization">Sync</string>
     <string name="periodic_background_sync_interval">Background sync interval (minutes)</string>
     <string name="candidates_window">Candidates window</string>
