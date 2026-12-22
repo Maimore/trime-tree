@@ -59,7 +59,7 @@ private fun formatChineseCalendar(
     locale: ULocale,
     date: Date,
 ): String {
-    val calendar = ChineseCalendar(TimeZone.getDefault(), locale).apply { time = date }
+    val calendar = ChineseCalendar(android.icu.util.TimeZone.getDefault(), locale).apply { time = date }
     val leap = calendar.isLeapMonth
     val month = calendar.get(android.icu.util.Calendar.MONTH) + 1
     val day = calendar.get(android.icu.util.Calendar.DAY_OF_MONTH)
@@ -153,6 +153,8 @@ private fun julianDay(
     return floor(365.25 * (y + 4716)) + floor(30.6001 * (m + 1)) + day + b - 1524.5
 }
 
+private fun icuZone(zone: TimeZone): android.icu.util.TimeZone = android.icu.util.TimeZone.getTimeZone(zone.id)
+
 private fun ymdOfJd(jd: Double, zone: TimeZone): Int {
     val cal = Calendar.getInstance(zone, Locale.US)
     cal.timeInMillis = ((jd - 2440587.5) * 86400000.0).toLong()
@@ -232,7 +234,7 @@ private fun zodiacOf(date: Date): String {
     val loc = ULocale("zh_CN@calendar=chinese")
     val ganzhi = android.icu.text.SimpleDateFormat("U", loc).format(date)
     zodiacByBranch[ganzhi.lastOrNull()]?.let { return it }
-    val cycle = ChineseCalendar(TimeZone.getDefault(), loc).apply { time = date }.get(android.icu.util.Calendar.YEAR)
+    val cycle = ChineseCalendar(android.icu.util.TimeZone.getDefault(), loc).apply { time = date }.get(android.icu.util.Calendar.YEAR)
     return zodiacByBranch[shichenNames[(cycle - 1).mod(12)]] ?: ""
 }
 
@@ -296,12 +298,12 @@ private fun lunarFestivalOf(
     zone: TimeZone,
 ): String {
     val loc = ULocale("zh_CN@calendar=chinese")
-    val cal = ChineseCalendar(zone, loc).apply { time = date }
+    val cal = ChineseCalendar(icuZone(zone), loc).apply { time = date }
     val month = cal.get(android.icu.util.Calendar.MONTH) + 1
     val day = cal.get(android.icu.util.Calendar.DAY_OF_MONTH)
     if (!cal.isLeapMonth) lunarFestivals[month * 100 + day]?.let { return it }
     if (month == 12) {
-        val next = ChineseCalendar(zone, loc).apply { time = Date(date.time + 86400000L) }
+        val next = ChineseCalendar(icuZone(zone), loc).apply { time = Date(date.time + 86400000L) }
         if (next.get(android.icu.util.Calendar.MONTH) + 1 != 12) return "除夕"
     }
     return ""
@@ -392,7 +394,7 @@ private fun moonPhaseOf(
     date: Date,
     zone: TimeZone,
 ): String {
-    val cal = ChineseCalendar(zone, ULocale("zh_CN@calendar=chinese")).apply { time = date }
+    val cal = ChineseCalendar(icuZone(zone), ULocale("zh_CN@calendar=chinese")).apply { time = date }
     val day = cal.get(android.icu.util.Calendar.DAY_OF_MONTH)
     return when (day) {
         1 -> "新月"
