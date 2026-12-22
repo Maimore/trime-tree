@@ -59,10 +59,10 @@ private fun formatChineseCalendar(
     locale: ULocale,
     date: Date,
 ): String {
-    val calendar = ChineseCalendar(android.icu.util.TimeZone.getDefault(), locale).apply { time = date }
-    val leap = calendar.isLeapMonth
-    val month = calendar.get(android.icu.util.Calendar.MONTH) + 1
-    val day = calendar.get(android.icu.util.Calendar.DAY_OF_MONTH)
+    val lunar = lunarDateOf(date, TimeZone.getDefault(), locale)
+    val leap = lunar.leap
+    val month = lunar.month
+    val day = lunar.day
     val out = StringBuilder()
     var i = 0
     while (i < pattern.length) {
@@ -229,11 +229,33 @@ private fun gengAndDian(
     return gengNames[total / 120] to dianNames[(total % 120) / 24]
 }
 
+/** 农历月份、日与闰月标记。闰月的月号与前一月相同，故看本月第一天前一天是否同月号。 */
+private class LunarDate(
+    val month: Int,
+    val day: Int,
+    val leap: Boolean,
+)
+
+private fun lunarDateOf(
+    date: Date,
+    zone: TimeZone,
+    loc: ULocale = ULocale("zh_CN@calendar=chinese"),
+): LunarDate {
+    val z = icuZone(zone)
+    val cal = ChineseCalendar(z, loc).apply { time = date }
+    val month = cal.get(android.icu.util.Calendar.MONTH) + 1
+    val day = cal.get(android.icu.util.Calendar.DAY_OF_MONTH)
+    val monthStart = date.time - (day - 1) * 86400000L
+    val prevMonth = ChineseCalendar(z, loc).apply { time = Date(monthStart - 86400000L) }
+        .get(android.icu.util.Calendar.MONTH) + 1
+    return LunarDate(month, day, prevMonth == month)
+}
+
 /** 生肖按农历年走：优先取干支名的地支，取不到再用循环年推算。 */
 private fun zodiacOf(date: Date): String {
     val loc = ULocale("zh_CN@calendar=chinese")
     val ganzhi = android.icu.text.SimpleDateFormat("U", loc).format(date)
-    zodiacByBranch[ganzhi.lastOrNull()]?.let { return it }
+    ganzhi.lastOrNull()?.let { last -> zodiacByBranch[last]?.let { return it } }
     val cycle = ChineseCalendar(android.icu.util.TimeZone.getDefault(), loc).apply { time = date }.get(android.icu.util.Calendar.YEAR)
     return zodiacByBranch[shichenNames[(cycle - 1).mod(12)]] ?: ""
 }
@@ -298,14 +320,9 @@ private fun lunarFestivalOf(
     zone: TimeZone,
 ): String {
     val loc = ULocale("zh_CN@calendar=chinese")
-    val cal = ChineseCalendar(icuZone(zone), loc).apply { time = date }
-    val month = cal.get(android.icu.util.Calendar.MONTH) + 1
-    val day = cal.get(android.icu.util.Calendar.DAY_OF_MONTH)
-    if (!cal.isLeapMonth) lunarFestivals[month * 100 + day]?.let { return it }
-    if (month == 12) {
-        val next = ChineseCalendar(icuZone(zone), loc).apply { time = Date(date.time + 86400000L) }
-        if (next.get(android.icu.util.Calendar.MONTH) + 1 != 12) return "除夕"
-    }
+    val lunar = lunarDateOf(date, zone, loc)
+    if (!lunar.leap) lunarFestivals[lunar.month * 100 + lunar.day]?.let { return it }
+    if (lunar.month == 12 && lunarDateOf(Date(date.time + 86400000L), zone, loc).month != 12) return "除夕"
     return ""
 }
 
@@ -394,8 +411,7 @@ private fun moonPhaseOf(
     date: Date,
     zone: TimeZone,
 ): String {
-    val cal = ChineseCalendar(icuZone(zone), ULocale("zh_CN@calendar=chinese")).apply { time = date }
-    val day = cal.get(android.icu.util.Calendar.DAY_OF_MONTH)
+    val day = lunarDateOf(date, zone).day
     return when (day) {
         1 -> "新月"
 
@@ -415,7 +431,19 @@ private fun moonPhaseOf(
     }
 }
 
-/** 倒计时：往后找最近的节气、公历节日或农历节日。 */
+/** 倒计时的节点名：节气 > 入伏 > 公历节日 > 农历节日。 */
+private fun countdownNodeName(
+    target: Date,
+    zone: TimeZone,
+): String {
+    solarTermOfDay(target, zone).takeIf { it.isNotEmpty() }?.let { return it }
+    val ymd = ymdOfDate(target, zone)
+    if (ymd == sanfuOfYear(ymd / 10000, zone)[0]) return "入伏"
+    solarFestivalOf(target, zone).takeIf { it.isNotEmpty() }?.let { return it }
+    return lunarFestivalOf(target, zone)
+}
+
+/** 倒计时：往后找最近的节气、节日或入伏，节气间隔不超过 16 天，扫 17 天必命中。 */
 private fun countdownOf(
     date: Date,
     zone: TimeZone,
@@ -426,10 +454,7 @@ private fun countdownOf(
         var result = ""
         for (offset in 1..17) {
             ymd = addDays(ymd, 1, zone)
-            val target = dateOfYmd(ymd, zone)
-            val name = solarTermOfDay(target, zone)
-                .ifEmpty { solarFestivalOf(target, zone) }
-                .ifEmpty { lunarFestivalOf(target, zone) }
+            val name = countdownNodeName(dateOfYmd(ymd, zone), zone)
             if (name.isNotEmpty()) {
                 result = "距" + name + " " + offset + " 天"
                 break
