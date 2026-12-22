@@ -85,6 +85,17 @@ private fun formatChineseCalendar(
             i = j
             continue
         }
+        if (c == '\\') {
+            if (i + 1 < pattern.length) {
+                when (pattern[++i]) {
+                    'n' -> out.append('\n')
+                    't' -> out.append('\t')
+                    else -> out.append(pattern[i])
+                }
+            }
+            i++
+            continue
+        }
         if (!c.isLetter()) {
             out.append(c)
             i++
@@ -105,7 +116,10 @@ private fun formatChineseCalendar(
                 }
             }
 
-            else -> out.append(android.icu.text.SimpleDateFormat(run, locale).format(date))
+            else -> out.append(
+                runCatching { android.icu.text.SimpleDateFormat(run, locale).format(date) }
+                    .getOrDefault(run),
+            )
         }
         i = j
     }
@@ -348,8 +362,6 @@ private fun lunarFestivalOf(
     return ""
 }
 
-private val ganNames = arrayOf("甲", "乙", "丙", "丁", "戊", "己", "庚", "辛", "壬", "癸")
-private val zhiNames = arrayOf("子", "丑", "寅", "卯", "辰", "巳", "午", "未", "申", "酉", "戌", "亥")
 private val sanfuCache = HashMap<Int, IntArray>()
 private val countdownCache = HashMap<String, String>()
 
@@ -379,14 +391,6 @@ private fun addDays(
 
 /** 日干支序号：儒略日数 +49 取 60 余，0 为甲子。 */
 private fun dayCycleIndex(ymd: Int): Int = ((ymdToJd(ymd) + 0.5).toInt() + 49) % 60
-
-private fun dayGanZhi(
-    date: Date,
-    zone: TimeZone,
-): String {
-    val index = dayCycleIndex(ymdOfDate(date, zone))
-    return ganNames[index % 10] + zhiNames[index % 12]
-}
 
 /** 三伏：夏至后第三个庚日入初伏，第四个庚日入中伏，立秋后第一个庚日入末伏。 */
 private fun sanfuOfYear(
@@ -428,30 +432,6 @@ private fun fuOfDay(
     }
 }
 
-/** 月相按农历日分段，朔望弦各自落在实际日期附近的那两天。 */
-private fun moonPhaseOf(
-    date: Date,
-    zone: TimeZone,
-): String {
-    val day = lunarDateOf(date, zone).day
-    return when (day) {
-        1 -> "新月"
-
-        in 2..6 -> "蛾眉月"
-
-        in 7..8 -> "上弦月"
-
-        in 9..14 -> "盈凸月"
-
-        in 15..16 -> "满月"
-
-        in 17..21 -> "亏凸月"
-
-        in 22..23 -> "下弦月"
-
-        else -> "残月"
-    }
-}
 
 /** 倒计时口径：ALL 全量；CN 节气 > 入伏 > 中国节日；INTL 只认国际节日。 */
 private enum class CountdownScope { ALL, CN, INTL }
@@ -511,14 +491,11 @@ private fun applyDateTokens(
         "{节气}" to solarTermOfDay(date, zone),
         "{中国节日}" to festivalOf(date, zone, FestivalScope.CN),
         "{外国节日}" to festivalOf(date, zone, FestivalScope.INTL),
-        "{农历节日}" to lunarFestivalOf(date, zone),
         "{节日}" to festivalOf(date, zone, FestivalScope.ALL),
         "{倒计时中国}" to countdownOf(date, zone, CountdownScope.CN),
         "{倒计时外国}" to countdownOf(date, zone, CountdownScope.INTL),
         "{倒计时}" to countdownOf(date, zone),
         "{三伏}" to fuOfDay(date, zone),
-        "{日干支}" to dayGanZhi(date, zone),
-        "{月相}" to moonPhaseOf(date, zone),
         "{数九}" to jiuOfDay(date, zone),
         "{时辰}" to shichen.first,
         "{刻}" to shichen.second,
@@ -532,16 +509,27 @@ private fun applyDateTokens(
         } else {
             var s = out
             wrapperPairs.forEach { (l, r) -> s = s.replace(l + token + r, "") }
-            s.replace(" $token", "").replace(token, "")
+            for (sep in listOf("\n", " ")) {
+                s = s.replace("$sep$token", "").replace("$token$sep", "")
+            }
+            for (sep in listOf("|", "·")) {
+                s = s.replace("$sep $token", "").replace("$token $sep", "")
+                s = s.replace("$sep$token", "").replace("$token$sep", "")
+            }
+            s.replace(token, "")
         }
     }
     var cleaned = out
     while (true) {
         val next = wrapperPairs.fold(cleaned) { acc, (l, r) -> acc.replace(l + r, "") }
+            .replace("\n\n", "\n")
+            .replace(" | ", " ").replace(" · ", " ")
+            .replace(" |", "").replace("| ", "")
+            .replace(" ·", "").replace("· ", "")
         if (next == cleaned) break
         cleaned = next
     }
-    return cleaned.trimEnd()
+    return cleaned.trimEnd().trimStart().trimEnd('|', '·').trimStart('|', '·')
 }
 
 fun customFormatDateTime(
@@ -561,7 +549,7 @@ fun customFormatDateTime(
         }
     val date = timeMillis?.let { Date(it) } ?: Date()
     val loc = ULocale(locale)
-    val base =
+    val base = runCatching {
         if (option.isEmpty()) {
             DateFormat.getDateInstance(DateFormat.LONG, loc).format(date)
         } else if (loc.getKeywordValue("calendar") == "chinese") {
@@ -569,5 +557,6 @@ fun customFormatDateTime(
         } else {
             android.icu.text.SimpleDateFormat(option, loc).format(date)
         }
+    }.getOrDefault(option)
     return applyDateTokens(base, date)
 }
