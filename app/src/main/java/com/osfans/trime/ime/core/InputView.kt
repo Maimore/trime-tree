@@ -19,6 +19,8 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.updateLayoutParams
 import androidx.lifecycle.lifecycleScope
+import com.osfans.trime.R
+import com.osfans.trime.core.Candidates
 import com.osfans.trime.core.CompositionProto
 import com.osfans.trime.core.RimeMessage
 import com.osfans.trime.daemon.RimeConnection
@@ -45,6 +47,7 @@ import com.osfans.trime.ime.page.InputRoute
 import com.osfans.trime.ime.page.TrimeInputPageFactory
 import com.osfans.trime.ime.popup.PopupDelegate
 import com.osfans.trime.ime.symbol.LiquidPage
+import com.osfans.trime.util.toast
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import org.kodein.di.DI
@@ -103,6 +106,9 @@ class InputView(
     private val hideBarByPreference by prefs.keyboard.hideInputBar
 
     private var lastKeyboardHeightPx = 0
+
+    /** 刚切到单字过滤，等候选刷新后查一次有没有单字。 */
+    private var awaitSingleCharCheck = false
 
     /** The bar occupies the same height on every page, so the window never resizes on a switch. */
     private val barSlotHeightPx: Int
@@ -474,6 +480,15 @@ class InputView(
         floatingKeyboard.onInputViewHidden()
     }
 
+    /** 切到单字过滤后候选里一个字都没有时提示：过滤器此时已回退显示全部。 */
+    private fun notifyIfNoSingleChar(bulk: Candidates.Bulk) {
+        if (bulk.candidates.isEmpty()) return
+        if (bulk.candidates.any { it.text.codePointCount(0, it.text.length) == 1 }) return
+        ContextCompat.getMainExecutor(service).execute {
+            context.toast(R.string.single_char_none)
+        }
+    }
+
     fun updateEnterKeyLabel(info: EditorInfo) {
         enterKeyDisplay.updateLabelOnEditorInfo(info)
     }
@@ -488,6 +503,10 @@ class InputView(
 
             is RimeMessage.OptionMessage -> {
                 broadcaster.onRimeOptionUpdated(it.data)
+
+                if (it.data.option == "single_char_only" && it.data.value) {
+                    awaitSingleCharCheck = true
+                }
 
                 if (it.data.option == "_liquid_keyboard") {
                     ContextCompat.getMainExecutor(service).execute {
@@ -508,6 +527,10 @@ class InputView(
 
             is RimeMessage.BulkCandidatesMessage -> {
                 broadcaster.onCandidateListUpdate(it.data)
+                if (awaitSingleCharCheck) {
+                    awaitSingleCharCheck = false
+                    notifyIfNoSingleChar(it.data)
+                }
             }
 
             else -> {}
