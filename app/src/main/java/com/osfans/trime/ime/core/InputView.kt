@@ -110,6 +110,9 @@ class InputView(
     /** 刚切到单字过滤，等候选刷新后查一次有没有单字。 */
     private var awaitSingleCharCheck = false
 
+    /** 最近一次候选列表，用于选项消息先到、候选后到的时序。 */
+    private var lastBulk: Candidates.Bulk? = null
+
     /** The bar occupies the same height on every page, so the window never resizes on a switch. */
     private val barSlotHeightPx: Int
         get() {
@@ -480,10 +483,14 @@ class InputView(
         floatingKeyboard.onInputViewHidden()
     }
 
+    /** 候选非空且没有单码点词条。 */
+    private fun hasNoSingleChar(bulk: Candidates.Bulk): Boolean =
+        bulk.candidates.isNotEmpty() &&
+            bulk.candidates.none { it.text.codePointCount(0, it.text.length) == 1 }
+
     /** 切到单字过滤后候选里一个字都没有时提示：过滤器此时已回退显示全部。 */
     private fun notifyIfNoSingleChar(bulk: Candidates.Bulk) {
-        if (bulk.candidates.isEmpty()) return
-        if (bulk.candidates.any { it.text.codePointCount(0, it.text.length) == 1 }) return
+        if (!hasNoSingleChar(bulk)) return
         ContextCompat.getMainExecutor(service).execute {
             context.toast(R.string.single_char_none)
         }
@@ -504,8 +511,18 @@ class InputView(
             is RimeMessage.OptionMessage -> {
                 broadcaster.onRimeOptionUpdated(it.data)
 
-                if (it.data.option == "single_char_only" && it.data.value) {
-                    awaitSingleCharCheck = true
+                if (it.data.option == "single_char_only") {
+                    if (!it.data.value) {
+                        awaitSingleCharCheck = false
+                    } else {
+                        val bulk = lastBulk
+                        if (bulk != null && hasNoSingleChar(bulk)) {
+                            awaitSingleCharCheck = false
+                            notifyIfNoSingleChar(bulk)
+                        } else {
+                            awaitSingleCharCheck = true
+                        }
+                    }
                 }
 
                 if (it.data.option == "_liquid_keyboard") {
@@ -527,6 +544,7 @@ class InputView(
 
             is RimeMessage.BulkCandidatesMessage -> {
                 broadcaster.onCandidateListUpdate(it.data)
+                lastBulk = it.data
                 if (awaitSingleCharCheck) {
                     awaitSingleCharCheck = false
                     notifyIfNoSingleChar(it.data)
