@@ -122,10 +122,7 @@ private val shichenNames = arrayOf("子", "丑", "寅", "卯", "辰", "巳", "�
 private val keNames = arrayOf("初刻", "一刻", "二刻", "三刻", "四刻", "五刻", "六刻", "七刻")
 private val gengNames = arrayOf("一更", "二更", "三更", "四更", "五更")
 private val dianNames = arrayOf("一点", "二点", "三点", "四点", "五点")
-private val zodiacByBranch = mapOf(
-    '子' to "鼠", '丑' to "牛", '寅' to "虎", '卯' to "兔", '辰' to "龙", '巳' to "蛇",
-    '午' to "马", '未' to "羊", '申' to "猴", '酉' to "鸡", '戌' to "狗", '亥' to "猪",
-)
+private val zodiacNames = arrayOf("鼠", "牛", "虎", "兔", "龙", "蛇", "马", "羊", "猴", "鸡", "狗", "猪")
 private val solarTermCache = HashMap<Int, IntArray>()
 
 /** 太阳视黄经（度），Meeus 低精度公式，误差约 0.01°，约合 15 分钟。 */
@@ -255,9 +252,10 @@ private fun lunarDateOf(
 private fun zodiacOf(date: Date): String {
     val loc = ULocale("zh_CN@calendar=chinese")
     val ganzhi = android.icu.text.SimpleDateFormat("U", loc).format(date)
-    ganzhi.lastOrNull()?.let { last -> zodiacByBranch[last]?.let { return it } }
+    val branch = shichenNames.indexOf(ganzhi.takeLast(1))
+    if (branch >= 0) return zodiacNames[branch]
     val cycle = ChineseCalendar(android.icu.util.TimeZone.getDefault(), loc).apply { time = date }.get(android.icu.util.Calendar.YEAR)
-    return zodiacByBranch[shichenNames[(cycle - 1).mod(12)]] ?: ""
+    return zodiacNames[(cycle - 1).mod(12)]
 }
 
 private val wrapperPairs = listOf(
