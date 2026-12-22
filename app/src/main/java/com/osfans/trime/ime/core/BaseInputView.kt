@@ -135,7 +135,8 @@ abstract class BaseInputView(
     private fun blockCandidate(text: String) {
         if (text.isBlank()) return
         service.lifecycleScope.launch {
-            val ok = withContext(Dispatchers.IO) {
+            // null = 写入失败；true = 本来就在列表里；false = 本次新写入
+            val alreadyBlocked = withContext(Dispatchers.IO) {
                 runCatching {
                     val file = File(UserDataManager.userDataDir, "blacklist.txt")
                     val lines = if (file.exists()) file.readLines() else emptyList()
@@ -151,13 +152,15 @@ abstract class BaseInputView(
                         }
                         file.appendText("$text\n")
                     }
-                    true
-                }.getOrElse {
-                    Timber.w(it, "blockCandidate failed: $text")
-                    false
-                }
+                    exists
+                }.getOrNull()
             }
-            if (ok) themedContext.toast(R.string.block_this_word)
+            val name = if (text.length > 12) "${text.take(12)}…" else text
+            when (alreadyBlocked) {
+                null -> Timber.w("blockCandidate failed: $text")
+                true -> themedContext.toast(themedContext.getString(R.string.blocked_word_exists_fmt, name))
+                false -> themedContext.toast(themedContext.getString(R.string.blocked_word_done_fmt, name))
+            }
         }
     }
 
