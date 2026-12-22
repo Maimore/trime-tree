@@ -262,41 +262,65 @@ private val wrapperPairs = listOf(
     "（" to "）", "(" to ")", "【" to "】", "[" to "]", "「" to "」", "『" to "』", "〔" to "〕", "《" to "》",
 )
 
-private val solarFestivals = mapOf(
-    101 to "元旦",
-    214 to "情人节",
-    308 to "妇女节",
+private val cnSolarFestivals = mapOf(
     312 to "植树节",
-    401 to "愚人节",
-    501 to "劳动节",
     504 to "青年节",
-    601 to "儿童节",
     701 to "建党节",
     801 to "建军节",
     910 to "教师节",
     1001 to "国庆节",
+)
+
+private val intlSolarFestivals = mapOf(
+    101 to "元旦",
+    214 to "情人节",
+    308 to "妇女节",
+    401 to "愚人节",
+    501 to "劳动节",
+    601 to "儿童节",
     1224 to "平安夜",
     1225 to "圣诞节",
 )
 
 /** 公历节日：固定日期的查表，母亲节/父亲节/感恩节按「第几个周几」推算。 */
+/** 节日口径：ALL 中外全收，CN 中国（含农历节日与除夕），INTL 国际/西方。 */
+private enum class FestivalScope { ALL, CN, INTL }
+
 private fun solarFestivalOf(
     date: Date,
     zone: TimeZone,
+    scope: FestivalScope,
 ): String {
     val cal = Calendar.getInstance(zone, Locale.US)
     cal.time = date
     val month = cal.get(Calendar.MONTH) + 1
     val day = cal.get(Calendar.DAY_OF_MONTH)
-    solarFestivals[month * 100 + day]?.let { return it }
-    val weekday = cal.get(Calendar.DAY_OF_WEEK)
-    val ordinal = (day - 1) / 7 + 1
-    return when {
-        month == 5 && weekday == Calendar.SUNDAY && ordinal == 2 -> "母亲节"
-        month == 6 && weekday == Calendar.SUNDAY && ordinal == 3 -> "父亲节"
-        month == 11 && weekday == Calendar.THURSDAY && ordinal == 4 -> "感恩节"
-        else -> ""
+    val key = month * 100 + day
+    if (scope != FestivalScope.INTL) cnSolarFestivals[key]?.let { return it }
+    if (scope != FestivalScope.CN) {
+        intlSolarFestivals[key]?.let { return it }
+        val weekday = cal.get(Calendar.DAY_OF_WEEK)
+        val ordinal = (day - 1) / 7 + 1
+        val intl = when {
+            month == 5 && weekday == Calendar.SUNDAY && ordinal == 2 -> "母亲节"
+            month == 6 && weekday == Calendar.SUNDAY && ordinal == 3 -> "父亲节"
+            month == 11 && weekday == Calendar.THURSDAY && ordinal == 4 -> "感恩节"
+            else -> ""
+        }
+        if (intl.isNotEmpty()) return intl
     }
+    return ""
+}
+
+/** 阳历命中优先，农历节日一律算中国。 */
+private fun festivalOf(
+    date: Date,
+    zone: TimeZone,
+    scope: FestivalScope,
+): String {
+    solarFestivalOf(date, zone, scope).takeIf { it.isNotEmpty() }?.let { return it }
+    if (scope == FestivalScope.INTL) return ""
+    return lunarFestivalOf(date, zone)
 }
 
 private val lunarFestivals = mapOf(
@@ -327,7 +351,7 @@ private fun lunarFestivalOf(
 private val ganNames = arrayOf("甲", "乙", "丙", "丁", "戊", "己", "庚", "辛", "壬", "癸")
 private val zhiNames = arrayOf("子", "丑", "寅", "卯", "辰", "巳", "午", "未", "申", "酉", "戌", "亥")
 private val sanfuCache = HashMap<Int, IntArray>()
-private val countdownCache = HashMap<Int, String>()
+private val countdownCache = HashMap<String, String>()
 
 private fun ymdToJd(ymd: Int): Double = julianDay(ymd / 10000, ymd / 100 % 100, ymd % 100)
 
@@ -429,30 +453,40 @@ private fun moonPhaseOf(
     }
 }
 
-/** 倒计时的节点名：节气 > 入伏 > 公历节日 > 农历节日。 */
+/** 倒计时口径：ALL 全量；CN 节气 > 入伏 > 中国节日；INTL 只认国际节日。 */
+private enum class CountdownScope { ALL, CN, INTL }
+
 private fun countdownNodeName(
     target: Date,
     zone: TimeZone,
+    scope: CountdownScope,
 ): String {
-    solarTermOfDay(target, zone).takeIf { it.isNotEmpty() }?.let { return it }
-    val ymd = ymdOfDate(target, zone)
-    if (ymd == sanfuOfYear(ymd / 10000, zone)[0]) return "入伏"
-    solarFestivalOf(target, zone).takeIf { it.isNotEmpty() }?.let { return it }
-    return lunarFestivalOf(target, zone)
+    if (scope != CountdownScope.INTL) {
+        solarTermOfDay(target, zone).takeIf { it.isNotEmpty() }?.let { return it }
+        val ymd = ymdOfDate(target, zone)
+        if (ymd == sanfuOfYear(ymd / 10000, zone)[0]) return "入伏"
+    }
+    val festivals = when (scope) {
+        CountdownScope.ALL -> FestivalScope.ALL
+        CountdownScope.CN -> FestivalScope.CN
+        CountdownScope.INTL -> FestivalScope.INTL
+    }
+    return festivalOf(target, zone, festivals)
 }
 
 /** 倒计时：往后找最近的节气、节日或入伏，节气间隔不超过 16 天，扫 17 天必命中。 */
 private fun countdownOf(
     date: Date,
     zone: TimeZone,
+    scope: CountdownScope = CountdownScope.ALL,
 ): String {
     val today = ymdOfDate(date, zone)
-    return countdownCache.getOrPut(today) {
+    return countdownCache.getOrPut("$today-$scope") {
         var ymd = today
         var result = ""
         for (offset in 1..17) {
             ymd = addDays(ymd, 1, zone)
-            val name = countdownNodeName(dateOfYmd(ymd, zone), zone)
+            val name = countdownNodeName(dateOfYmd(ymd, zone), zone, scope)
             if (name.isNotEmpty()) {
                 result = "距" + name + " " + offset + " 天"
                 break
@@ -475,8 +509,12 @@ private fun applyDateTokens(
     val tokens = listOf(
         "{更点}" to (geng.first + geng.second),
         "{节气}" to solarTermOfDay(date, zone),
+        "{中国节日}" to festivalOf(date, zone, FestivalScope.CN),
+        "{外国节日}" to festivalOf(date, zone, FestivalScope.INTL),
         "{农历节日}" to lunarFestivalOf(date, zone),
-        "{节日}" to solarFestivalOf(date, zone),
+        "{节日}" to festivalOf(date, zone, FestivalScope.ALL),
+        "{倒计时中国}" to countdownOf(date, zone, CountdownScope.CN),
+        "{倒计时外国}" to countdownOf(date, zone, CountdownScope.INTL),
         "{倒计时}" to countdownOf(date, zone),
         "{三伏}" to fuOfDay(date, zone),
         "{日干支}" to dayGanZhi(date, zone),
