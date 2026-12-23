@@ -12,13 +12,13 @@ import android.view.Gravity
 import android.view.View
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
-import android.widget.Toast
 import com.osfans.trime.R
 import com.osfans.trime.data.clip.ClipboardHelper
 import com.osfans.trime.data.clip.DraftHelper
 import com.osfans.trime.data.clip.FavoriteHelper
 import com.osfans.trime.data.userdict.UserPhraseStore
 import com.osfans.trime.databinding.ActivityClipEditBinding
+import com.osfans.trime.databinding.ActivityCreateWordBinding
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
@@ -31,65 +31,37 @@ import timber.log.Timber
 class ClipEditActivity : Activity() {
     private val scope: CoroutineScope = MainScope()
     private var entityId: Int = -1
-    private lateinit var binding: ActivityClipEditBinding
     private lateinit var editText: EditText
+    private var wordBinding: ActivityCreateWordBinding? = null
     private var clipType: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.attributes.gravity = Gravity.TOP
-        binding =
+        val type = intent.getStringExtra(CLIP_TYPE)
+        clipType = type
+        if (type == CREATE_WORD) {
+            val binding = ActivityCreateWordBinding.inflate(layoutInflater)
+            wordBinding = binding
+            setContentView(binding.root)
+            binding.createWordCancel.setOnClickListener { finish() }
+            binding.createWordOk.setOnClickListener { finishEditing() }
+            inputMethodManager.showSoftInput(binding.createWordCode, 0)
+            return
+        }
+        val binding =
             ActivityClipEditBinding.inflate(layoutInflater).apply {
                 editText = clipEditText
                 clipEditCancel.setOnClickListener { finish() }
                 clipEditOk.setOnClickListener { finishEditing() }
             }
         setContentView(binding.root)
-        val type = intent.getStringExtra(CLIP_TYPE)
-        clipType = type
-        if (type == CREATE_WORD) {
-            binding.clipEditCode.visibility = View.VISIBLE
-            binding.clipEditText.hint = getString(R.string.create_word_word_hint)
-            inputMethodManager.showSoftInput(binding.clipEditCode, 0)
-        } else {
-            inputMethodManager.showSoftInput(editText, 0)
-        }
+        inputMethodManager.showSoftInput(editText, 0)
         processIntent(intent)
     }
 
     private fun finishEditing() {
-        if (clipType == CREATE_WORD) {
-            scope.launch {
-                val result =
-                    withContext(Dispatchers.IO) {
-                        UserPhraseStore.save(
-                            binding.clipEditText.text.toString(),
-                            binding.clipEditCode.text.toString(),
-                        )
-                    }
-                when (result) {
-                    is UserPhraseStore.Result.Saved -> {
-                        Toast.makeText(this@ClipEditActivity, R.string.create_word_saved, Toast.LENGTH_SHORT)
-                            .show()
-                        finish()
-                    }
-                    is UserPhraseStore.Result.Duplicated ->
-                        showStatus(getString(R.string.create_word_exists_fmt, result.word))
-                    is UserPhraseStore.Result.Rejected ->
-                        showStatus(
-                            getString(
-                                when (result.reason) {
-                                    UserPhraseStore.Reason.EMPTY_WORD -> R.string.create_word_empty
-                                    UserPhraseStore.Reason.TOO_LONG -> R.string.create_word_too_long
-                                    UserPhraseStore.Reason.BAD_CODE -> R.string.create_word_bad_code
-                                },
-                            ),
-                        )
-                    UserPhraseStore.Result.Failed -> showStatus(getString(R.string.create_word_failed))
-                }
-            }
-            return
-        }
+        wordBinding?.let { return submitWord(it) }
         val str = editText.editableText.toString()
         scope.launch {
             when (clipType) {
@@ -102,9 +74,41 @@ class ClipEditActivity : Activity() {
         finish()
     }
 
-    private fun showStatus(message: String) {
-        binding.clipEditStatus.text = message
-        binding.clipEditStatus.visibility = View.VISIBLE
+    private fun submitWord(binding: ActivityCreateWordBinding) {
+        scope.launch {
+            val result =
+                withContext(Dispatchers.IO) {
+                    UserPhraseStore.save(
+                        binding.createWordText.text.toString(),
+                        binding.createWordCode.text.toString(),
+                    )
+                }
+            when (result) {
+                is UserPhraseStore.Result.Saved -> finish()
+                is UserPhraseStore.Result.Duplicated ->
+                    showWordStatus(binding, getString(R.string.create_word_exists_fmt, result.word))
+                is UserPhraseStore.Result.Rejected ->
+                    showWordStatus(
+                        binding,
+                        getString(
+                            when (result.reason) {
+                                UserPhraseStore.Reason.EMPTY_WORD -> R.string.create_word_empty
+                                UserPhraseStore.Reason.TOO_LONG -> R.string.create_word_too_long
+                                UserPhraseStore.Reason.BAD_CODE -> R.string.create_word_bad_code
+                            },
+                        ),
+                    )
+                UserPhraseStore.Result.Failed -> showWordStatus(binding, getString(R.string.create_word_failed))
+            }
+        }
+    }
+
+    private fun showWordStatus(
+        binding: ActivityCreateWordBinding,
+        message: String,
+    ) {
+        binding.createWordStatus.text = message
+        binding.createWordStatus.visibility = View.VISIBLE
     }
 
     private fun setEntity(
