@@ -8,7 +8,6 @@ package com.osfans.trime.ime.clipboard
 import android.app.AlertDialog
 import android.content.Intent
 import android.graphics.Typeface
-import android.widget.EditText
 import androidx.lifecycle.lifecycleScope
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
@@ -34,7 +33,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import org.kodein.di.DI
 import org.kodein.di.instance
-import splitties.dimensions.dp
 import splitties.views.recyclerview.verticalLayoutManager
 
 class ClipboardPage(di: DI, private val initialTab: Int = 0) : InputPage(di) {
@@ -125,7 +123,7 @@ class ClipboardPage(di: DI, private val initialTab: Int = 0) : InputPage(di) {
             }
 
             override fun onEdit(item: ClipboardItem) {
-                promptEditDraft(item)
+                AppUtils.launchClipEdit(context, item.id, ClipEditActivity.FROM_DRAFT)
             }
 
             override fun onShare(item: ClipboardItem) {
@@ -146,29 +144,6 @@ class ClipboardPage(di: DI, private val initialTab: Int = 0) : InputPage(di) {
                 service.lifecycleScope.launch { DraftHelper.delete(id) }
             }
         }
-    }
-
-    /** 草稿只有一条纯文本内容，改动就地弹个输入框，不走剪贴板那套编辑页。 */
-    private fun promptEditDraft(item: ClipboardItem) {
-        val input =
-            EditText(context).apply {
-                setText(item.text)
-                setPadding(context.dp(20), context.dp(12), context.dp(20), context.dp(12))
-                setSelection(item.text.length)
-            }
-        val dialog =
-            AlertDialog
-                .Builder(context)
-                .setTitle(R.string.draft_title)
-                .setView(input)
-                .setPositiveButton(R.string.ok) { _, _ ->
-                    val text = input.text.toString()
-                    if (text.isNotBlank()) {
-                        service.lifecycleScope.launch { DraftHelper.updateText(item.id, text) }
-                    }
-                }.setNegativeButton(R.string.cancel, null)
-                .create()
-        service.showDialog(dialog)
     }
 
     private val favoriteEntitiesAdapter by lazy {
