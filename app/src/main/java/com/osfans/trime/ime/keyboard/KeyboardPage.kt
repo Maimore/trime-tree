@@ -439,6 +439,23 @@ class KeyboardPage(di: DI) :
     }
 
     /**
+     * 旋转/窗口尺寸变化后，按键是按“当时算出来的宽度”建的绝对值坐标。
+     * 如果视图最终布局宽度与建模宽度不一致（例如旋转时先按旧宽度或整屏宽度建好），
+     * 键就会溢出卡片或被裁掉；这里按实测宽度再校一次。
+     */
+    fun syncBuiltWidthToView() {
+        val view = keyboardView ?: return
+        val width = view.width
+        if (width <= 0) return
+        val isPortrait = !context.resources.configuration.isLandscape()
+        if (allowedWidth == width && containerWidth == width && lastIsPortrait == isPortrait) return
+        containerWidth = width
+        allowedWidth = width
+        lastIsPortrait = isPortrait
+        refreshKeyboards()
+    }
+
+    /**
      * Rebuilds the current keyboard after the floating mode changed.
      *
      * Scaled or docked keyboards use different dimensions depending on whether
