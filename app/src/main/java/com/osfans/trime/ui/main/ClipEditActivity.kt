@@ -85,13 +85,22 @@ class ClipEditActivity : Activity() {
     private fun setupSheetCard() {
         val card = findViewById<View>(R.id.sheet_card) ?: return
         sheetCard = card
-        // 等真正布局完再算：之前用 post 时内容区还没量出宽度，会直接放弃、保持满屏宽
-        card.doOnLayout { layoutSheetCard() }
+        // 先按屏宽给个正确宽度，第一帧就不是满屏；量出键盘位置前先藏着，避免整宽闪一下
+        (card.layoutParams as? FrameLayout.LayoutParams)?.let {
+            it.width = (resources.displayMetrics.widthPixels * SHEET_WIDTH_PERCENT).toInt()
+            card.layoutParams = it
+        }
+        card.visibility = View.INVISIBLE
+        card.doOnLayout {
+            layoutSheetCard()
+            if (card.visibility != View.VISIBLE) card.visibility = View.VISIBLE
+        }
+        card.postDelayed({ if (card.visibility != View.VISIBLE) card.visibility = View.VISIBLE }, 400)
     }
 
     /**
-     * 停靠时卡片贴底；悬浮键盘压在应用窗口上层，只能避让：
-     * 竖屏贴键盘上方，横屏贴键盘左侧（键盘在左则贴右），侧边太窄才回退贴顶。
+     * 停靠：贴底、75% 宽、留 40dp。悬浮键盘压在应用窗口上层，只能避让：
+     * 竖屏贴键盘上沿，横屏贴键盘左侧（键盘在左则贴右）。
      */
     private fun layoutSheetCard() {
         val card = sheetCard ?: return
@@ -101,15 +110,17 @@ class ClipEditActivity : Activity() {
         val density = resources.displayMetrics.density
         val gap = (SHEET_GAP_DP * density).toInt()
         val sideGap = (SHEET_SIDE_GAP_DP * density).toInt()
+        val minTop = (8 * density).toInt()
 
         val rootLocation = IntArray(2)
         root.getLocationOnScreen(rootLocation)
         val keyboard = Rect()
-        val floating = FloatingKeyboardBridge.copyBounds(keyboard)
+        // 同步问服务要键盘矩形：bridge 的发布时机靠不住，旋转后可能还是旧值
+        val floating =
+            TrimeInputMethodService.instance?.currentFloatingBounds(keyboard) == true
         val kbLeft = if (floating) keyboard.left - rootLocation[0] else 0
-        val kbTop = if (floating) keyboard.top - rootLocation[1] else root.height
         val kbRight = if (floating) keyboard.right - rootLocation[0] else root.width
-        val kbBottom = if (floating) keyboard.bottom - rootLocation[1] else root.height
+        val kbTop = if (floating) keyboard.top - rootLocation[1] else root.height
 
         var gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
         var width = (root.width * SHEET_WIDTH_PERCENT).toInt()
@@ -118,42 +129,31 @@ class ClipEditActivity : Activity() {
         var marginTop = 0
         var marginBottom = gap
 
-        if (floating) {
-            val landscape = root.width > root.height
+        if (floating && root.width > root.height) {
             val leftSpace = kbLeft.coerceAtLeast(0)
             val rightSpace = (root.width - kbRight).coerceAtLeast(0)
-            val topSpace = kbTop.coerceAtLeast(0)
-            // 贴顶时至少留这点，免得压在状态栏上
-            val minTop = (8 * density).toInt()
-            val minSide = (SHEET_MIN_SIDE_DP * density).toInt()
-            val sideWidth = if (landscape) {
-                val room = maxOf(leftSpace, rightSpace)
-                room.coerceAtMost((root.width * SHEET_MAX_SIDE_PERCENT).toInt()) - sideGap * 2
-            } else {
-                0
-            }
-            if (landscape && sideWidth >= minSide) {
-                gravity = if (leftSpace >= rightSpace) {
-                    Gravity.START or Gravity.CENTER_VERTICAL
-                } else {
-                    Gravity.END or Gravity.CENTER_VERTICAL
-                }
+            val useLeft = leftSpace >= rightSpace
+            val room = maxOf(leftSpace, rightSpace)
+                .coerceAtMost((root.width * SHEET_MAX_SIDE_PERCENT).toInt())
+            val sideWidth = room - sideGap * 2
+            if (sideWidth > 0) {
+                gravity = (if (useLeft) Gravity.START else Gravity.END) or Gravity.CENTER_VERTICAL
                 width = sideWidth
                 marginStart = sideGap
                 marginEnd = sideGap
                 marginBottom = 0
-            } else {
-                gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-                // 上方装得下就留满间距，装不下就压到最小边距，仍贴键盘上沿
-                marginTop = minOf(gap, (topSpace - card.height - minTop).coerceAtLeast(minTop))
-                marginBottom = 0
             }
         }
+        if (floating && (gravity and (Gravity.START or Gravity.END)) == 0) {
+            marginBottom = (root.height - kbTop) + gap
+        }
 
-        // 上下两种摆放都不能把卡片顶出屏幕
-        val roomForVertical = (root.height - card.height).coerceAtLeast(gap)
-        if (gravity and Gravity.BOTTOM != 0) marginBottom = marginBottom.coerceAtMost(roomForVertical)
-        if (gravity and Gravity.TOP != 0) marginTop = marginTop.coerceAtMost(roomForVertical)
+        // 卡片上沿不能顶出屏幕
+        if ((gravity and Gravity.BOTTOM) != 0) {
+            marginBottom = marginBottom.coerceAtMost(
+                (root.height - card.height - minTop).coerceAtLeast(gap),
+            )
+        }
 
         val changed = params.gravity != gravity ||
             params.width != width ||
@@ -292,7 +292,6 @@ class ClipEditActivity : Activity() {
         private const val SHEET_WIDTH_PERCENT = 0.75f
 
         /** 侧边空区域至少要能放下这么宽的卡片，否则改为贴顶。 */
-        private const val SHEET_MIN_SIDE_DP = 180
 
         /** 贴侧边时卡片宽度上限（占内容区），再宽就说明键盘不在侧边。 */
         private const val SHEET_MAX_SIDE_PERCENT = 0.85f
