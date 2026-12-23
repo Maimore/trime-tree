@@ -7,6 +7,8 @@ package com.osfans.trime.ui.main
 
 import android.app.Activity
 import android.content.Intent
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
@@ -39,6 +41,8 @@ class ClipEditActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.attributes.gravity = Gravity.BOTTOM
+        // 窗口背景透明，布局的 paddingBottom 才表现为面板与键盘之间的可见空隙
+        window.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
         window.setSoftInputMode(
             android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE or
                 android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE,
