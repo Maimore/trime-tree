@@ -27,6 +27,8 @@ object DraftHelper : CoroutineScope by CoroutineScope(SupervisorJob() + Dispatch
         ClipDatabaseHolder.init(context)
     }
 
+    suspend fun get(id: Int) = dao.get(id)
+
     fun allEntities() = dao.all()
 
     suspend fun delete(id: Int) = dao.delete(id)

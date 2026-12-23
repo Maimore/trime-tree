@@ -43,6 +43,9 @@ interface DraftDao {
     @Query("SELECT * FROM ${DraftEntity.TABLE_NAME} ORDER BY timestamp DESC")
     fun all(): PagingSource<Int, DraftEntity>
 
+    @Query("SELECT * FROM ${DraftEntity.TABLE_NAME} WHERE id=:id LIMIT 1")
+    suspend fun get(id: Int): DraftEntity?
+
     @Query("SELECT * FROM ${DraftEntity.TABLE_NAME} WHERE text=:text LIMIT 1")
     suspend fun find(text: String): DraftEntity?
 }
