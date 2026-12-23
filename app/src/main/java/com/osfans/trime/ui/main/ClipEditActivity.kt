@@ -33,20 +33,6 @@ import splitties.systemservices.inputMethodManager
 import timber.log.Timber
 
 class ClipEditActivity : Activity() {
-    private companion object {
-        /** 卡片与键盘（或屏幕底边）之间的间距。 */
-        const val SHEET_GAP_DP = 40
-
-        /** 贴左侧/右侧时与屏幕边的间距。 */
-        const val SHEET_SIDE_GAP_DP = 16
-
-        /** 停靠时卡片宽度占内容区的比例，与原先浮动窗的左右留边一致。 */
-        const val SHEET_WIDTH_PERCENT = 0.75f
-
-        /** 侧边空区域至少要能放下这么宽的卡片，否则改为抬到键盘上方。 */
-        const val SHEET_MIN_SIDE_DP = 180
-    }
-
     private val scope: CoroutineScope = MainScope()
     private var entityId: Int = -1
     private lateinit var editText: EditText
@@ -285,6 +271,18 @@ class ClipEditActivity : Activity() {
     }
 
     companion object {
+        /** 卡片与键盘（或屏幕底边）之间的间距。 */
+        private const val SHEET_GAP_DP = 40
+
+        /** 贴左侧/右侧时与屏幕边的间距。 */
+        private const val SHEET_SIDE_GAP_DP = 16
+
+        /** 停靠时卡片宽度占内容区的比例，与原先浮动窗的左右留边一致。 */
+        private const val SHEET_WIDTH_PERCENT = 0.75f
+
+        /** 侧边空区域至少要能放下这么宽的卡片，否则改为抬到键盘上方。 */
+        private const val SHEET_MIN_SIDE_DP = 180
+
         const val ENTITY_ID = "id"
         const val CLIP_TYPE = "clip_type"
         const val FROM_CLIPBOARD = "from_clipboard"
