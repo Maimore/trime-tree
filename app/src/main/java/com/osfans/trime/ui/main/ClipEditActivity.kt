@@ -90,8 +90,8 @@ class ClipEditActivity : Activity() {
     }
 
     /**
-     * 停靠时卡片贴底；悬浮时按键盘矩形避让——先贴顶（键盘在上层，上方空区最稳），
-     * 键盘占满高度（横屏）再贴侧边，最后才贴键盘边。
+     * 停靠时卡片贴底；悬浮键盘压在应用窗口上层，只能避让：
+     * 竖屏贴键盘上方，横屏贴键盘左侧（键盘在左则贴右），侧边太窄才回退贴顶。
      */
     private fun layoutSheetCard() {
         val card = sheetCard ?: return
@@ -119,21 +119,20 @@ class ClipEditActivity : Activity() {
         var marginBottom = gap
 
         if (floating) {
+            val landscape = root.width > root.height
             val leftSpace = kbLeft.coerceAtLeast(0)
             val rightSpace = (root.width - kbRight).coerceAtLeast(0)
             val topSpace = kbTop.coerceAtLeast(0)
-            val bottomSpace = (root.height - kbBottom).coerceAtLeast(0)
-            // 贴顶优先：悬浮键盘压在窗口上层，把卡片放到键盘上方的空区最稳
-            val topFits = topSpace >= card.height + gap * 2
-            // 侧边只在键盘占了大半高度（横屏）时才用，且宽度不超过 85%
-            val sideWidth =
-                maxOf(leftSpace, rightSpace).coerceAtMost((root.width * SHEET_MAX_SIDE_PERCENT).toInt()) -
-                    sideGap * 2
-            if (topFits) {
-                gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-                marginTop = gap
-                marginBottom = 0
-            } else if (sideWidth >= (SHEET_MIN_SIDE_DP * density).toInt()) {
+            // 贴顶时至少留这点，免得压在状态栏上
+            val minTop = (8 * density).toInt()
+            val minSide = (SHEET_MIN_SIDE_DP * density).toInt()
+            val sideWidth = if (landscape) {
+                val room = maxOf(leftSpace, rightSpace)
+                room.coerceAtMost((root.width * SHEET_MAX_SIDE_PERCENT).toInt()) - sideGap * 2
+            } else {
+                0
+            }
+            if (landscape && sideWidth >= minSide) {
                 gravity = if (leftSpace >= rightSpace) {
                     Gravity.START or Gravity.CENTER_VERTICAL
                 } else {
@@ -143,12 +142,10 @@ class ClipEditActivity : Activity() {
                 marginStart = sideGap
                 marginEnd = sideGap
                 marginBottom = 0
-            } else if (topSpace >= bottomSpace) {
-                // 上方空间不够也要贴着键盘上沿，而不是掉到屏幕底
-                marginBottom = (root.height - kbTop).coerceAtLeast(0) + gap
             } else {
                 gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-                marginTop = kbBottom.coerceAtLeast(0) + gap
+                // 上方装得下就留满间距，装不下就压到最小边距，仍贴键盘上沿
+                marginTop = minOf(gap, (topSpace - card.height - minTop).coerceAtLeast(minTop))
                 marginBottom = 0
             }
         }
