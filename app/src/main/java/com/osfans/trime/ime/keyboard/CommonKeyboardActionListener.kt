@@ -415,7 +415,18 @@ class CommonKeyboardActionListener(override val di: DI) : DIAware {
                     ) {
                         'A'.code + (keyEventCode - KeyEvent.KEYCODE_A) // XK_A..XK_Z
                     } else {
-                        val name = KeyCode.codeToKeyName(keyEventCode) ?: "VoidSymbol"
+                        // Android 专属键（BACK、CALCULATOR 等）没有对应 keysym，
+                        // 送 VoidSymbol 只会让 rime 回显一条无效码点，直接走本地处理。
+                        val name = KeyCode.codeToKeyName(keyEventCode)
+                        if (name == null) {
+                            Timber.w("onKey: no keysym for keycode %d, handled locally", keyEventCode)
+                            if (!AppUtils.launchKeyCategory(service, keyEventCode) &&
+                                keyEventCode == KeyEvent.KEYCODE_BACK
+                            ) {
+                                service.requestHideSelf(0)
+                            }
+                            return
+                        }
                         RimeKeyEvent.getKeycodeByName(name)
                     }
                 val m = if (keyEventCode in KeyEvent.KEYCODE_NUMPAD_0..KeyEvent.KEYCODE_NUMPAD_EQUALS) {
