@@ -9,6 +9,7 @@
   ~ 外层 FrameLayout 只负责与键盘之间的空隙：窗口背景透明，56dp 的 paddingBottom
   ~ 才是看得见的那格空白；面板底色改由内层承载，否则窗口本身会一直贴到键盘上。
   ~ 外层同时持有 focusable，用于打开时不抢焦点。
+  ~ 标题放进内层面板，窗口自带 title 需关掉（FEATURE_NO_TITLE）。
   -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
@@ -25,12 +26,20 @@
         android:background="?android:attr/colorBackground"
         android:orientation="vertical">
 
+        <TextView
+            android:id="@+id/create_word_title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="20dp"
+            android:layout_marginTop="12dp"
+            android:textSize="20sp" />
+
         <EditText
             android:id="@+id/create_word_code"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginStart="20dp"
-            android:layout_marginTop="4dp"
+            android:layout_marginTop="8dp"
             android:layout_marginEnd="20dp"
             android:hint="@string/create_word_code_hint"
             android:importantForAutofill="no"
