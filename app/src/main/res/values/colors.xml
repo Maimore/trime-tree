@@ -20,6 +20,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
     <color name="colorPrimaryDark">#2D2F30</color> <!-- 深主题色 -->
     <color name="colorAccent">#009BD1</color>  <!-- 浅强调色 -->
     <color name="colorAccentDark">#317086</color> <!-- 深强调色 -->
+    <color name="colorAccentCreate">#2E9E6B</color> <!-- 造词窗强调色（新增语义） -->
 
     <color name="toolbarForegroundColor">#FFFFFF</color>  <!-- 工具栏前景色 -->
 </resources>
