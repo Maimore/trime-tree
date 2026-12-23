@@ -5,79 +5,91 @@
   ~ SPDX-License-Identifier: GPL-3.0-or-later
   -->
 
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!--
+  ~ 外层 FrameLayout 只负责与键盘之间的空隙：窗口背景透明，56dp 的 paddingBottom
+  ~ 才是看得见的那格空白；面板底色改由内层承载，否则窗口本身会一直贴到键盘上。
+  ~ 外层同时持有 focusable，用于打开时不抢焦点。
+  -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:focusable="true"
     android:focusableInTouchMode="true"
-    android:orientation="vertical"
-    android:paddingBottom="40dp"
+    android:paddingBottom="56dp"
     tools:context=".ui.main.ClipEditActivity">
-
-    <EditText
-        android:id="@+id/create_word_code"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="20dp"
-        android:layout_marginTop="4dp"
-        android:layout_marginEnd="20dp"
-        android:hint="@string/create_word_code_hint"
-        android:importantForAutofill="no"
-        android:inputType="textVisiblePassword"
-        android:maxLines="1" />
-
-    <EditText
-        android:id="@+id/create_word_text"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="20dp"
-        android:layout_marginTop="8dp"
-        android:layout_marginEnd="20dp"
-        android:gravity="top|start"
-        android:hint="@string/create_word_word_hint"
-        android:importantForAutofill="no"
-        android:inputType="textMultiLine"
-        android:maxHeight="80dp"
-        android:maxLines="3"
-        android:minLines="1"
-        android:scrollbars="vertical" />
-
-    <TextView
-        android:id="@+id/create_word_status"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="20dp"
-        android:layout_marginTop="6dp"
-        android:layout_marginEnd="20dp"
-        android:textColor="@android:color/holo_red_dark"
-        android:textSize="13sp"
-        android:visibility="gone" />
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="end"
-        android:orientation="horizontal">
+        android:background="?android:attr/colorBackground"
+        android:orientation="vertical">
 
-        <Button
-            android:id="@+id/create_word_cancel"
-            style="?android:attr/buttonBarNegativeButtonStyle"
+        <EditText
+            android:id="@+id/create_word_code"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="20dp"
+            android:layout_marginTop="4dp"
+            android:layout_marginEnd="20dp"
+            android:hint="@string/create_word_code_hint"
+            android:importantForAutofill="no"
+            android:inputType="textVisiblePassword"
+            android:maxLines="1" />
+
+        <EditText
+            android:id="@+id/create_word_text"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="20dp"
+            android:layout_marginTop="8dp"
+            android:layout_marginEnd="20dp"
+            android:gravity="top|start"
+            android:hint="@string/create_word_word_hint"
+            android:importantForAutofill="no"
+            android:inputType="textMultiLine"
+            android:maxHeight="80dp"
+            android:maxLines="3"
+            android:minLines="1"
+            android:scrollbars="vertical" />
+
+        <TextView
+            android:id="@+id/create_word_status"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:layout_marginBottom="4dp"
-            android:text="@android:string/cancel" />
+            android:layout_marginStart="20dp"
+            android:layout_marginTop="6dp"
+            android:layout_marginEnd="20dp"
+            android:textColor="@android:color/holo_red_dark"
+            android:textSize="13sp"
+            android:visibility="gone" />
 
-        <Button
-            android:id="@+id/create_word_ok"
-            style="?android:attr/buttonBarPositiveButtonStyle"
-            android:layout_width="wrap_content"
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:layout_marginEnd="12dp"
-            android:layout_marginBottom="4dp"
-            android:text="@android:string/ok" />
+            android:gravity="end"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/create_word_cancel"
+                style="?android:attr/buttonBarNegativeButtonStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:layout_marginBottom="4dp"
+                android:text="@android:string/cancel" />
+
+            <Button
+                android:id="@+id/create_word_ok"
+                style="?android:attr/buttonBarPositiveButtonStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:layout_marginEnd="12dp"
+                android:layout_marginBottom="4dp"
+                android:text="@android:string/ok" />
+        </LinearLayout>
+
     </LinearLayout>
 
-</LinearLayout>
+</FrameLayout>
