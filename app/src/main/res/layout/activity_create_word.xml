@@ -42,6 +42,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
                 android:text="@string/create_word"
+                android:textColor="#1A1A1A"
                 android:textSize="20sp" />
         </LinearLayout>
 
