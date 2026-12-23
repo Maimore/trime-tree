@@ -1290,7 +1290,8 @@ class FloatingKeyboardDelegate(override val di: DI) : DIAware {
         // 旋转这一帧里 host 的测量可能还没稳定，卡片宽度与按键宽度会按旧值建好；
         // 下一帧再用实测宽度校一次，否则键盘会超出卡片被裁掉，要再点一下才恢复。
         if (previousLandscape == null || previousLandscape != landscape) {
-            keyboardView.post {
+            val view = keyboardView ?: return
+            view.post {
                 if (host == null) return@post
                 if (floatingActive) applyFloatingGeometry()
                 keyboardPage.syncBuiltWidthToView()

@@ -444,8 +444,8 @@ class KeyboardPage(di: DI) :
      * 键就会溢出卡片或被裁掉；这里按实测宽度再校一次。
      */
     fun syncBuiltWidthToView() {
-        val view = keyboardView ?: return
-        val width = view.width
+        if (!::keyboardView.isInitialized) return
+        val width = keyboardView.width
         if (width <= 0) return
         val isPortrait = !context.resources.configuration.isLandscape()
         if (allowedWidth == width && containerWidth == width && lastIsPortrait == isPortrait) return
