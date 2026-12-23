@@ -18,6 +18,13 @@ class KeyAction(
     token: KeyActionToken,
     presetKeys: Map<String, PresetKey>,
 ) {
+    // 只用于构建期点名无动作的键
+    private val tokenRepr: String =
+        when (val t = token) {
+            is KeyActionToken.Plain -> t.token
+            is KeyActionToken.Inline -> "inline:${t.label ?: ""}"
+        }
+
     var code = 0
         private set
     var modifier = 0
@@ -235,6 +242,11 @@ class KeyAction(
                 text = token.text ?: ""
                 label = token.label ?: ""
             }
+        }
+
+        // 无键码、无文本、无命令的键按下时会被送成 VoidSymbol，在这里构建期就点名
+        if (code == 0 && text.isEmpty() && commit.isEmpty() && command.isEmpty()) {
+            Timber.e("inert key action: token='%s', label='%s'", tokenRepr, label)
         }
     }
 

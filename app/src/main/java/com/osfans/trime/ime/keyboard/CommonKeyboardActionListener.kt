@@ -272,10 +272,15 @@ class CommonKeyboardActionListener(override val di: DI) : DIAware {
             }
 
             private fun handleRunCommand(arg: String) {
-                buildIntentFromArgument(arg)?.let { intent ->
-                    intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_HISTORY
-                    service.startActivity(intent)
+                val intent = buildIntentFromArgument(arg)
+                if (intent == null) {
+                    // 包名不存在，或（Android 11+）被包可见性挡掉：此前是静默无反应
+                    Timber.e("run: no launchable intent for '%s'", arg)
+                    return
                 }
+                intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_HISTORY
+                runCatching { service.startActivity(intent) }
+                    .onFailure { Timber.e(it, "run: startActivity failed for '%s'", arg) }
             }
 
             private fun handleApplyCommand(arg: String) {
@@ -393,6 +398,11 @@ class CommonKeyboardActionListener(override val di: DI) : DIAware {
                 keyEventCode: Int,
                 metaState: Int,
             ) {
+                // 未识别的键别往 rime 送 VoidSymbol，否则会回显一条无效码点事件
+                if (keyEventCode == KeyEvent.KEYCODE_UNKNOWN) {
+                    Timber.w("Skipped unknown key, metaState=$metaState")
+                    return
+                }
                 // An uppercase letter key (e.g. from `{x: A}`) is passed to
                 // rime as the uppercase keysym with Shift, matching what a
                 // physical keyboard reports via the unicode char, so that

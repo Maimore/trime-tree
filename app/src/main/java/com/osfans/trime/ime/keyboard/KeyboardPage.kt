@@ -28,8 +28,10 @@ import com.osfans.trime.ime.page.PageRetention
 import com.osfans.trime.ime.popup.PopupDelegate
 import com.osfans.trime.util.isLandscape
 import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.kodein.di.DI
 import org.kodein.di.instance
@@ -123,6 +125,12 @@ class KeyboardPage(di: DI) :
     private var currentKeyboardBaseId = ""
     private var lastKeyboardId = ""
     private var lastLockKeyboardId = ""
+
+    /**
+     * 方案布局是否已经对上。首把键盘可能建在方案就绪之前，对上过一次后不再干预，
+     * 以免把用户手动选的键盘顶回去。
+     */
+    private var schemaKeyboardApplied = false
 
     /**
      * Built keyboards are expensive: one [Keyboard] with all its keys plus one [KeyboardView]
@@ -300,6 +308,7 @@ class KeyboardPage(di: DI) :
         // 主题的布局中包含方案id，直接采用
         val currentSchema = rime.run { statusCached }.schemaId
         if (presetKeyboardIds.contains(currentSchema)) {
+            schemaKeyboardApplied = true
             return currentSchema
         }
         val alphabet = rime.run { schemaCached }.alphabet
@@ -492,6 +501,7 @@ class KeyboardPage(di: DI) :
         if (targetKeyboard == ".ascii" || targetKeyboard == "number") {
             service.postRimeJob { forceAsciiMode() }
         } else {
+            scheduleSchemaKeyboardCheck()
             val resetMode =
                 activeKeyboard
                     ?.takeIf { theme.style.resetAsciiModeOnFocusChange }
@@ -502,6 +512,26 @@ class KeyboardPage(di: DI) :
                 if (!restoreAsciiMode() && resetMode != null && getRuntimeOption("ascii_mode") != resetMode) {
                     setRuntimeOption("ascii_mode", resetMode)
                 }
+            }
+        }
+    }
+
+    /**
+     * 首把键盘可能建在会话就绪之前，方案更新消息又可能早于订阅被丢掉，于是停在
+     * 回退布局上。这里不依赖消息，按活动方案补一次匹配；对上过一次就不再干预。
+     */
+    private fun scheduleSchemaKeyboardCheck() {
+        if (schemaKeyboardApplied) return
+        service.lifecycleScope.launch {
+            repeat(8) {
+                if (schemaKeyboardApplied) return@launch
+                val schema = rime.run { statusCached }.schemaId
+                if (schema.isNotEmpty() && presetKeyboardIds.contains(schema)) {
+                    schemaKeyboardApplied = true
+                    if (currentKeyboardBaseId != schema) switchKeyboard(schema)
+                    return@launch
+                }
+                delay(200)
             }
         }
     }
@@ -541,6 +571,8 @@ class KeyboardPage(di: DI) :
             option.startsWith("_keyboard_") -> {
                 val target = option.removePrefix("_keyboard_")
                 if (target.isNotEmpty()) {
+                    // 用户手动选的键盘，后续不再按方案顶回
+                    schemaKeyboardApplied = true
                     switchKeyboard(target)
                 }
             }
