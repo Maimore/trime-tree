@@ -13,7 +13,7 @@ import java.io.File
 object UserPhraseStore {
     const val MAX_WORD_LENGTH = 10
     private const val FILE_NAME = "user.dict.yaml"
-    private const val DEFAULT_WEIGHT = 100000000L
+    private const val DEFAULT_WEIGHT = 999L
     private val CODE_REGEX = Regex("^[a-z]+$")
 
     private val HEADER =
