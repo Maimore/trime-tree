@@ -27,6 +27,11 @@ SPDX-License-Identifier: GPL-3.0-or-later
         <intent>
             <action android:name="android.view.InputMethod" />
         </intent>
+        <!-- `run` 命令按包名取启动 intent，Android 11+ 需要可见性才拿得到 -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
     </queries>
 
     <application
