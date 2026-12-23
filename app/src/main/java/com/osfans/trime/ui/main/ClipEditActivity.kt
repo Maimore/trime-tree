@@ -49,6 +49,7 @@ class ClipEditActivity : Activity() {
             val binding = ActivityCreateWordBinding.inflate(layoutInflater)
             wordBinding = binding
             setContentView(binding.root)
+            title = getString(R.string.create_word)
             binding.createWordCancel.setOnClickListener { finish() }
             binding.createWordOk.setOnClickListener { finishEditing() }
             inputMethodManager.showSoftInput(binding.createWordCode, 0)
