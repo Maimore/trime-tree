@@ -81,6 +81,11 @@ class ClipEditActivity : Activity() {
 
     private var sheetCard: View? = null
 
+    private fun setupSheetCard() {
+        sheetCard = findViewById(R.id.sheet_card)
+        sheetCard?.post { layoutSheetCard() }
+    }
+
     /**
      * 卡片默认贴底 + 一点间距。
      *
