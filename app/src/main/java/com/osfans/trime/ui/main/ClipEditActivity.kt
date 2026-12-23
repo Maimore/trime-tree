@@ -8,7 +8,6 @@ package com.osfans.trime.ui.main
 import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
-import android.view.Gravity
 import android.view.View
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
@@ -38,14 +37,13 @@ class ClipEditActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.attributes.gravity = Gravity.TOP
         val type = intent.getStringExtra(CLIP_TYPE)
         clipType = type
         if (type == CREATE_WORD) {
             val binding = ActivityCreateWordBinding.inflate(layoutInflater)
             wordBinding = binding
             setContentView(binding.root)
-            title = getString(R.string.create_word)
+            binding.createWordTitle.text = getString(R.string.create_word)
             binding.createWordCancel.setOnClickListener { finish() }
             binding.createWordOk.setOnClickListener { finishEditing() }
             // 与其他编辑窗一致：打开即聚焦首个输入框并弹出键盘
@@ -56,6 +54,7 @@ class ClipEditActivity : Activity() {
         val binding =
             ActivityClipEditBinding.inflate(layoutInflater).apply {
                 editText = clipEditText
+                editTitle.text = getString(R.string.edit)
                 clipEditCancel.setOnClickListener { finish() }
                 clipEditOk.setOnClickListener { finishEditing() }
             }
