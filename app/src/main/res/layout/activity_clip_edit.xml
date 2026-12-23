@@ -6,11 +6,10 @@
   -->
 
 <!--
-  ~ 卡片贴底：窗口为非浮动半透明窗口，adjustResize 把内容区压到键盘上沿；
-  ~ 卡片 layout_constraintWidth_percent 控制左右留边（0.75 与原来浮动窗宽度一致），
-  ~ marginBottom 才是与键盘之间的真实间距。
+  ~ 根是 FrameLayout，卡片的位置/宽度由 ClipEditActivity 按空间算：
+  ~ 停靠键盘时贴底居中留 75% 宽；悬浮键盘时自动挑最大空区域（左右贴边或整块抬到键盘上方）。
   -->
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
@@ -18,14 +17,12 @@
     tools:context=".ui.main.ClipEditActivity">
 
     <androidx.constraintlayout.widget.ConstraintLayout
-        android:layout_width="0dp"
+        android:id="@+id/sheet_card"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_gravity="bottom|center_horizontal"
         android:layout_marginBottom="40dp"
-        android:background="?android:attr/colorBackground"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintWidth_percent="0.75">
+        android:background="?android:attr/colorBackground">
 
         <LinearLayout
             android:id="@+id/edit_title_row"
@@ -101,4 +98,4 @@
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 
-</androidx.constraintlayout.widget.ConstraintLayout>
+</FrameLayout>
