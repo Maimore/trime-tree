@@ -6,22 +6,25 @@
   -->
 
 <!--
-  ~ 与 activity_clip_edit 同一套：外层占满窗口，卡片贴底 + marginBottom 即真实间距，
-  ~ 窗口是非浮动半透明窗口，adjustResize 让内容区止于键盘上沿。
+  ~ 与 activity_clip_edit 同一套：卡片贴底，宽度按百分比留出左右边，marginBottom 是真实间距。
   -->
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     tools:context=".ui.main.ClipEditActivity">
 
     <LinearLayout
-        android:layout_width="match_parent"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_gravity="bottom"
-        android:layout_marginBottom="24dp"
+        android:layout_marginBottom="40dp"
         android:background="?android:attr/colorBackground"
-        android:orientation="vertical">
+        android:orientation="vertical"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintWidth_percent="0.75">
 
         <LinearLayout
             android:layout_width="wrap_content"
@@ -45,7 +48,6 @@
                 android:textColor="#1A1A1A"
                 android:textSize="20sp" />
         </LinearLayout>
-
 
         <EditText
             android:id="@+id/create_word_code"
@@ -114,4 +116,4 @@
 
     </LinearLayout>
 
-</FrameLayout>
+</androidx.constraintlayout.widget.ConstraintLayout>

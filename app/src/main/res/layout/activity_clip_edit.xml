@@ -6,11 +6,11 @@
   -->
 
 <!--
-  ~ 卡片贴底：外层占满窗口，卡片 layout_gravity=bottom + marginBottom 才是与键盘之间的
-  ~ 真实间距；窗口是普通（非浮动）半透明窗口，键盘弹起时 adjustResize 把内容区压到键盘
-  ~ 上沿，卡片自动跟着键盘走，不依赖 padding 障眼法。
+  ~ 卡片贴底：窗口为非浮动半透明窗口，adjustResize 把内容区压到键盘上沿；
+  ~ 卡片 layout_constraintWidth_percent 控制左右留边（0.75 与原来浮动窗宽度一致），
+  ~ marginBottom 才是与键盘之间的真实间距。
   -->
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
@@ -18,11 +18,14 @@
     tools:context=".ui.main.ClipEditActivity">
 
     <androidx.constraintlayout.widget.ConstraintLayout
-        android:layout_width="match_parent"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_gravity="bottom"
-        android:layout_marginBottom="24dp"
-        android:background="?android:attr/colorBackground">
+        android:layout_marginBottom="40dp"
+        android:background="?android:attr/colorBackground"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintWidth_percent="0.75">
 
         <LinearLayout
             android:id="@+id/edit_title_row"
@@ -52,13 +55,11 @@
 
         <EditText
             android:id="@+id/clip_edit_text"
-            android:layout_width="match_parent"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="20dp"
-            android:layout_marginLeft="10dp"
             android:layout_marginTop="10dp"
             android:layout_marginEnd="20dp"
-            android:layout_marginRight="10dp"
             android:gravity="top|start"
             android:hint="@string/clip_edit_text_hint"
             android:importantForAutofill="no"
@@ -100,4 +101,4 @@
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 
-</FrameLayout>
+</androidx.constraintlayout.widget.ConstraintLayout>
