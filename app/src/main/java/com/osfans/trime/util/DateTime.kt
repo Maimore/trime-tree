@@ -476,7 +476,12 @@ private fun countdownOf(
     }
 }
 
-/** 展开模板里的花括号占位；取值为空时连同空格、紧邻的成对括号一起去掉，长名排在短名前避免被拆。 */
+/**
+ * 展开花括号占位。清理只有三条，全部按行进行，行内绝不动分隔符：
+ * 1. 取值为空的占位直接删掉，不碰它周围的空格和分隔符；
+ * 2. 删完只剩成对空括号的，把括号也删掉；
+ * 3. 行尾的空白和分隔符去掉，行首分隔符保留当装饰；一行只剩空白或分隔符时整行删掉。
+ */
 private fun applyDateTokens(
     template: String,
     date: Date,
@@ -485,7 +490,6 @@ private fun applyDateTokens(
     val zone = TimeZone.getDefault()
     val shichen = shichenAndKe(date, zone)
     val geng = gengAndDian(date, zone)
-    var out = template
     val tokens = listOf(
         "{更点}" to (geng.first + geng.second),
         "{节气}" to solarTermOfDay(date, zone),
@@ -503,33 +507,17 @@ private fun applyDateTokens(
         "{更}" to geng.first,
         "{点}" to geng.second,
     )
-    tokens.forEach { (token, value) ->
-        out = if (value.isNotEmpty()) {
-            out.replace(token, value)
-        } else {
-            var s = out
-            wrapperPairs.forEach { (l, r) -> s = s.replace(l + token + r, "") }
-            for (sep in listOf("\n", " ")) {
-                s = s.replace("$sep$token", "").replace("$token$sep", "")
-            }
-            for (sep in listOf("|", "·")) {
-                s = s.replace("$sep $token", "").replace("$token $sep", "")
-                s = s.replace("$sep$token", "").replace("$token$sep", "")
-            }
-            s.replace(token, "")
+    return template.split('\n').mapNotNull { line ->
+        var l = line
+        tokens.forEach { (token, value) -> l = l.replace(token, value) }
+        while (true) {
+            val next = wrapperPairs.fold(l) { acc, (left, right) -> acc.replace(left + right, "") }
+            if (next == l) break
+            l = next
         }
-    }
-    var cleaned = out
-    while (true) {
-        val next = wrapperPairs.fold(cleaned) { acc, (l, r) -> acc.replace(l + r, "") }
-            .replace("\n\n", "\n")
-            .replace(" | ", " ").replace(" · ", " ")
-            .replace(" |", "").replace("| ", "")
-            .replace(" ·", "").replace("· ", "")
-        if (next == cleaned) break
-        cleaned = next
-    }
-    return cleaned.trimEnd().trimStart().trimEnd('|', '·').trimStart('|', '·')
+        l = l.trimEnd().trimEnd('|', '·', ' ').trimEnd()
+        if (l.any { ch -> ch != '|' && ch != '·' && !ch.isWhitespace() }) l else null
+    }.joinToString("\n")
 }
 
 fun customFormatDateTime(
