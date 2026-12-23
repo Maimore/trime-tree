@@ -195,6 +195,15 @@
     <string name="block_this_word">屏蔽該詞</string>
     <string name="blocked_word_done_fmt">已屏蔽：%1$s</string>
     <string name="blocked_word_exists_fmt">已在屏蔽清單：%1$s</string>
+    <string name="create_word">造詞</string>
+    <string name="create_word_code_hint">編碼（小寫字母）</string>
+    <string name="create_word_word_hint">字詞（最多 10 字）</string>
+    <string name="create_word_saved">已存 user.dict，待部署</string>
+    <string name="create_word_exists_fmt">已存在：%1$s</string>
+    <string name="create_word_empty">請填寫字詞</string>
+    <string name="create_word_too_long">字詞最多 10 字</string>
+    <string name="create_word_bad_code">編碼只能是小寫字母</string>
+    <string name="create_word_failed">寫入失敗，請檢查 user.dict.yaml</string>
     <string name="single_char_none">無單字候選</string>
     <string name="synchronization">同步</string>
     <string name="periodic_background_sync_interval">背景同步間隔（分鐘）</string>
