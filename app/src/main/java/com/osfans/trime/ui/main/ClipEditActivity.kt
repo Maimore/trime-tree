@@ -7,12 +7,9 @@ package com.osfans.trime.ui.main
 
 import android.app.Activity
 import android.content.Intent
-import android.graphics.Color
-import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
-import android.view.Window
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import android.widget.Toast
@@ -40,23 +37,15 @@ class ClipEditActivity : Activity() {
     private var clipType: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        // 标题改由页内 TextView 承载，否则它会画在透明窗口顶部、看着像掉出卡片
-        requestWindowFeature(Window.FEATURE_NO_TITLE)
         super.onCreate(savedInstanceState)
-        window.attributes.gravity = Gravity.BOTTOM
-        // 窗口背景透明，布局的 paddingBottom 才表现为面板与键盘之间的可见空隙
-        window.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
-        window.setSoftInputMode(
-            android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE or
-                android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE,
-        )
+        window.attributes.gravity = Gravity.TOP
         val type = intent.getStringExtra(CLIP_TYPE)
         clipType = type
         if (type == CREATE_WORD) {
             val binding = ActivityCreateWordBinding.inflate(layoutInflater)
             wordBinding = binding
             setContentView(binding.root)
-            binding.createWordTitle.text = getString(R.string.create_word)
+            title = getString(R.string.create_word)
             binding.createWordCancel.setOnClickListener { finish() }
             binding.createWordOk.setOnClickListener { finishEditing() }
             // 与其他编辑窗一致：打开即聚焦首个输入框并弹出键盘
@@ -67,7 +56,6 @@ class ClipEditActivity : Activity() {
         val binding =
             ActivityClipEditBinding.inflate(layoutInflater).apply {
                 editText = clipEditText
-                editTitle.text = getString(R.string.edit)
                 clipEditCancel.setOnClickListener { finish() }
                 clipEditOk.setOnClickListener { finishEditing() }
             }
