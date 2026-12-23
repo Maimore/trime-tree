@@ -15,6 +15,7 @@ import android.widget.FrameLayout
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import android.widget.Toast
+import androidx.core.view.doOnLayout
 import com.osfans.trime.R
 import com.osfans.trime.data.clip.ClipboardHelper
 import com.osfans.trime.data.clip.DraftHelper
@@ -82,15 +83,15 @@ class ClipEditActivity : Activity() {
     private var sheetCard: View? = null
 
     private fun setupSheetCard() {
-        sheetCard = findViewById(R.id.sheet_card)
-        sheetCard?.post { layoutSheetCard() }
+        val card = findViewById<View>(R.id.sheet_card) ?: return
+        sheetCard = card
+        // 等真正布局完再算：之前用 post 时内容区还没量出宽度，会直接放弃、保持满屏宽
+        card.doOnLayout { layoutSheetCard() }
     }
 
     /**
-     * 卡片默认贴底 + 一点间距。
-     *
-     * 悬浮键盘浮在应用窗口之上、应用窗口压不过它，所以按键盘矩形挑一块最大空区域：
-     * 侧边够宽就贴左/右（横屏悬浮常见），否则整块抬到键盘上方（竖屏悬浮常见）。
+     * 停靠时卡片贴底；悬浮时按键盘矩形避让——先贴顶（键盘在上层，上方空区最稳），
+     * 键盘占满高度（横屏）再贴侧边，最后才贴键盘边。
      */
     private fun layoutSheetCard() {
         val card = sheetCard ?: return
@@ -122,10 +123,17 @@ class ClipEditActivity : Activity() {
             val rightSpace = (root.width - kbRight).coerceAtLeast(0)
             val topSpace = kbTop.coerceAtLeast(0)
             val bottomSpace = (root.height - kbBottom).coerceAtLeast(0)
-            val sideSpace = maxOf(leftSpace, rightSpace)
-            val verticalSpace = maxOf(topSpace, bottomSpace)
-            val sideWidth = sideSpace - sideGap * 2
-            if (sideWidth >= (SHEET_MIN_SIDE_DP * density).toInt() && sideSpace >= verticalSpace) {
+            // 贴顶优先：悬浮键盘压在窗口上层，把卡片放到键盘上方的空区最稳
+            val topFits = topSpace >= card.height + gap * 2
+            // 侧边只在键盘占了大半高度（横屏）时才用，且宽度不超过 85%
+            val sideWidth =
+                maxOf(leftSpace, rightSpace).coerceAtMost((root.width * SHEET_MAX_SIDE_PERCENT).toInt()) -
+                    sideGap * 2
+            if (topFits) {
+                gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+                marginTop = gap
+                marginBottom = 0
+            } else if (sideWidth >= (SHEET_MIN_SIDE_DP * density).toInt()) {
                 gravity = if (leftSpace >= rightSpace) {
                     Gravity.START or Gravity.CENTER_VERTICAL
                 } else {
@@ -136,6 +144,7 @@ class ClipEditActivity : Activity() {
                 marginEnd = sideGap
                 marginBottom = 0
             } else if (topSpace >= bottomSpace) {
+                // 上方空间不够也要贴着键盘上沿，而不是掉到屏幕底
                 marginBottom = (root.height - kbTop).coerceAtLeast(0) + gap
             } else {
                 gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
@@ -285,8 +294,11 @@ class ClipEditActivity : Activity() {
         /** 停靠时卡片宽度占内容区的比例，与原先浮动窗的左右留边一致。 */
         private const val SHEET_WIDTH_PERCENT = 0.75f
 
-        /** 侧边空区域至少要能放下这么宽的卡片，否则改为抬到键盘上方。 */
+        /** 侧边空区域至少要能放下这么宽的卡片，否则改为贴顶。 */
         private const val SHEET_MIN_SIDE_DP = 180
+
+        /** 贴侧边时卡片宽度上限（占内容区），再宽就说明键盘不在侧边。 */
+        private const val SHEET_MAX_SIDE_PERCENT = 0.85f
 
         const val ENTITY_ID = "id"
         const val CLIP_TYPE = "clip_type"
