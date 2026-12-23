@@ -12,6 +12,7 @@ import android.view.Gravity
 import android.view.View
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
+import android.widget.Toast
 import com.osfans.trime.R
 import com.osfans.trime.data.clip.ClipboardHelper
 import com.osfans.trime.data.clip.DraftHelper
@@ -37,7 +38,11 @@ class ClipEditActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.attributes.gravity = Gravity.TOP
+        window.attributes.gravity = Gravity.BOTTOM
+        window.setSoftInputMode(
+            android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE or
+                android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE,
+        )
         val type = intent.getStringExtra(CLIP_TYPE)
         clipType = type
         if (type == CREATE_WORD) {
@@ -84,7 +89,11 @@ class ClipEditActivity : Activity() {
                     )
                 }
             when (result) {
-                is UserPhraseStore.Result.Saved -> finish()
+                is UserPhraseStore.Result.Saved -> {
+                    Toast.makeText(this@ClipEditActivity, R.string.create_word_saved, Toast.LENGTH_SHORT)
+                        .show()
+                    finish()
+                }
                 is UserPhraseStore.Result.Duplicated ->
                     showWordStatus(binding, getString(R.string.create_word_exists_fmt, result.word))
                 is UserPhraseStore.Result.Rejected ->
