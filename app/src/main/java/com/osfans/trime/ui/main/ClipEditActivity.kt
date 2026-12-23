@@ -52,7 +52,8 @@ class ClipEditActivity : Activity() {
             title = getString(R.string.create_word)
             binding.createWordCancel.setOnClickListener { finish() }
             binding.createWordOk.setOnClickListener { finishEditing() }
-            inputMethodManager.showSoftInput(binding.createWordCode, 0)
+            // 打开时不抢焦点，光标与键盘等点到具体输入行再说
+            binding.root.requestFocus()
             return
         }
         val binding =
