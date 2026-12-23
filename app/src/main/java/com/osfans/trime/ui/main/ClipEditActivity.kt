@@ -7,8 +7,11 @@ package com.osfans.trime.ui.main
 
 import android.app.Activity
 import android.content.Intent
+import android.graphics.Rect
 import android.os.Bundle
+import android.view.Gravity
 import android.view.View
+import android.widget.FrameLayout
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import android.widget.Toast
@@ -19,6 +22,7 @@ import com.osfans.trime.data.clip.FavoriteHelper
 import com.osfans.trime.data.userdict.UserPhraseStore
 import com.osfans.trime.databinding.ActivityClipEditBinding
 import com.osfans.trime.databinding.ActivityCreateWordBinding
+import com.osfans.trime.ime.keyboard.FloatingKeyboardBridge
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
@@ -29,6 +33,20 @@ import splitties.systemservices.inputMethodManager
 import timber.log.Timber
 
 class ClipEditActivity : Activity() {
+    private companion object {
+        /** 卡片与键盘（或屏幕底边）之间的间距。 */
+        const val SHEET_GAP_DP = 40
+
+        /** 贴左侧/右侧时与屏幕边的间距。 */
+        const val SHEET_SIDE_GAP_DP = 16
+
+        /** 停靠时卡片宽度占内容区的比例，与原先浮动窗的左右留边一致。 */
+        const val SHEET_WIDTH_PERCENT = 0.75f
+
+        /** 侧边空区域至少要能放下这么宽的卡片，否则改为抬到键盘上方。 */
+        const val SHEET_MIN_SIDE_DP = 180
+    }
+
     private val scope: CoroutineScope = MainScope()
     private var entityId: Int = -1
     private lateinit var editText: EditText
@@ -43,6 +61,7 @@ class ClipEditActivity : Activity() {
             val binding = ActivityCreateWordBinding.inflate(layoutInflater)
             wordBinding = binding
             setContentView(binding.root)
+            setupSheetCard()
             binding.createWordTitle.text = getString(R.string.create_word)
             binding.createWordCancel.setOnClickListener { finish() }
             binding.createWordOk.setOnClickListener { finishEditing() }
@@ -59,8 +78,103 @@ class ClipEditActivity : Activity() {
                 clipEditOk.setOnClickListener { finishEditing() }
             }
         setContentView(binding.root)
+        setupSheetCard()
         inputMethodManager.showSoftInput(editText, 0)
         processIntent(intent)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        FloatingKeyboardBridge.onChanged = { sheetCard?.post { layoutSheetCard() } }
+    }
+
+    override fun onPause() {
+        FloatingKeyboardBridge.onChanged = null
+        super.onPause()
+    }
+
+    private var sheetCard: View? = null
+
+    /**
+     * 卡片默认贴底 + 一点间距。
+     *
+     * 悬浮键盘浮在应用窗口之上、应用窗口压不过它，所以按键盘矩形挑一块最大空区域：
+     * 侧边够宽就贴左/右（横屏悬浮常见），否则整块抬到键盘上方（竖屏悬浮常见）。
+     */
+    private fun layoutSheetCard() {
+        val card = sheetCard ?: return
+        val params = card.layoutParams as? FrameLayout.LayoutParams ?: return
+        val root = findViewById<View>(android.R.id.content) ?: return
+        if (root.width <= 0 || root.height <= 0) return
+        val density = resources.displayMetrics.density
+        val gap = (SHEET_GAP_DP * density).toInt()
+        val sideGap = (SHEET_SIDE_GAP_DP * density).toInt()
+
+        val rootLocation = IntArray(2)
+        root.getLocationOnScreen(rootLocation)
+        val keyboard = Rect()
+        val floating = FloatingKeyboardBridge.copyBounds(keyboard)
+        val kbLeft = if (floating) keyboard.left - rootLocation[0] else 0
+        val kbTop = if (floating) keyboard.top - rootLocation[1] else root.height
+        val kbRight = if (floating) keyboard.right - rootLocation[0] else root.width
+        val kbBottom = if (floating) keyboard.bottom - rootLocation[1] else root.height
+
+        var gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+        var width = (root.width * SHEET_WIDTH_PERCENT).toInt()
+        var marginStart = 0
+        var marginEnd = 0
+        var marginTop = 0
+        var marginBottom = gap
+
+        if (floating) {
+            val leftSpace = kbLeft.coerceAtLeast(0)
+            val rightSpace = (root.width - kbRight).coerceAtLeast(0)
+            val topSpace = kbTop.coerceAtLeast(0)
+            val bottomSpace = (root.height - kbBottom).coerceAtLeast(0)
+            val sideSpace = maxOf(leftSpace, rightSpace)
+            val verticalSpace = maxOf(topSpace, bottomSpace)
+            val sideWidth = sideSpace - sideGap * 2
+            if (sideWidth >= (SHEET_MIN_SIDE_DP * density).toInt() && sideSpace >= verticalSpace) {
+                gravity = if (leftSpace >= rightSpace) {
+                    Gravity.START or Gravity.CENTER_VERTICAL
+                } else {
+                    Gravity.END or Gravity.CENTER_VERTICAL
+                }
+                width = sideWidth
+                marginStart = sideGap
+                marginEnd = sideGap
+                marginBottom = 0
+            } else if (topSpace >= bottomSpace) {
+                marginBottom = (root.height - kbTop).coerceAtLeast(0) + gap
+            } else {
+                gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+                marginTop = kbBottom.coerceAtLeast(0) + gap
+                marginBottom = 0
+            }
+        }
+
+        // 上下两种摆放都不能把卡片顶出屏幕
+        val roomForVertical = (root.height - card.height).coerceAtLeast(gap)
+        if (gravity and Gravity.BOTTOM != 0) marginBottom = marginBottom.coerceAtMost(roomForVertical)
+        if (gravity and Gravity.TOP != 0) marginTop = marginTop.coerceAtMost(roomForVertical)
+
+        val changed = params.gravity != gravity ||
+            params.width != width ||
+            params.height != FrameLayout.LayoutParams.WRAP_CONTENT ||
+            params.leftMargin != marginStart ||
+            params.rightMargin != marginEnd ||
+            params.topMargin != marginTop ||
+            params.bottomMargin != marginBottom
+        if (changed) {
+            params.gravity = gravity
+            params.width = width
+            params.height = FrameLayout.LayoutParams.WRAP_CONTENT
+            params.leftMargin = marginStart
+            params.rightMargin = marginEnd
+            params.topMargin = marginTop
+            params.bottomMargin = marginBottom
+            card.requestLayout()
+        }
     }
 
     private fun finishEditing() {
