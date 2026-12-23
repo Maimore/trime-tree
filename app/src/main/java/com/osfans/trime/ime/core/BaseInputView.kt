@@ -6,17 +6,12 @@
 package com.osfans.trime.ime.core
 
 import android.annotation.SuppressLint
-import android.app.AlertDialog
 import android.content.res.ColorStateList
 import android.content.res.Resources
 import android.os.Build
-import android.text.InputType
 import android.view.View
 import android.view.WindowInsets
-import android.widget.EditText
-import android.widget.LinearLayout
 import android.widget.PopupMenu
-import android.widget.TextView
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
@@ -32,8 +27,8 @@ import com.osfans.trime.data.theme.Theme
 import com.osfans.trime.data.theme.ThemeManager
 import com.osfans.trime.data.theme.ThemePrefs
 import com.osfans.trime.data.theme.ThemeScope
-import com.osfans.trime.data.userdict.UserPhraseStore
 import com.osfans.trime.ime.feedback.InputFeedbackManager
+import com.osfans.trime.util.AppUtils
 import com.osfans.trime.util.item
 import com.osfans.trime.util.toast
 import kotlinx.coroutines.Dispatchers
@@ -116,7 +111,7 @@ abstract class BaseInputView(
                         blockCandidate(text)
                     }
                     menu.item(R.string.create_word, R.drawable.ic_baseline_add_24, iconTint) {
-                        showCreateWordDialog()
+                        launchCreateWord()
                     }
                     menu.add(GROUP_FORGET, 0, 0, R.string.forget_this_word)
                         .setIcon(R.drawable.ic_baseline_delete_24)
@@ -173,85 +168,8 @@ abstract class BaseInputView(
         }
     }
 
-    /**
-     * 造词：编码和字词都要自己填，不能用已有候选预填。
-     * 结果写在弹窗标题下的灰字里，不弹 toast，提交后弹窗不关。
-     */
-    private fun showCreateWordDialog() {
-        val ctx = themedContext
-        val status =
-            TextView(ctx).apply {
-                setTextColor(ctx.styledColor(android.R.attr.textColorSecondary))
-                textSize = 12f
-                setPadding(0, dp(8), 0, 0)
-                visibility = View.GONE
-            }
-        val codeInput =
-            EditText(ctx).apply {
-                hint = ctx.getString(R.string.create_word_code_hint)
-                inputType = InputType.TYPE_CLASS_TEXT
-                setSingleLine(true)
-            }
-        val wordInput =
-            EditText(ctx).apply {
-                hint = ctx.getString(R.string.create_word_word_hint)
-                inputType = InputType.TYPE_CLASS_TEXT
-                setSingleLine(true)
-            }
-        val container =
-            LinearLayout(ctx).apply {
-                orientation = LinearLayout.VERTICAL
-                setPadding(dp(20), 0, dp(20), 0)
-                addView(codeInput)
-                addView(wordInput)
-                addView(status)
-            }
-        val dialog =
-            AlertDialog
-                .Builder(ctx)
-                .setTitle(R.string.create_word)
-                .setView(container)
-                .setPositiveButton(R.string.ok, null)
-                .setNegativeButton(R.string.cancel, null)
-                .create()
-        // 校验不过就停在弹窗里，所以不能走 setPositiveButton 的默认关闭
-        dialog.setOnShowListener {
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                submitPhrase(codeInput, wordInput, status)
-            }
-        }
-        service.showDialog(dialog)
-    }
-
-    private fun submitPhrase(codeInput: EditText, wordInput: EditText, status: TextView) {
-        service.lifecycleScope.launch {
-            val result =
-                withContext(Dispatchers.IO) {
-                    UserPhraseStore.save(wordInput.text.toString(), codeInput.text.toString())
-                }
-            val ctx = themedContext
-            status.visibility = View.VISIBLE
-            when (result) {
-                is UserPhraseStore.Result.Saved -> {
-                    status.text = ctx.getString(R.string.create_word_saved)
-                    codeInput.setText("")
-                    wordInput.setText("")
-                }
-                is UserPhraseStore.Result.Duplicated ->
-                    status.text = ctx.getString(R.string.create_word_exists_fmt, result.word)
-                is UserPhraseStore.Result.Rejected ->
-                    status.text =
-                        ctx.getString(
-                            when (result.reason) {
-                                UserPhraseStore.Reason.EMPTY_WORD -> R.string.create_word_empty
-                                UserPhraseStore.Reason.TOO_LONG -> R.string.create_word_too_long
-                                UserPhraseStore.Reason.BAD_CODE -> R.string.create_word_bad_code
-                            },
-                        )
-                UserPhraseStore.Result.Failed -> status.text = ctx.getString(R.string.create_word_failed)
-            }
-        }
-    }
+    /** 造词复用剪贴板编辑页，输入法窗口内的输入框接不住自己的键盘。 */
+    private fun launchCreateWord() = AppUtils.launchCreateWord(service)
 
     private val navBarBackground by ThemeManager.prefs.navbarBackground
 
