@@ -12,6 +12,7 @@ import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
+import android.view.Window
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import android.widget.Toast
@@ -39,6 +40,8 @@ class ClipEditActivity : Activity() {
     private var clipType: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // 标题改由页内 TextView 承载，否则它会画在透明窗口顶部、看着像掉出卡片
+        requestWindowFeature(Window.FEATURE_NO_TITLE)
         super.onCreate(savedInstanceState)
         window.attributes.gravity = Gravity.BOTTOM
         // 窗口背景透明，布局的 paddingBottom 才表现为面板与键盘之间的可见空隙
@@ -53,16 +56,18 @@ class ClipEditActivity : Activity() {
             val binding = ActivityCreateWordBinding.inflate(layoutInflater)
             wordBinding = binding
             setContentView(binding.root)
-            title = getString(R.string.create_word)
+            binding.createWordTitle.text = getString(R.string.create_word)
             binding.createWordCancel.setOnClickListener { finish() }
             binding.createWordOk.setOnClickListener { finishEditing() }
-            // 打开时不抢焦点，光标与键盘等点到具体输入行再说
-            binding.root.requestFocus()
+            // 与其他编辑窗一致：打开即聚焦首个输入框并弹出键盘
+            binding.createWordCode.requestFocus()
+            inputMethodManager.showSoftInput(binding.createWordCode, 0)
             return
         }
         val binding =
             ActivityClipEditBinding.inflate(layoutInflater).apply {
                 editText = clipEditText
+                editTitle.text = getString(R.string.edit)
                 clipEditCancel.setOnClickListener { finish() }
                 clipEditOk.setOnClickListener { finishEditing() }
             }
