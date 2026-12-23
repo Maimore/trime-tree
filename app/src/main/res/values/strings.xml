@@ -195,6 +195,15 @@
     <string name="block_this_word">Block this word</string>
     <string name="blocked_word_done_fmt">Blocked: %1$s</string>
     <string name="blocked_word_exists_fmt">Already blocked: %1$s</string>
+    <string name="create_word">Create word</string>
+    <string name="create_word_code_hint">Code (a-z)</string>
+    <string name="create_word_word_hint">Word (max 10)</string>
+    <string name="create_word_saved">Saved to user.dict, takes effect after deploy</string>
+    <string name="create_word_exists_fmt">Already exists: %1$s</string>
+    <string name="create_word_empty">Enter a word</string>
+    <string name="create_word_too_long">Max 10 characters</string>
+    <string name="create_word_bad_code">Code can only be lowercase letters</string>
+    <string name="create_word_failed">Write failed, check user.dict.yaml</string>
     <string name="single_char_none">No single-character candidates</string>
     <string name="synchronization">Sync</string>
     <string name="periodic_background_sync_interval">Background sync interval (minutes)</string>
