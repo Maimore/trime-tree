@@ -329,7 +329,7 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
                                     )
                                     if (it.modifiers.ctrl && keyCode == KeyEvent.KEYCODE_C) clearTextSelection()
                                 } else {
-                                    if (it.value.value > 0) {
+                                    if (it.value.value in VALID_CODE_POINT_RANGE) {
                                         runCatching {
                                             commitText(Character.toString(it.value.value))
                                         }.getOrElse { t -> Timber.w(t, "Unhandled Virtual KeyEvent: $it") }
@@ -350,7 +350,7 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
                                 sendDownKeyEvent(eventTime, keyCode, it.modifiers.metaState)
                             }
                         } else {
-                            if (!it.modifiers.release && it.value.value > 0) {
+                            if (!it.modifiers.release && it.value.value in VALID_CODE_POINT_RANGE) {
                                 runCatching {
                                     commitText(Character.toString(it.value.value))
                                 }.getOrElse { t -> Timber.w(t, "Unhandled Rime KeyEvent: $it") }
@@ -1241,5 +1241,10 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
         }
         dialog.show()
         showingDialog = dialog
+    }
+
+    private companion object {
+        /** Unicode 码点范围；Rime 的 VoidSymbol(0xffffff) 等无效值就此挡掉。 */
+        val VALID_CODE_POINT_RANGE = 1..0x10FFFF
     }
 }
