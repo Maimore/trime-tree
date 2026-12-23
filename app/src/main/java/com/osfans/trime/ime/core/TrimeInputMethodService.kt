@@ -246,6 +246,7 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
     }
 
     override fun onCreate() {
+        instance = this
         rime = RimeDaemon.connect(javaClass.name)
         lifecycleScope.launch {
             jobs.consumeEach { it.join() }
@@ -434,6 +435,7 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
     }
 
     override fun onDestroy() {
+        if (instance === this) instance = null
         InputFeedbackManager.destroy()
         inputView = null
         pendingEditorInfo = null
@@ -600,6 +602,13 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
 
     fun requestFloatingMode(floating: Boolean) {
         inputView?.setFloatingMode(floating)
+    }
+
+    /** 悬浮键盘卡片的屏幕矩形；未悬浮或输入视图未就绪时返回 false。同步查询，不依赖发布时机。 */
+    fun currentFloatingBounds(out: Rect): Boolean {
+        val view = inputView ?: return false
+        out.setEmpty()
+        return view.getFloatingKeyboardBounds(out) && !out.isEmpty
     }
 
     override fun onComputeInsets(outInsets: Insets) {
@@ -1243,8 +1252,12 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
         showingDialog = dialog
     }
 
-    private companion object {
+    companion object {
         /** Unicode 码点范围；Rime 的 VoidSymbol(0xffffff) 等无效值就此挡掉。 */
-        val VALID_CODE_POINT_RANGE = 1..0x10FFFF
+        private val VALID_CODE_POINT_RANGE = 1..0x10FFFF
+
+        /** 当前服务实例；独立编辑页查悬浮键盘位置用。 */
+        var instance: TrimeInputMethodService? = null
+            private set
     }
 }
