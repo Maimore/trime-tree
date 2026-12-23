@@ -48,9 +48,9 @@ class ClipEditActivity : Activity() {
         val type = intent.getStringExtra(CLIP_TYPE)
         clipType = type
         if (type == CREATE_WORD) {
-            binding.clipEditTextCode.visibility = View.VISIBLE
+            binding.clipEditCode.visibility = View.VISIBLE
             binding.clipEditText.hint = getString(R.string.create_word_word_hint)
-            inputMethodManager.showSoftInput(binding.clipEditTextCode, 0)
+            inputMethodManager.showSoftInput(binding.clipEditCode, 0)
         } else {
             inputMethodManager.showSoftInput(editText, 0)
         }
@@ -64,7 +64,7 @@ class ClipEditActivity : Activity() {
                     withContext(Dispatchers.IO) {
                         UserPhraseStore.save(
                             binding.clipEditText.text.toString(),
-                            binding.clipEditTextCode.text.toString(),
+                            binding.clipEditCode.text.toString(),
                         )
                     }
                 when (result) {
