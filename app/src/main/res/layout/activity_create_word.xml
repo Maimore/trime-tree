@@ -5,76 +5,112 @@
   ~ SPDX-License-Identifier: GPL-3.0-or-later
   -->
 
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!--
+  ~ 与 activity_clip_edit 同一套：外层占满窗口，卡片贴底 + marginBottom 即真实间距，
+  ~ 窗口是非浮动半透明窗口，adjustResize 让内容区止于键盘上沿。
+  -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:orientation="vertical"
+    android:layout_height="match_parent"
     tools:context=".ui.main.ClipEditActivity">
-
-    <EditText
-        android:id="@+id/create_word_code"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="20dp"
-        android:layout_marginTop="4dp"
-        android:layout_marginEnd="20dp"
-        android:hint="@string/create_word_code_hint"
-        android:importantForAutofill="no"
-        android:inputType="textVisiblePassword"
-        android:maxLines="1" />
-
-    <EditText
-        android:id="@+id/create_word_text"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="20dp"
-        android:layout_marginTop="4dp"
-        android:layout_marginEnd="20dp"
-        android:gravity="top|start"
-        android:hint="@string/create_word_word_hint"
-        android:importantForAutofill="no"
-        android:inputType="textMultiLine"
-        android:maxHeight="80dp"
-        android:maxLines="3"
-        android:minLines="1"
-        android:scrollbars="vertical" />
-
-    <TextView
-        android:id="@+id/create_word_status"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="20dp"
-        android:layout_marginTop="6dp"
-        android:layout_marginEnd="20dp"
-        android:textColor="@android:color/holo_red_dark"
-        android:textSize="13sp"
-        android:visibility="gone" />
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="end"
-        android:orientation="horizontal">
+        android:layout_gravity="bottom"
+        android:layout_marginBottom="24dp"
+        android:background="?android:attr/colorBackground"
+        android:orientation="vertical">
 
-        <Button
-            android:id="@+id/create_word_cancel"
-            style="?android:attr/buttonBarNegativeButtonStyle"
+        <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:layout_marginBottom="4dp"
-            android:text="@android:string/cancel" />
+            android:layout_marginStart="20dp"
+            android:layout_marginTop="14dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
-        <Button
-            android:id="@+id/create_word_ok"
-            style="?android:attr/buttonBarPositiveButtonStyle"
+            <View
+                android:layout_width="3dp"
+                android:layout_height="18dp"
+                android:background="@color/colorAccentCreate" />
+
+            <TextView
+                android:id="@+id/create_word_title"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:text="@string/create_word"
+                android:textSize="20sp" />
+        </LinearLayout>
+
+
+        <EditText
+            android:id="@+id/create_word_code"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="20dp"
+            android:layout_marginTop="10dp"
+            android:layout_marginEnd="20dp"
+            android:hint="@string/create_word_code_hint"
+            android:importantForAutofill="no"
+            android:inputType="textVisiblePassword"
+            android:maxLines="1" />
+
+        <EditText
+            android:id="@+id/create_word_text"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="20dp"
+            android:layout_marginTop="4dp"
+            android:layout_marginEnd="20dp"
+            android:gravity="top|start"
+            android:hint="@string/create_word_word_hint"
+            android:importantForAutofill="no"
+            android:inputType="textMultiLine"
+            android:maxHeight="80dp"
+            android:maxLines="3"
+            android:minLines="1"
+            android:scrollbars="vertical" />
+
+        <TextView
+            android:id="@+id/create_word_status"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:layout_marginEnd="12dp"
-            android:layout_marginBottom="4dp"
-            android:text="@android:string/ok" />
+            android:layout_marginStart="20dp"
+            android:layout_marginTop="6dp"
+            android:layout_marginEnd="20dp"
+            android:textColor="@android:color/holo_red_dark"
+            android:textSize="13sp"
+            android:visibility="gone" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="end"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/create_word_cancel"
+                style="?android:attr/buttonBarNegativeButtonStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:layout_marginBottom="4dp"
+                android:text="@android:string/cancel" />
+
+            <Button
+                android:id="@+id/create_word_ok"
+                style="?android:attr/buttonBarPositiveButtonStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:layout_marginEnd="12dp"
+                android:layout_marginBottom="4dp"
+                android:text="@android:string/ok" />
+        </LinearLayout>
+
     </LinearLayout>
 
-</LinearLayout>
+</FrameLayout>
