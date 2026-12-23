@@ -79,4 +79,11 @@ object AppUtils {
             putExtra(ClipEditActivity.CLIP_TYPE, type)
         }
     }
+
+    fun launchCreateWord(context: Context) {
+        context.startActivity<ClipEditActivity> {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            putExtra(ClipEditActivity.CLIP_TYPE, ClipEditActivity.CREATE_WORD)
+        }
+    }
 }
