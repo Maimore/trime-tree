@@ -67,6 +67,18 @@ jobs:
             https://github.com/rime/librime-predict.git \
             67c2881914a0242fc14ec7d6877782771b75800c
 
+      # librime 升到 1.19.0：网页上传改不了子模块指针，这里直接按 tag 提交号覆盖。
+      - name: Pin librime 1.19.0
+        shell: bash
+        run: |
+          set -euo pipefail
+          path=app/src/main/jni/librime
+          rm -rf "$path"
+          git clone --quiet https://github.com/rime/librime.git "$path"
+          git -C "$path" checkout --quiet 49c36d6d1b637962900ac0be4e9fc78b5c09ef33
+          git -C "$path" submodule update --init --recursive --quiet
+          echo "librime -> $(git -C "$path" rev-parse --short HEAD)"
+
       - name: Patch JNI deps
         run: make patch-apply
 
