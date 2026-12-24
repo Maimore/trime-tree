@@ -345,28 +345,6 @@ class FloatingKeyboardDelegate(override val di: DI) : DIAware {
         (heightLimitHint.background as? GradientDrawable)?.setColor(scope.colors.backColor)
     }
 
-    private val publishRect = Rect()
-
-    /** 把悬浮卡的几何广播给编辑页；停靠时广播"不可用"。 */
-    private fun publishBounds() {
-        val visible = getCardBounds(publishRect)
-        FloatingKeyboardBridge.publish(if (visible) publishRect else null, floatingActive)
-    }
-
-    /** 悬浮卡本身（不含 popup 层）的矩形，编辑页按它避让。 */
-    fun getCardBounds(out: Rect): Boolean {
-        val view = keyboardView ?: return false
-        if (!floatingActive || view.width <= 0 || view.height <= 0) return false
-        view.getLocationInWindow(floatingKeyboardBoundsLocation)
-        out.set(
-            floatingKeyboardBoundsLocation[0],
-            floatingKeyboardBoundsLocation[1],
-            floatingKeyboardBoundsLocation[0] + view.width,
-            floatingKeyboardBoundsLocation[1] + view.height,
-        )
-        return true
-    }
-
     fun getBounds(out: Rect): Boolean {
         val keyboardView = keyboardView ?: return false
         if (!floatingActive || keyboardView.width <= 0 || keyboardView.height <= 0) return false
@@ -869,7 +847,6 @@ class FloatingKeyboardDelegate(override val di: DI) : DIAware {
             keyboardView.translationY = clampFloatingY(keyboardView.translationY, cardHeight, baseY)
             updateDragHandlePosition()
             updatePreeditTranslation()
-            publishBounds()
             return
         }
         val (savedX, savedY) = savedFloatingPosition()
@@ -913,7 +890,6 @@ class FloatingKeyboardDelegate(override val di: DI) : DIAware {
             }
         updateDragHandlePosition()
         updatePreeditTranslation()
-        publishBounds()
     }
 
     /**
@@ -1223,7 +1199,6 @@ class FloatingKeyboardDelegate(override val di: DI) : DIAware {
         // The landscape variant also depends on the new floating mode.
         scheduleKeyboardRefresh(reevaluateKeyboard = true)
         service.requestInputViewInsetsUpdate()
-        publishBounds()
     }
 
     /**

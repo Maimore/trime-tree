@@ -404,6 +404,14 @@ class Keyboard(
             isShifted &&
                 !modifier.hasFlag(KeyEvent.META_CTRL_ON or KeyEvent.META_ALT_ON or KeyEvent.META_SYM_ON or KeyEvent.META_META_ON)
 
+    /** 方向键移动光标期间暂时保留 Shift（hook_shift_arrow） */
+    var isShiftHooked = false
+        private set
+
+    fun setShiftHooked(hooked: Boolean) {
+        isShiftHooked = hooked
+    }
+
     /**
      * 设置Shift键状态（用于自动大写）
      *
@@ -447,6 +455,7 @@ class Keyboard(
     fun resetShift() {
         mShiftKey?.setOn(false)
         setModifier(KeyEvent.META_SHIFT_ON, false)
+        setShiftHooked(false)
     }
 
     fun refreshModifier(): Boolean {

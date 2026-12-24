@@ -193,6 +193,7 @@ class KeyboardPage(di: DI) :
             keyboardView.removeView(it)
         }
         activeKeyboard?.lastAsciiMode = rime.run { statusCached }.isAsciiMode
+        activeKeyboard?.setShiftHooked(false)
     }
 
     /** 计算键盘可用宽度：优先使用已测量的容器宽度，否则回退到系统窗口测量。 */
@@ -482,6 +483,8 @@ class KeyboardPage(di: DI) :
     }
 
     override fun onStartInput(info: EditorInfo) {
+        // 复用同一把键盘时不会走 detachCurrentView，这里显式清掉，避免压制新编辑框的首句大写
+        activeKeyboard?.setShiftHooked(false)
         val targetKeyboard =
             when (info.imeOptions and EditorInfo.IME_FLAG_FORCE_ASCII) {
                 EditorInfo.IME_FLAG_FORCE_ASCII -> ".ascii"
@@ -550,8 +553,9 @@ class KeyboardPage(di: DI) :
     }
 
     private fun dispatchCapsState(setShift: (Boolean, Boolean) -> Unit) {
+        // 方向键选区更新被 hook 保护期间不改 Shift，避免首句大写把它冲掉
+        if (activeKeyboard?.isShiftHooked == true) return
         val status = rime.run { statusCached }
-        // TODO: 启用自动首句大写后，点击方向键时，保持Shift锁定状态功能将无法生效
         if (theme.style.autoCaps == true && status.isAsciiMode && currentKeyboardView?.isCapsOn == false) {
             setShift(false, cursorCapsMode != 0)
         }
@@ -569,6 +573,12 @@ class KeyboardPage(di: DI) :
         start: Int,
         end: Int,
     ) {
+        val keyboard = activeKeyboard
+        if (keyboard?.isShiftHooked == true) {
+            // 只保护方向键那一次选区变化，消费掉，后续光标移动仍走正常首句大写
+            keyboard.setShiftHooked(false)
+            return
+        }
         dispatchCapsState { on, shifted ->
             activeKeyboard?.setShifted(on, shifted)?.let { if (it) currentKeyboardView?.invalidateAllKeys() }
         }
