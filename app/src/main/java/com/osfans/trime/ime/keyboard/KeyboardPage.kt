@@ -244,14 +244,9 @@ class KeyboardPage(di: DI) :
         baseId: String = target,
         resetInputState: Boolean = true,
     ) {
-        // 记录“上一把”键盘，`.last` 才真的能回去；同一把键盘的重建（悬浮切换等）不刷新它。
-        // 原来这里写成 lastKeyboardId = baseId（新键盘），导致 `.last` 永远指向当前键盘，
-        // 触发 switchKeyboard 的同 id 短路，看起来就是“返回没反应”。
-        if (currentKeyboardBaseId.isNotEmpty() && currentKeyboardBaseId != baseId) {
-            lastKeyboardId = currentKeyboardBaseId
-        }
         currentKeyboardId = target
         currentKeyboardBaseId = baseId
+        lastKeyboardId = baseId
 
         val config = selectKeyboardConfig(target)
         val cached = cachedKeyboards[target]
@@ -406,29 +401,12 @@ class KeyboardPage(di: DI) :
     fun switchKeyboard(to: String) {
         val baseId = resolveBaseKeyboard(to)
         val target = resolveKeyboardId(baseId)
-        // `.ascii` 的语义是「切到英文」。主题没配 ascii_keyboard、部署副本陈旧，
-        // 或目标键盘自己没写 ascii_mode: 1 时，只靠 attachKeyboard 会停在中文。
-        val wantAscii = to == ".ascii"
         ContextCompat.getMainExecutor(service).execute {
-            if (target == currentKeyboardId && baseId == currentKeyboardBaseId) {
-                if (wantAscii) enterAsciiMode("`.ascii` 未解析到其他键盘，当前为 '$baseId'")
-                return@execute
-            }
+            if (target == currentKeyboardId && baseId == currentKeyboardBaseId) return@execute
             detachCurrentView()
             attachKeyboard(target, baseId)
-            if (wantAscii) enterAsciiMode("`$target` 的 ascii_mode 未生效")
         }
         Timber.d("Switched to keyboard: $target")
-    }
-
-    /** 兜底进英文：布局不动也至少切模式，避免“点了没反应”。 */
-    private fun enterAsciiMode(reason: String) {
-        service.postRimeJob {
-            if (getRuntimeOption("ascii_mode")) return@postRimeJob
-            Timber.w("ascii fallback: %s", reason)
-            if (statusCached.isComposing) commitComposition()
-            setRuntimeOption("ascii_mode", true)
-        }
     }
 
     /**
