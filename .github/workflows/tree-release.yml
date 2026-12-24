@@ -2,9 +2,15 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-name: TreeRelease
+name: 打包 · Tree 包（arm64 release）
+run-name: "${{ inputs.note || '手动打包 tree 包' }} · #${{ github.run_number }} @${{ github.ref_name }}"
 on:
   workflow_dispatch:
+    inputs:
+      note:
+        description: 本次打包的说明（显示在运行标题里，可留空）
+        required: false
+        default: ''
 
 env:
   CI_NAME: Tree Release CI
