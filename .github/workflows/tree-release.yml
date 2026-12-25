@@ -94,7 +94,7 @@ jobs:
           path=app/src/main/jni/librime-js
           rm -rf "$path"
           git clone --quiet https://github.com/WhiredPlanck/librime-js-plugin.git "$path"
-          git -C "$path" checkout --quiet 9a96c88dd2ec60a3222fd7d0ba1910f65f6bc5f2
+          git -C "$path" checkout --quiet 4dd0fc55848398524b934fd423ecd5ec762951eb
           git -C "$path" submodule update --init --recursive --quiet
           echo "librime-js -> $(git -C "$path" rev-parse --short HEAD)"
           echo "quickjs-ng -> $(git -C "$path/deps/quickjs-ng" rev-parse --short HEAD)"
