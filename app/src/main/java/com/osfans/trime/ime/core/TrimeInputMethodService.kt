@@ -804,9 +804,13 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
         captureDraftSnapshot()
         editorGeneration++
         decorLocationUpdated = false
-        inputView?.onInputViewHidden()
-        inputView?.dismissCandidateActionMenu()
-        candidatesView?.dismissCandidateActionMenu()
+        // 切到本 App 的编辑/造词窗属于瞬时失焦：跳过键盘复位与候选菜单清理，
+        // 键盘重新弹出时便不再重算位置、不重建候选栏，缩短短暂的空白。
+        if (!ClipEditActivity.isShowing()) {
+            inputView?.onInputViewHidden()
+            inputView?.dismissCandidateActionMenu()
+            candidatesView?.dismissCandidateActionMenu()
+        }
         inputDeviceManager.onFinishInputView()
         currentInputConnection?.apply {
             finishComposingText()
