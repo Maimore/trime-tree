@@ -21,6 +21,7 @@ import com.osfans.trime.data.clip.FavoriteHelper
 import com.osfans.trime.data.userdict.UserPhraseStore
 import com.osfans.trime.databinding.ActivityClipEditBinding
 import com.osfans.trime.databinding.ActivityCreateWordBinding
+import java.lang.ref.WeakReference
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
@@ -30,7 +31,7 @@ import kotlinx.coroutines.withContext
 import splitties.systemservices.inputMethodManager
 import timber.log.Timber
 
-/** 浮动对话框窗，贴屏幕顶部后按屏高百分比下移：竖屏 30% 居中；横屏 27.5%、水平居左半屏。 */
+/** 浮动对话框窗：竖屏顶部 30% 居中；横屏顶部 15%、水平居左半屏。点窗外交互即关闭。 */
 class ClipEditActivity : Activity() {
     private val scope: CoroutineScope = MainScope()
     private var entityId: Int = -1
@@ -40,6 +41,8 @@ class ClipEditActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        current = WeakReference(this)
+        setFinishOnTouchOutside(true)
         applyWindowOffset()
         val type = intent.getStringExtra(CLIP_TYPE)
         clipType = type
@@ -118,7 +121,7 @@ class ClipEditActivity : Activity() {
                     ).show()
                     binding.createWordText.setText("")
                     binding.createWordCode.setText("")
-                    binding.createWordStatus.visibility = View.GONE
+                    binding.createWordStatus.visibility = View.INVISIBLE
                     binding.createWordCode.requestFocus()
                     inputMethodManager.showSoftInput(binding.createWordCode, 0)
                 }
@@ -197,6 +200,7 @@ class ClipEditActivity : Activity() {
 
     override fun onDestroy() {
         super.onDestroy()
+        current?.let { if (it.get() === this) current = null }
         scope.cancel()
     }
 
@@ -208,11 +212,22 @@ class ClipEditActivity : Activity() {
         const val FROM_DRAFT = "from_draft"
         const val CREATE_WORD = "from_create_word"
 
+        private var current: WeakReference<ClipEditActivity>? = null
+
+        /** IME 收到返回键时优先关掉当前编辑窗，返回 true 表示已消费 */
+        @JvmStatic
+        fun finishCurrent(): Boolean {
+            val activity = current?.get() ?: return false
+            if (activity.isFinishing) return false
+            activity.finish()
+            return true
+        }
+
         /** 竖屏：屏高 30%（1080×2340 下 702px / 255dp），底边离键盘顶约 253px */
         private const val PORTRAIT_TOP_RATIO = 0.30f
 
-        /** 横屏：屏高 27.5%（2340×1080 下约 297px / 108dp），整屏垂直居中 */
-        private const val LANDSCAPE_TOP_RATIO = 0.275f
+        /** 横屏：屏高 15%（2340×1080 下 162px / 59dp），偏上不压键盘 */
+        private const val LANDSCAPE_TOP_RATIO = 0.15f
 
         /** 横屏：水平居中于左半屏，相对居中基线左移 25% 屏宽（2340 下 585px） */
         private const val LANDSCAPE_X_RATIO = -0.25f
