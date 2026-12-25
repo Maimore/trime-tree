@@ -7,6 +7,7 @@ package com.osfans.trime.ui.main
 
 import android.app.Activity
 import android.content.Intent
+import android.content.res.Configuration
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
@@ -29,7 +30,7 @@ import kotlinx.coroutines.withContext
 import splitties.systemservices.inputMethodManager
 import timber.log.Timber
 
-/** 浮动对话框窗，固定贴屏幕顶部（原版行为）。 */
+/** 浮动对话框窗，贴屏幕顶部后按屏高百分比下移：竖屏 30% 居中；横屏 27.5%、水平居左半屏。 */
 class ClipEditActivity : Activity() {
     private val scope: CoroutineScope = MainScope()
     private var entityId: Int = -1
@@ -39,7 +40,7 @@ class ClipEditActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.attributes.gravity = Gravity.TOP
+        applyWindowOffset()
         val type = intent.getStringExtra(CLIP_TYPE)
         clipType = type
         if (type == CREATE_WORD) {
@@ -47,8 +48,8 @@ class ClipEditActivity : Activity() {
             val binding =
                 ActivityCreateWordBinding.inflate(layoutInflater).apply {
                     wordBinding = this
-                    createWordCancel.setOnClickListener { finish() }
-                    createWordOk.setOnClickListener { finishEditing() }
+                    createWordDone.setOnClickListener { finishEditing() }
+                    createWordContinue.setOnClickListener { submitWord(this, true) }
                 }
             setContentView(binding.root)
             inputMethodManager.showSoftInput(binding.createWordCode, 0)
@@ -65,6 +66,16 @@ class ClipEditActivity : Activity() {
         processIntent(intent)
     }
 
+    private fun applyWindowOffset() {
+        val landscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        val metrics = resources.displayMetrics
+        val attrs = window.attributes
+        attrs.gravity = Gravity.TOP
+        attrs.y = (metrics.heightPixels * if (landscape) LANDSCAPE_TOP_RATIO else PORTRAIT_TOP_RATIO).toInt()
+        attrs.x = if (landscape) (metrics.widthPixels * LANDSCAPE_X_RATIO).toInt() else 0
+        window.attributes = attrs
+    }
+
     private fun finishEditing() {
         wordBinding?.let { return submitWord(it) }
         val str = editText.editableText.toString()
@@ -79,20 +90,37 @@ class ClipEditActivity : Activity() {
         finish()
     }
 
-    private fun submitWord(binding: ActivityCreateWordBinding) {
+    private fun submitWord(
+        binding: ActivityCreateWordBinding,
+        continueAfter: Boolean = false,
+    ) {
+        val word = binding.createWordText.text.toString()
         scope.launch {
             val result =
                 withContext(Dispatchers.IO) {
                     UserPhraseStore.save(
-                        binding.createWordText.text.toString(),
+                        word,
                         binding.createWordCode.text.toString(),
                     )
                 }
             when (result) {
                 is UserPhraseStore.Result.Saved -> {
-                    Toast.makeText(this@ClipEditActivity, R.string.create_word_saved, Toast.LENGTH_SHORT)
-                        .show()
-                    finish()
+                    if (!continueAfter) {
+                        Toast.makeText(this@ClipEditActivity, R.string.create_word_saved, Toast.LENGTH_SHORT)
+                            .show()
+                        finish()
+                        return@launch
+                    }
+                    Toast.makeText(
+                        this@ClipEditActivity,
+                        getString(R.string.create_word_added_fmt, word),
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                    binding.createWordText.setText("")
+                    binding.createWordCode.setText("")
+                    binding.createWordStatus.visibility = View.GONE
+                    binding.createWordCode.requestFocus()
+                    inputMethodManager.showSoftInput(binding.createWordCode, 0)
                 }
                 is UserPhraseStore.Result.Duplicated ->
                     showWordStatus(binding, getString(R.string.create_word_exists_fmt, result.word))
@@ -179,5 +207,14 @@ class ClipEditActivity : Activity() {
         const val FROM_COLLECTION = "from_collection"
         const val FROM_DRAFT = "from_draft"
         const val CREATE_WORD = "from_create_word"
+
+        /** 竖屏：屏高 30%（1080×2340 下 702px / 255dp），底边离键盘顶约 253px */
+        private const val PORTRAIT_TOP_RATIO = 0.30f
+
+        /** 横屏：屏高 27.5%（2340×1080 下约 297px / 108dp），整屏垂直居中 */
+        private const val LANDSCAPE_TOP_RATIO = 0.275f
+
+        /** 横屏：水平居中于左半屏，相对居中基线左移 25% 屏宽（2340 下 585px） */
+        private const val LANDSCAPE_X_RATIO = -0.25f
     }
 }
