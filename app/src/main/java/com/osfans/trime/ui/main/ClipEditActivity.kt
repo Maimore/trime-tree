@@ -193,6 +193,12 @@ class ClipEditActivity : Activity() {
         }
     }
 
+    /** 关窗时先收键盘，让窗口与键盘同一次动画消失，避免关窗后键盘回弹 */
+    override fun finish() {
+        inputMethodManager.hideSoftInputFromWindow(window?.decorView?.windowToken, 0)
+        super.finish()
+    }
+
     override fun onStop() {
         super.onStop()
         finish()
@@ -213,6 +219,13 @@ class ClipEditActivity : Activity() {
         const val CREATE_WORD = "from_create_word"
 
         private var current: WeakReference<ClipEditActivity>? = null
+
+        /** 编辑/造词窗是否仍在屏幕上，供 IME 判断是否为瞬时失焦 */
+        @JvmStatic
+        fun isShowing(): Boolean {
+            val activity = current?.get() ?: return false
+            return !activity.isFinishing && !activity.isDestroyed
+        }
 
         /** IME 收到返回键时优先关掉当前编辑窗，返回 true 表示已消费 */
         @JvmStatic
