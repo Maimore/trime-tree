@@ -52,6 +52,7 @@ import com.osfans.trime.data.theme.ThemeScope
 import com.osfans.trime.ime.composition.CandidatesView
 import com.osfans.trime.ime.feedback.InputFeedbackManager
 import com.osfans.trime.receiver.RimeIntentReceiver
+import com.osfans.trime.ui.main.ClipEditActivity
 import com.osfans.trime.util.PackageNameCache
 import com.osfans.trime.util.any
 import com.osfans.trime.util.findSectionFrom
@@ -969,6 +970,10 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
         keyCode: Int,
         event: KeyEvent,
     ): Boolean {
+        if (keyCode == KeyEvent.KEYCODE_BACK && ClipEditActivity.finishCurrent()) {
+            backKeyConsumed = true
+            return true
+        }
         if (keyCode == KeyEvent.KEYCODE_BACK && inputView?.handleBackPressed() == true) {
             backKeyConsumed = true
             return true
