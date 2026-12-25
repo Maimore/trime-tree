@@ -204,6 +204,9 @@
     <string name="create_word_too_long">字词最多 10 字</string>
     <string name="create_word_bad_code">编码只能是小写字母</string>
     <string name="create_word_failed">写入失败，请检查 user.dict.yaml</string>
+    <string name="create_word_done">完成</string>
+    <string name="create_word_continue">继续添加</string>
+    <string name="create_word_added_fmt">已添加：%1$s</string>
     <string name="single_char_none">无单字候选</string>
     <string name="synchronization">同步</string>
     <string name="periodic_background_sync_interval">后台同步间隔（分钟）</string>
