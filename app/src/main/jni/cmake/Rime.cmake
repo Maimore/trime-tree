@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 # if you want to add some new plugins, add them to librime_jni/rime_jni.cc too
-set(RIME_PLUGINS librime-lua librime-octagram librime-predict)
+set(RIME_PLUGINS librime-lua librime-octagram librime-predict librime-js)
 
 # symlink plugins
 foreach(plugin ${RIME_PLUGINS})
@@ -29,3 +29,4 @@ target_compile_options(
 target_link_libraries(rime-static PRIVATE trime-reproducible-build)
 target_link_libraries(rime-lua-objs PRIVATE trime-reproducible-build)
 target_link_libraries(rime-octagram-objs PRIVATE trime-reproducible-build)
+target_link_libraries(rime-js-objs PRIVATE trime-reproducible-build)
