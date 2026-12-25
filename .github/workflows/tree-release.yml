@@ -85,6 +85,20 @@ jobs:
           git -C "$path" submodule update --init --recursive --quiet
           echo "librime -> $(git -C "$path" rev-parse --short HEAD)"
 
+      # librime-js 插件：同样没有 gitlink，按 v0.4.0 提交号 clone；
+      # 它自带 quickjs-ng 子模块，必须 --recursive 拉下来，否则 CMake 找不到 qjs。
+      - name: Add librime-js plugin
+        shell: bash
+        run: |
+          set -euo pipefail
+          path=app/src/main/jni/librime-js
+          rm -rf "$path"
+          git clone --quiet https://github.com/WhiredPlanck/librime-js-plugin.git "$path"
+          git -C "$path" checkout --quiet 9a96c88dd2ec60a3222fd7d0ba1910f65f6bc5f2
+          git -C "$path" submodule update --init --recursive --quiet
+          echo "librime-js -> $(git -C "$path" rev-parse --short HEAD)"
+          echo "quickjs-ng -> $(git -C "$path/deps/quickjs-ng" rev-parse --short HEAD)"
+
       - name: Patch JNI deps
         run: make patch-apply
 
