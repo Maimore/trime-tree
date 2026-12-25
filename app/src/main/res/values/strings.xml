@@ -204,6 +204,9 @@
     <string name="create_word_too_long">Max 10 characters</string>
     <string name="create_word_bad_code">Code can only be lowercase letters</string>
     <string name="create_word_failed">Write failed, check user.dict.yaml</string>
+    <string name="create_word_done">Done</string>
+    <string name="create_word_continue">Add another</string>
+    <string name="create_word_added_fmt">Added: %1$s</string>
     <string name="single_char_none">No single-character candidates</string>
     <string name="synchronization">Sync</string>
     <string name="periodic_background_sync_interval">Background sync interval (minutes)</string>
