@@ -35,7 +35,6 @@ class CandidateActionPopup(
     class Action(
         val labelRes: Int,
         val iconRes: Int,
-        val danger: Boolean = false,
         val dividerBefore: Boolean = false,
         val onClick: () -> Unit,
     )
@@ -74,15 +73,19 @@ class CandidateActionPopup(
 
     fun show() {
         val content = buildContent()
-        val maxWidth = (context.resources.displayMetrics.widthPixels * 0.8f).toInt()
         content.minimumWidth = dp(MIN_WIDTH_DP)
-        content.measure(
-            View.MeasureSpec.makeMeasureSpec(maxWidth, View.MeasureSpec.AT_MOST),
-            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
-        )
+        val unspecified = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+        content.measure(unspecified, unspecified)
+        val width = content.measuredWidth.coerceAtMost(dp(MAX_WIDTH_DP))
+        if (content.measuredWidth > width) {
+            content.measure(
+                View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
+            )
+        }
         val window = PopupWindow(
             content,
-            ViewGroup.LayoutParams.WRAP_CONTENT,
+            width,
             ViewGroup.LayoutParams.WRAP_CONTENT,
             true,
         ).apply {
@@ -142,7 +145,7 @@ class CandidateActionPopup(
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT,
-                ).apply { marginStart = dp(8) }
+                )
             },
         )
     }
@@ -161,7 +164,7 @@ class CandidateActionPopup(
     }
 
     private fun actionRow(action: Action): View {
-        val color = if (action.danger) DANGER_COLOR else primaryColor
+        val color = primaryColor
         return LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -190,9 +193,9 @@ class CandidateActionPopup(
     }
 
     private companion object {
-        const val MIN_WIDTH_DP = 196
-        const val LABEL_WIDTH_DP = 40
+        const val MIN_WIDTH_DP = 168
+        const val MAX_WIDTH_DP = 200
+        const val LABEL_WIDTH_DP = 32
         const val CORNER_DP = 12
-        const val DANGER_COLOR = 0xFFD93025.toInt()
     }
 }

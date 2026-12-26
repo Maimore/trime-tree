@@ -115,7 +115,6 @@ abstract class BaseInputView(
                 CandidateActionPopup.Action(
                     R.string.forget_this_word,
                     R.drawable.ic_baseline_delete_24,
-                    danger = true,
                     dividerBefore = true,
                 ) {
                     rime.runIfReady { deleteCandidate(idx, global) }
