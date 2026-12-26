@@ -192,6 +192,8 @@
     <string name="candidate_move_up">Move up one</string>
     <string name="candidate_move_down">Move down one</string>
     <string name="candidate_reset_order">Reset order</string>
+    <string name="candidate_menu_wubi">Wubi</string>
+    <string name="candidate_menu_pinyin">Pinyin</string>
     <string name="block_this_word">Block this word</string>
     <string name="blocked_word_done_fmt">Blocked: %1$s</string>
     <string name="blocked_word_exists_fmt">Already blocked: %1$s</string>
