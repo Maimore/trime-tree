@@ -112,15 +112,9 @@ abstract class BaseInputView(
                 CandidateActionPopup.Action(R.string.create_word, R.drawable.ic_baseline_add_24) {
                     launchCreateWord()
                 },
-                CandidateActionPopup.Action(
-                    R.string.forget_this_word,
-                    R.drawable.ic_baseline_delete_24,
-                    dividerBefore = true,
-                ) {
-                    rime.runIfReady { deleteCandidate(idx, global) }
-                },
             )
-            candidateActionMenu = CandidateActionPopup(themedContext, view, info, actions).apply { show() }
+            val popup = CandidateActionPopup(themedContext, view, info, actions, theme.fonts.comment)
+            candidateActionMenu = popup.apply { show() }
         }
     }
 

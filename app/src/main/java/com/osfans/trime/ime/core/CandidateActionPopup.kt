@@ -8,12 +8,14 @@ package com.osfans.trime.ime.core
 import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Color
+import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.PopupWindow
@@ -31,11 +33,12 @@ class CandidateActionPopup(
     private val anchor: View,
     private val info: List<Pair<Int, String>>,
     private val actions: List<Action>,
+    /** 信息行跟随候选注释字体，字根里那些部首补充区字符才不会缺字。 */
+    private val infoTypeface: Typeface,
 ) {
     class Action(
         val labelRes: Int,
         val iconRes: Int,
-        val dividerBefore: Boolean = false,
         val onClick: () -> Unit,
     )
 
@@ -45,7 +48,10 @@ class CandidateActionPopup(
 
     private val primaryColor = attrColor(android.R.attr.textColorPrimary, Color.BLACK)
     private val secondaryColor = attrColor(android.R.attr.textColorSecondary, Color.GRAY)
-    private val surfaceColor = attrColor(android.R.attr.colorBackground, Color.WHITE)
+    private val surfaceColor = attrColor(
+        android.R.attr.colorBackgroundFloating,
+        attrColor(android.R.attr.colorBackground, Color.WHITE),
+    )
     private val dividerColor = Color.argb(
         0x1F,
         Color.red(primaryColor),
@@ -92,7 +98,6 @@ class CandidateActionPopup(
             setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
             isOutsideTouchable = true
             isFocusable = true
-            elevation = dp(8).toFloat()
             setOnDismissListener { popup = null }
         }
         val height = content.measuredHeight
@@ -105,21 +110,31 @@ class CandidateActionPopup(
         popup = window
     }
 
-    private fun buildContent(): LinearLayout = LinearLayout(context).apply {
-        orientation = LinearLayout.VERTICAL
-        background = GradientDrawable().apply {
-            cornerRadius = dp(CORNER_DP).toFloat()
-            setColor(surfaceColor)
-        }
-        setPadding(0, dp(6), 0, dp(6))
-        if (info.isNotEmpty()) {
-            info.forEach { (labelRes, value) -> addView(infoRow(context.getString(labelRes), value)) }
-            addView(divider(dp(5)))
-        }
-        actions.forEach { action ->
-            if (action.dividerBefore) addView(divider(dp(5)))
-            addView(actionRow(action))
-        }
+    /** 外层留出 [SHADOW_PAD_DP]，否则 PopupWindow 会把卡片阴影裁掉。 */
+    private fun buildContent(): FrameLayout = FrameLayout(context).apply {
+        setPadding(dp(SHADOW_PAD_DP), dp(SHADOW_PAD_DP), dp(SHADOW_PAD_DP), dp(SHADOW_PAD_DP))
+        addView(
+            LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                background = GradientDrawable().apply {
+                    cornerRadius = dp(CORNER_DP).toFloat()
+                    setColor(surfaceColor)
+                }
+                elevation = dp(ELEVATION_DP).toFloat()
+                setPadding(0, dp(6), 0, dp(6))
+                actions.forEach { addView(actionRow(it)) }
+                if (info.isNotEmpty()) {
+                    addView(divider(dp(5)))
+                    info.forEach { (labelRes, value) ->
+                        addView(infoRow(context.getString(labelRes), value))
+                    }
+                }
+                layoutParams = FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                )
+            },
+        )
     }
 
     private fun infoRow(label: String, value: String): View = LinearLayout(context).apply {
@@ -128,6 +143,7 @@ class CandidateActionPopup(
         addView(
             TextView(context).apply {
                 text = label
+                typeface = infoTypeface
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
                 setTextColor(secondaryColor)
                 setPadding(0, dp(2), 0, 0)
@@ -137,10 +153,9 @@ class CandidateActionPopup(
         addView(
             TextView(context).apply {
                 text = value
+                typeface = infoTypeface
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
                 setTextColor(primaryColor)
-                maxLines = 2
-                ellipsize = android.text.TextUtils.TruncateAt.END
                 setLineSpacing(dp(2).toFloat(), 1f)
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -197,5 +212,7 @@ class CandidateActionPopup(
         const val MAX_WIDTH_DP = 200
         const val LABEL_WIDTH_DP = 32
         const val CORNER_DP = 12
+        const val ELEVATION_DP = 6
+        const val SHADOW_PAD_DP = 8
     }
 }
