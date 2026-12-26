@@ -102,7 +102,8 @@ class CandidateActionPopup(
         ).apply {
             setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
             isOutsideTouchable = true
-            isFocusable = true
+            // 不抢焦点：抢焦点后再拉起造词 Activity 会和输入法互相抢焦，形成闪屏
+            isFocusable = false
             setOnDismissListener { popup = null }
         }
         val height = content.measuredHeight
@@ -184,7 +185,11 @@ class CandidateActionPopup(
                 dp(8).toFloat(),
             )
             isClickable = true
-            setOnClickListener { action.onClick() }
+            setOnClickListener {
+                // 先关菜单再执行，避免菜单和新拉起的界面同时抢焦点
+                dismiss()
+                action.onClick()
+            }
             addView(
                 ImageView(context).apply {
                     setImageResource(action.iconRes)
