@@ -147,14 +147,14 @@ class CandidateActionPopup(
         )
     }
 
-    private fun divider(topMargin: Int): View = View(context).apply {
+    private fun divider(verticalMargin: Int): View = View(context).apply {
         setBackgroundColor(dividerColor)
         layoutParams = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
             dp(1),
         ).apply {
-            topMargin = topMargin
-            bottomMargin = topMargin
+            topMargin = verticalMargin
+            bottomMargin = verticalMargin
             marginStart = dp(12)
             marginEnd = dp(12)
         }
