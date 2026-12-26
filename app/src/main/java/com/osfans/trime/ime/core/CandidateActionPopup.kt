@@ -15,7 +15,6 @@ import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
-import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.PopupWindow
@@ -54,6 +53,12 @@ class CandidateActionPopup(
     )
     private val dividerColor = Color.argb(
         0x1F,
+        Color.red(primaryColor),
+        Color.green(primaryColor),
+        Color.blue(primaryColor),
+    )
+    private val borderColor = Color.argb(
+        0x33,
         Color.red(primaryColor),
         Color.green(primaryColor),
         Color.blue(primaryColor),
@@ -110,31 +115,21 @@ class CandidateActionPopup(
         popup = window
     }
 
-    /** 外层留出 [SHADOW_PAD_DP]，否则 PopupWindow 会把卡片阴影裁掉。 */
-    private fun buildContent(): FrameLayout = FrameLayout(context).apply {
-        setPadding(dp(SHADOW_PAD_DP), dp(SHADOW_PAD_DP), dp(SHADOW_PAD_DP), dp(SHADOW_PAD_DP))
-        addView(
-            LinearLayout(context).apply {
-                orientation = LinearLayout.VERTICAL
-                background = GradientDrawable().apply {
-                    cornerRadius = dp(CORNER_DP).toFloat()
-                    setColor(surfaceColor)
-                }
-                elevation = dp(ELEVATION_DP).toFloat()
-                setPadding(0, dp(6), 0, dp(6))
-                actions.forEach { addView(actionRow(it)) }
-                if (info.isNotEmpty()) {
-                    addView(divider(dp(5)))
-                    info.forEach { (labelRes, value) ->
-                        addView(infoRow(context.getString(labelRes), value))
-                    }
-                }
-                layoutParams = FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
-                )
-            },
-        )
+    private fun buildContent(): LinearLayout = LinearLayout(context).apply {
+        orientation = LinearLayout.VERTICAL
+        background = GradientDrawable().apply {
+            cornerRadius = dp(CORNER_DP).toFloat()
+            setColor(surfaceColor)
+            setStroke(dp(1), borderColor)
+        }
+        setPadding(0, dp(6), 0, dp(6))
+        actions.forEach { addView(actionRow(it)) }
+        if (info.isNotEmpty()) {
+            addView(divider(dp(5)))
+            info.forEach { (labelRes, value) ->
+                addView(infoRow(context.getString(labelRes), value))
+            }
+        }
     }
 
     private fun infoRow(label: String, value: String): View = LinearLayout(context).apply {
@@ -212,7 +207,5 @@ class CandidateActionPopup(
         const val MAX_WIDTH_DP = 200
         const val LABEL_WIDTH_DP = 32
         const val CORNER_DP = 12
-        const val ELEVATION_DP = 6
-        const val SHADOW_PAD_DP = 8
     }
 }
