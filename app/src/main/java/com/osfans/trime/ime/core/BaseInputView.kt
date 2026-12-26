@@ -6,12 +6,9 @@
 package com.osfans.trime.ime.core
 
 import android.annotation.SuppressLint
-import android.content.res.ColorStateList
 import android.content.res.Resources
-import android.os.Build
 import android.view.View
 import android.view.WindowInsets
-import android.widget.PopupMenu
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
@@ -20,6 +17,7 @@ import com.osfans.trime.core.KeyModifier
 import com.osfans.trime.core.KeyModifiers
 import com.osfans.trime.core.KeyValue
 import com.osfans.trime.core.RimeMessage
+import com.osfans.trime.core.data.CharSpelling
 import com.osfans.trime.core.data.UserDataManager
 import com.osfans.trime.daemon.RimeConnection
 import com.osfans.trime.data.prefs.AppPrefs
@@ -29,14 +27,12 @@ import com.osfans.trime.data.theme.ThemePrefs
 import com.osfans.trime.data.theme.ThemeScope
 import com.osfans.trime.ime.feedback.InputFeedbackManager
 import com.osfans.trime.util.AppUtils
-import com.osfans.trime.util.item
 import com.osfans.trime.util.toast
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import splitties.dimensions.dp
-import splitties.resources.styledColor
 import splitties.views.dsl.core.withTheme
 import timber.log.Timber
 import java.io.File
@@ -79,52 +75,53 @@ abstract class BaseInputView(
 
     val themedContext = context.withTheme(android.R.style.Theme_DeviceDefault_Settings)
 
-    private var candidateActionMenu: PopupMenu? = null
+    private var candidateActionMenu: CandidateActionPopup? = null
 
     fun showCandidateActionMenu(idx: Int, text: String, view: View, global: Boolean) {
         candidateActionMenu?.dismiss()
         candidateActionMenu = null
         service.lifecycleScope.launch {
             InputFeedbackManager.keyPressVibrate(view, longPress = true)
-            val iconTint = themedContext.styledColor(android.R.attr.colorControlNormal)
-            candidateActionMenu =
-                PopupMenu(themedContext, view).apply {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                        menu.setGroupDividerEnabled(true)
-                    }
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                        setForceShowIcon(true)
-                    }
-                    menu.item(R.string.candidate_move_top, R.drawable.ic_baseline_push_pin_24, iconTint) {
-                        sortCandidate(idx, global, KEY_PIN)
-                    }
-                    menu.item(R.string.candidate_move_up, R.drawable.ic_baseline_arrow_back_24, iconTint) {
-                        sortCandidate(idx, global, KEY_MOVE_UP)
-                    }
-                    menu.item(R.string.candidate_move_down, R.drawable.ic_baseline_arrow_forward_24, iconTint) {
-                        sortCandidate(idx, global, KEY_MOVE_DOWN)
-                    }
-                    menu.item(R.string.candidate_reset_order, R.drawable.ic_baseline_refresh_reversed_24, iconTint) {
-                        sortCandidate(idx, global, KEY_RESET)
-                    }
-                    menu.item(R.string.block_this_word, R.drawable.ic_baseline_visibility_off_24, iconTint) {
-                        blockCandidate(text)
-                    }
-                    menu.item(R.string.create_word, R.drawable.ic_baseline_add_24, iconTint) {
-                        launchCreateWord()
-                    }
-                    menu.add(GROUP_FORGET, 0, 0, R.string.forget_this_word)
-                        .setIcon(R.drawable.ic_baseline_delete_24)
-                        .apply { iconTintList = ColorStateList.valueOf(iconTint) }
-                        .setOnMenuItemClickListener {
-                            rime.runIfReady { deleteCandidate(idx, global) }
-                            true
-                        }
-                    setOnDismissListener {
-                        candidateActionMenu = null
-                    }
-                    show()
+            // 只有单字查得到拆分与读音；词组不显示这两行。
+            val info = mutableListOf<Pair<Int, String>>()
+            CharSpelling.find(text)?.let { entry ->
+                val wubi = listOf(entry.code, entry.roots)
+                    .filter { it.isNotEmpty() }
+                    .joinToString("｜")
+                if (wubi.isNotEmpty()) info += R.string.candidate_menu_wubi to wubi
+                if (entry.readings.isNotEmpty()) {
+                    info += R.string.candidate_menu_pinyin to entry.readings.joinToString("｜")
                 }
+            }
+            val actions = listOf(
+                CandidateActionPopup.Action(R.string.candidate_move_top, R.drawable.ic_baseline_push_pin_24) {
+                    sortCandidate(idx, global, KEY_PIN)
+                },
+                CandidateActionPopup.Action(R.string.candidate_move_up, R.drawable.ic_baseline_arrow_back_24) {
+                    sortCandidate(idx, global, KEY_MOVE_UP)
+                },
+                CandidateActionPopup.Action(R.string.candidate_move_down, R.drawable.ic_baseline_arrow_forward_24) {
+                    sortCandidate(idx, global, KEY_MOVE_DOWN)
+                },
+                CandidateActionPopup.Action(R.string.candidate_reset_order, R.drawable.ic_baseline_refresh_reversed_24) {
+                    sortCandidate(idx, global, KEY_RESET)
+                },
+                CandidateActionPopup.Action(R.string.block_this_word, R.drawable.ic_baseline_visibility_off_24) {
+                    blockCandidate(text)
+                },
+                CandidateActionPopup.Action(R.string.create_word, R.drawable.ic_baseline_add_24) {
+                    launchCreateWord()
+                },
+                CandidateActionPopup.Action(
+                    R.string.forget_this_word,
+                    R.drawable.ic_baseline_delete_24,
+                    danger = true,
+                    dividerBefore = true,
+                ) {
+                    rime.runIfReady { deleteCandidate(idx, global) }
+                },
+            )
+            candidateActionMenu = CandidateActionPopup(themedContext, view, info, actions).apply { show() }
         }
     }
 
@@ -225,7 +222,6 @@ abstract class BaseInputView(
 
     companion object {
         private const val FALLBACK_NAVBAR_HEIGHT = 16
-        private const val GROUP_FORGET = 1
         private const val KEY_MOVE_UP = 0x6A
         private const val KEY_MOVE_DOWN = 0x6B
         private const val KEY_RESET = 0x6C

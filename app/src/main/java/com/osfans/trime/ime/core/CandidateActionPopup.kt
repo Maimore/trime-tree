@@ -1,0 +1,198 @@
+/*
+ * SPDX-FileCopyrightText: 2015 - 2026 Rime community
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
+package com.osfans.trime.ime.core
+
+import android.content.Context
+import android.content.res.ColorStateList
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.GradientDrawable
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.PopupWindow
+import android.widget.TextView
+import androidx.core.content.ContextCompat
+import androidx.core.widget.ImageViewCompat
+import com.osfans.trime.util.roundedRippleDrawable
+
+/**
+ * 候选长按菜单：顶部是单字的只读信息（五笔/拼音），下面是各项操作。
+ * 用自定义 PopupWindow 而不是 PopupMenu，因为后者的标题固定单行，信息行放不下。
+ */
+class CandidateActionPopup(
+    private val context: Context,
+    private val anchor: View,
+    private val info: List<Pair<Int, String>>,
+    private val actions: List<Action>,
+) {
+    class Action(
+        val labelRes: Int,
+        val iconRes: Int,
+        val danger: Boolean = false,
+        val dividerBefore: Boolean = false,
+        val onClick: () -> Unit,
+    )
+
+    private val density = context.resources.displayMetrics.density
+
+    private fun dp(value: Int) = (value * density).toInt()
+
+    private val primaryColor = attrColor(android.R.attr.textColorPrimary, Color.BLACK)
+    private val secondaryColor = attrColor(android.R.attr.textColorSecondary, Color.GRAY)
+    private val surfaceColor = attrColor(android.R.attr.colorBackground, Color.WHITE)
+    private val dividerColor = Color.argb(
+        0x1F,
+        Color.red(primaryColor),
+        Color.green(primaryColor),
+        Color.blue(primaryColor),
+    )
+
+    private fun attrColor(attr: Int, fallback: Int): Int {
+        val tv = TypedValue()
+        if (!context.theme.resolveAttribute(attr, tv, true)) return fallback
+        if (tv.type >= TypedValue.TYPE_FIRST_COLOR_INT && tv.type <= TypedValue.TYPE_LAST_COLOR_INT) {
+            return tv.data
+        }
+        val resId = tv.resourceId
+        if (resId == 0) return fallback
+        return ContextCompat.getColorStateList(context, resId)?.defaultColor ?: fallback
+    }
+
+    private var popup: PopupWindow? = null
+
+    fun dismiss() {
+        popup?.dismiss()
+        popup = null
+    }
+
+    fun show() {
+        val content = buildContent()
+        val maxWidth = (context.resources.displayMetrics.widthPixels * 0.8f).toInt()
+        content.minimumWidth = dp(MIN_WIDTH_DP)
+        content.measure(
+            View.MeasureSpec.makeMeasureSpec(maxWidth, View.MeasureSpec.AT_MOST),
+            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
+        )
+        val window = PopupWindow(
+            content,
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            true,
+        ).apply {
+            setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+            isOutsideTouchable = true
+            isFocusable = true
+            elevation = dp(8).toFloat()
+            setOnDismissListener { popup = null }
+        }
+        val height = content.measuredHeight
+        // 候选栏贴着键盘上方，默认往上弹；上方放不下才往下。
+        val location = IntArray(2)
+        anchor.getLocationOnScreen(location)
+        val offsetY =
+            if (location[1] >= height + dp(4)) -(height + anchor.height) else anchor.height
+        window.showAsDropDown(anchor, 0, offsetY)
+        popup = window
+    }
+
+    private fun buildContent(): LinearLayout = LinearLayout(context).apply {
+        orientation = LinearLayout.VERTICAL
+        background = GradientDrawable().apply {
+            cornerRadius = dp(CORNER_DP).toFloat()
+            setColor(surfaceColor)
+        }
+        setPadding(0, dp(6), 0, dp(6))
+        if (info.isNotEmpty()) {
+            info.forEach { (labelRes, value) -> addView(infoRow(context.getString(labelRes), value)) }
+            addView(divider(dp(5)))
+        }
+        actions.forEach { action ->
+            if (action.dividerBefore) addView(divider(dp(5)))
+            addView(actionRow(action))
+        }
+    }
+
+    private fun infoRow(label: String, value: String): View = LinearLayout(context).apply {
+        orientation = LinearLayout.HORIZONTAL
+        setPadding(dp(16), dp(4), dp(16), dp(4))
+        addView(
+            TextView(context).apply {
+                text = label
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                setTextColor(secondaryColor)
+                setPadding(0, dp(2), 0, 0)
+                layoutParams = LinearLayout.LayoutParams(dp(LABEL_WIDTH_DP), ViewGroup.LayoutParams.WRAP_CONTENT)
+            },
+        )
+        addView(
+            TextView(context).apply {
+                text = value
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+                setTextColor(primaryColor)
+                maxLines = 2
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                setLineSpacing(dp(2).toFloat(), 1f)
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                ).apply { marginStart = dp(8) }
+            },
+        )
+    }
+
+    private fun divider(topMargin: Int): View = View(context).apply {
+        setBackgroundColor(dividerColor)
+        layoutParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            dp(1),
+        ).apply {
+            topMargin = topMargin
+            bottomMargin = topMargin
+            marginStart = dp(12)
+            marginEnd = dp(12)
+        }
+    }
+
+    private fun actionRow(action: Action): View {
+        val color = if (action.danger) DANGER_COLOR else primaryColor
+        return LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(16), dp(10), dp(16), dp(10))
+            foreground = roundedRippleDrawable(
+                attrColor(android.R.attr.colorControlHighlight, Color.TRANSPARENT),
+                dp(8).toFloat(),
+            )
+            isClickable = true
+            setOnClickListener { action.onClick() }
+            addView(
+                ImageView(context).apply {
+                    setImageResource(action.iconRes)
+                    ImageViewCompat.setImageTintList(this, ColorStateList.valueOf(color))
+                    layoutParams = LinearLayout.LayoutParams(dp(20), dp(20)).apply { marginEnd = dp(12) }
+                },
+            )
+            addView(
+                TextView(context).apply {
+                    setText(action.labelRes)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+                    setTextColor(color)
+                },
+            )
+        }
+    }
+
+    private companion object {
+        const val MIN_WIDTH_DP = 196
+        const val LABEL_WIDTH_DP = 40
+        const val CORNER_DP = 12
+        const val DANGER_COLOR = 0xFFD93025.toInt()
+    }
+}
