@@ -192,6 +192,8 @@
     <string name="candidate_move_up">前移一位</string>
     <string name="candidate_move_down">後移一位</string>
     <string name="candidate_reset_order">重置排序</string>
+    <string name="candidate_menu_wubi">五筆</string>
+    <string name="candidate_menu_pinyin">拼音</string>
     <string name="block_this_word">屏蔽該詞</string>
     <string name="blocked_word_done_fmt">已屏蔽：%1$s</string>
     <string name="blocked_word_exists_fmt">已在屏蔽清單：%1$s</string>
