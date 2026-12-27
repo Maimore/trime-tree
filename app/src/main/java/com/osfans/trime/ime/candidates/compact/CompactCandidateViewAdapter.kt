@@ -48,9 +48,25 @@ open class CompactCandidateViewAdapter(
         total: Int,
         highlightedIndex: Int,
     ) {
-        super.submitList(data.toList(), null)
+        val oldHighlight = highlightedIdx
         this.total = total
         this.highlightedIdx = highlightedIndex
+        // 只有高亮位置变了、候选本身没变（长按把高亮移到当前候选就是这种），
+        // 整表重绑会重建所有条目，滚动位置和按压态都要抖一下；
+        // 只刷新新旧两项即可。
+        val sameData =
+            items.size == data.size &&
+                items.indices.all { i ->
+                    items[i].text == data[i].text && items[i].comment == data[i].comment
+                }
+        if (sameData) {
+            if (oldHighlight != highlightedIndex) {
+                if (oldHighlight in 0 until itemCount) notifyItemChanged(oldHighlight)
+                if (highlightedIndex in 0 until itemCount) notifyItemChanged(highlightedIndex)
+            }
+            return
+        }
+        super.submitList(data.toList(), null)
     }
 
     override fun onCreateViewHolder(
