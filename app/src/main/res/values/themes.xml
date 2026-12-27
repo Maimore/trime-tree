@@ -12,7 +12,16 @@ SPDX-License-Identifier: GPL-3.0-or-later
         <item name="colorPrimaryDark">@color/colorPrimaryDark</item>
         <item name="colorAccent">@color/colorAccent</item>
         <item name="android:colorAccent" >@color/colorAccent</item>
+        <item name="popupMenuStyle">@style/Widget.Trime.PopupMenu</item>
+        <item name="android:popupMenuStyle">@style/Widget.Trime.PopupMenu</item>
     </style>
 
-    <style name="Theme.DialogTheme" parent="@android:style/Theme.DeviceDefault.Light.Dialog" />
+    <style name="Widget.Trime.PopupMenu" parent="Widget.AppCompat.PopupMenu">
+        <item name="android:popupBackground">@drawable/bg_popup_menu</item>
+        <item name="android:popupElevation">4dp</item>
+    </style>
+
+    <style name="Theme.DialogTheme" parent="@android:style/Theme.DeviceDefault.Light.Dialog">
+        <item name="android:windowBackground">@drawable/bg_dialog_card</item>
+    </style>
 </resources>
