@@ -5,17 +5,13 @@
 
 package com.osfans.trime.ime.clipboard
 
-import android.os.Build
 import android.view.ViewGroup
-import android.widget.PopupMenu
 import androidx.paging.PagingDataAdapter
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
 import com.osfans.trime.R
 import com.osfans.trime.data.theme.ThemeScope
-import com.osfans.trime.util.DeviceUtils
-import com.osfans.trime.util.item
-import splitties.resources.styledColor
+import com.osfans.trime.ime.core.CandidateActionPopup
 
 /**
  * 收藏夹页顶部的草稿行。和剪贴板条目共用 [ClipboardEntityUi] 与同一套长按菜单，
@@ -39,7 +35,7 @@ abstract class DraftAdapter(
             }
     }
 
-    private var popupMenu: PopupMenu? = null
+    private var popupMenu: CandidateActionPopup? = null
 
     class ViewHolder(
         val ui: ClipboardEntityUi,
@@ -60,24 +56,43 @@ abstract class DraftAdapter(
             setEntity(item.text, false)
             root.setOnClickListener { onPaste(item) }
             root.setOnLongClickListener {
-                val popup = PopupMenu(ctx, it)
-                val menu = popup.menu
-                val iconTint = ctx.styledColor(android.R.attr.colorControlNormal)
-                menu.item(R.string.edit, R.drawable.ic_baseline_edit_24, iconTint) { onEdit(item) }
-                menu.item(R.string.share, R.drawable.ic_baseline_share_24, iconTint) { onShare(item) }
-                menu.item(R.string.word_segment, R.drawable.ic_baseline_view_comfy_24, iconTint) {
-                    onSegment(item)
+                val actions = buildList {
+                    add(
+                        CandidateActionPopup.Action(
+                            R.string.edit,
+                            R.drawable.ic_baseline_edit_24,
+                        ) { onEdit(item) },
+                    )
+                    add(
+                        CandidateActionPopup.Action(
+                            R.string.share,
+                            R.drawable.ic_baseline_share_24,
+                        ) { onShare(item) },
+                    )
+                    add(
+                        CandidateActionPopup.Action(
+                            R.string.word_segment,
+                            R.drawable.ic_baseline_view_comfy_24,
+                        ) { onSegment(item) },
+                    )
+                    add(
+                        CandidateActionPopup.Action(
+                            R.string.collect,
+                            R.drawable.ic_baseline_star_24,
+                        ) { onFavorite(item) },
+                    )
+                    add(
+                        CandidateActionPopup.Action(
+                            R.string.delete,
+                            R.drawable.ic_baseline_delete_24,
+                        ) { onDelete(item.id) },
+                    )
                 }
-                menu.item(R.string.collect, R.drawable.ic_baseline_star_24, iconTint) { onFavorite(item) }
-                menu.item(R.string.delete, R.drawable.ic_baseline_delete_24, iconTint) { onDelete(item.id) }
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && !DeviceUtils.isSamsungOneUI) {
-                    popup.setForceShowIcon(true)
-                }
-                popup.setOnDismissListener { p ->
-                    if (p === popupMenu) popupMenu = null
-                }
+                // 与剪贴板条目同一套自绘弹层，贴条目下方弹。
+                val popup = CandidateActionPopup(ctx, it, emptyList(), actions, preferBelow = true)
                 popupMenu?.dismiss()
                 popupMenu = popup
+                popup.onDismiss = { if (popupMenu === popup) popupMenu = null }
                 popup.show()
                 true
             }

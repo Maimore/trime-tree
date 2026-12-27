@@ -5,18 +5,14 @@
 
 package com.osfans.trime.ime.clipboard
 
-import android.os.Build
 import android.view.ViewGroup
-import android.widget.PopupMenu
 import androidx.paging.PagingDataAdapter
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
 import com.osfans.trime.R
 import com.osfans.trime.data.clip.ClipboardEntity
 import com.osfans.trime.data.theme.ThemeScope
-import com.osfans.trime.util.DeviceUtils
-import com.osfans.trime.util.item
-import splitties.resources.styledColor
+import com.osfans.trime.ime.core.CandidateActionPopup
 import kotlin.math.min
 
 abstract class ClipboardAdapter(
@@ -70,7 +66,7 @@ abstract class ClipboardAdapter(
         }
     }
 
-    private var popupMenu: PopupMenu? = null
+    private var popupMenu: CandidateActionPopup? = null
 
     class ViewHolder(
         val ui: ClipboardEntityUi,
@@ -93,47 +89,63 @@ abstract class ClipboardAdapter(
                 onPaste(item)
             }
             root.setOnLongClickListener {
-                val popup = PopupMenu(ctx, it)
-                val menu = popup.menu
-                val iconTint = ctx.styledColor(android.R.attr.colorControlNormal)
-                menu.item(R.string.edit, R.drawable.ic_baseline_edit_24, iconTint) {
-                    onEdit(item.id)
-                }
-                menu.item(R.string.share, R.drawable.ic_baseline_share_24, iconTint) {
-                    onShare(item)
-                }
-                menu.item(R.string.word_segment, R.drawable.ic_baseline_view_comfy_24, iconTint) {
-                    onSegment(item)
-                }
-
-                if (enableClipActions) {
-                    // Favorites are plain text once stored, so a sensitive clip must never get there.
-                    if (!item.mask) {
-                        menu.item(R.string.collect, R.drawable.ic_baseline_star_24, iconTint) {
-                            onFavorite(item)
+                val actions = buildList {
+                    add(
+                        CandidateActionPopup.Action(
+                            R.string.edit,
+                            R.drawable.ic_baseline_edit_24,
+                        ) { onEdit(item.id) },
+                    )
+                    add(
+                        CandidateActionPopup.Action(
+                            R.string.share,
+                            R.drawable.ic_baseline_share_24,
+                        ) { onShare(item) },
+                    )
+                    add(
+                        CandidateActionPopup.Action(
+                            R.string.word_segment,
+                            R.drawable.ic_baseline_view_comfy_24,
+                        ) { onSegment(item) },
+                    )
+                    if (enableClipActions) {
+                        // 收藏里存的是纯文本，敏感内容不能进去
+                        if (!item.mask) {
+                            add(
+                                CandidateActionPopup.Action(
+                                    R.string.collect,
+                                    R.drawable.ic_baseline_star_24,
+                                ) { onFavorite(item) },
+                            )
+                        }
+                        if (item.pinned) {
+                            add(
+                                CandidateActionPopup.Action(
+                                    R.string.simple_key_unpin,
+                                    R.drawable.ic_outline_push_pin_24,
+                                ) { onUnpin(item.id) },
+                            )
+                        } else {
+                            add(
+                                CandidateActionPopup.Action(
+                                    R.string.simple_key_pin,
+                                    R.drawable.ic_baseline_push_pin_24,
+                                ) { onPin(item.id) },
+                            )
                         }
                     }
-                    if (item.pinned) {
-                        menu.item(R.string.simple_key_unpin, R.drawable.ic_outline_push_pin_24, iconTint) {
-                            onUnpin(item.id)
-                        }
-                    } else {
-                        menu.item(R.string.simple_key_pin, R.drawable.ic_baseline_push_pin_24, iconTint) {
-                            onPin(item.id)
-                        }
-                    }
+                    add(
+                        CandidateActionPopup.Action(
+                            R.string.delete,
+                            R.drawable.ic_baseline_delete_24,
+                        ) { onDelete(item.id) },
+                    )
                 }
-                menu.item(R.string.delete, R.drawable.ic_baseline_delete_24, iconTint) {
-                    onDelete(item.id)
-                }
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && !DeviceUtils.isSamsungOneUI) {
-                    popup.setForceShowIcon(true)
-                }
-                popup.setOnDismissListener { p ->
-                    if (p === popupMenu) popupMenu = null
-                }
+                // 自绘弹层，和候选长按同一套卡片；贴条目下方弹。
+                val popup = CandidateActionPopup(ctx, it, emptyList(), actions, preferBelow = true)
                 popupMenu?.dismiss()
                 popupMenu = popup
+                popup.onDismiss = { if (popupMenu === popup) popupMenu = null }
                 popup.show()
                 true
             }
