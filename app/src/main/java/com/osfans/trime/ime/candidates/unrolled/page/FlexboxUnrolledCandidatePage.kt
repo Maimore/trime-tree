@@ -13,12 +13,11 @@ import com.google.android.flexbox.AlignItems
 import com.google.android.flexbox.FlexboxLayoutManager
 import com.google.android.flexbox.JustifyContent
 import com.osfans.trime.ime.candidates.CandidateItemUi
+import com.osfans.trime.ime.candidates.CandidateListAdapter
 import com.osfans.trime.ime.candidates.CandidateViewHolder
-import com.osfans.trime.ime.candidates.unrolled.PagingCandidateViewAdapter
 import com.osfans.trime.ime.candidates.unrolled.UnrolledCandidateLayout
 import com.osfans.trime.ime.candidates.unrolled.decoration.FlexboxHorizontalDecoration
 import com.osfans.trime.ime.core.FloatingUiScale
-import com.osfans.trime.ime.page.InputPage
 import org.kodein.di.DI
 import splitties.dimensions.dp
 import splitties.views.dsl.core.wrapContent
@@ -35,9 +34,8 @@ class FlexboxUnrolledCandidatePage(di: DI) : BaseUnrolledCandidatePage(di) {
     /** 用于在 bind 前量出候选自然宽度的探针，复用同一个视图。 */
     private var measureProbe: CandidateItemUi? = null
 
+    /** 首行右侧要让出的宽度：折叠钮本身（网格右 padding 已让出钮右侧缩进）。 */
     private val reserveEndPx: Int
-        // 网格左右各有 4dp padding，折叠钮右缘与网格内容右缘对齐（距屏幕 4dp），
-        // 所以首行在本行内容里只需再让出折叠钮本身 40dp。
         get() = context.dp(UnrolledCandidateLayout.BUTTON_WIDTH_DP)
 
     /**
@@ -69,7 +67,7 @@ class FlexboxUnrolledCandidatePage(di: DI) : BaseUnrolledCandidatePage(di) {
         var used = 0
         var last = -1
         for (i in 0 until count) {
-            val item = adapter.peek(i) ?: break
+            val item = adapter.currentList.getOrNull(i) ?: break
             probe.update(item, false)
             probe.root.measure(widthSpec, heightSpec)
             val itemWidth = max(minWidth, probe.root.measuredWidth)
@@ -82,7 +80,7 @@ class FlexboxUnrolledCandidatePage(di: DI) : BaseUnrolledCandidatePage(di) {
 
     /**
      * 布局前拿到网格的最终逻辑宽度。RecyclerView 首次 bind 时自身的 width 还是 0
-     *（子项测量发生在 onMeasure 阶段，View.layout 还没回写 right-left），此时
+     * （子项测量发生在 onMeasure 阶段，View.layout 还没回写 right-left），此时
      * Flexbox 仍按父容器给定宽度（InputHost 写入的 layoutParams.width，已含悬浮缩放）
      * 排版；拿不到再退回 parent 可用宽度，避免首帧用 0 宽度算错、第二帧才修正造成跳动。
      */
@@ -149,7 +147,7 @@ class FlexboxUnrolledCandidatePage(di: DI) : BaseUnrolledCandidatePage(di) {
     }
 
     override val adapter by lazy {
-        object : PagingCandidateViewAdapter(scope) {
+        object : CandidateListAdapter(scope) {
             override fun onCreateViewHolder(
                 parent: ViewGroup,
                 viewType: Int,
@@ -199,6 +197,22 @@ class FlexboxUnrolledCandidatePage(di: DI) : BaseUnrolledCandidatePage(di) {
             adapter = this@FlexboxUnrolledCandidatePage.adapter
             layoutManager = this@FlexboxUnrolledCandidatePage.layoutManager
             addItemDecoration(FlexboxHorizontalDecoration(separatorDrawable))
+            addOnScrollListener(
+                object : RecyclerView.OnScrollListener() {
+                    override fun onScrolled(
+                        recyclerView: RecyclerView,
+                        dx: Int,
+                        dy: Int,
+                    ) {
+                        updatePageControls()
+                    }
+                },
+            )
         }
+    }
+
+    override fun updatePageControls() {
+        if (!isCandidateLayoutInitialized()) return
+        checkViewportPrefetch(layoutManager.findLastCompletelyVisibleItemPosition())
     }
 }
