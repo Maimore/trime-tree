@@ -9,19 +9,19 @@ import com.osfans.trime.core.data.UserDataManager
 import timber.log.Timber
 import java.io.File
 
-/** 造词写入 user.dict.yaml；只是文本，引擎要部署后才检索得到。 */
+/** 造词写入 user.<方案id>.dict.yaml；只是文本，引擎要部署后才检索得到。 */
 object UserPhraseStore {
     const val MAX_WORD_LENGTH = 10
-    private const val FILE_NAME = "user.dict.yaml"
+    private const val FALLBACK_NAME = "user"
     private const val DEFAULT_WEIGHT = 999L
     private val CODE_REGEX = Regex("^[a-z]+$")
 
-    private val HEADER =
+    private fun headerOf(name: String) =
         """
-        # Rime dictionary: user
+        # Rime dictionary: $name
         # encoding: utf-8
         ---
-        name: user
+        name: $name
         version: "1.0"
         sort: by_weight
         columns:
@@ -30,6 +30,10 @@ object UserPhraseStore {
           - weight
         ...
         """.trimIndent() + "\n"
+
+    /** 词库名与文件名：user.<方案id>，方案未知时退回 user。 */
+    fun dictName(schemaId: String): String =
+        schemaId.trim().takeIf { it.isNotEmpty() }?.let { "user.$it" } ?: FALLBACK_NAME
 
     sealed interface Result {
         data class Saved(val word: String) : Result
@@ -43,17 +47,22 @@ object UserPhraseStore {
 
     enum class Reason { EMPTY_WORD, TOO_LONG, BAD_CODE }
 
-    fun save(word: String, code: String): Result {
+    fun save(
+        word: String,
+        code: String,
+        schemaId: String,
+    ): Result {
         val w = word.trim()
         val c = code.trim().lowercase()
         if (w.isEmpty()) return Result.Rejected(Reason.EMPTY_WORD)
         if (w.codePointCount(0, w.length) > MAX_WORD_LENGTH) return Result.Rejected(Reason.TOO_LONG)
         if (!CODE_REGEX.matches(c)) return Result.Rejected(Reason.BAD_CODE)
         return try {
-            val file = File(UserDataManager.userDataDir, FILE_NAME)
+            val name = dictName(schemaId)
+            val file = File(UserDataManager.userDataDir, "$name.dict.yaml")
             val text = if (file.exists()) file.readText() else ""
             if (text.isBlank()) {
-                file.writeText(HEADER + entryOf(w, c))
+                file.writeText(headerOf(name) + entryOf(w, c))
                 return Result.Saved(w)
             }
             if (containsWord(text, w)) return Result.Duplicated(w)
