@@ -11,17 +11,17 @@ import android.content.res.Configuration
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
-import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import android.widget.Toast
 import com.osfans.trime.R
+import com.osfans.trime.daemon.RimeDaemon
+import com.osfans.trime.daemon.launchOnReady
 import com.osfans.trime.data.clip.ClipboardHelper
 import com.osfans.trime.data.clip.DraftHelper
 import com.osfans.trime.data.clip.FavoriteHelper
 import com.osfans.trime.data.userdict.UserPhraseStore
 import com.osfans.trime.databinding.ActivityClipEditBinding
 import com.osfans.trime.databinding.ActivityCreateWordBinding
-import java.lang.ref.WeakReference
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
@@ -30,6 +30,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import splitties.systemservices.inputMethodManager
 import timber.log.Timber
+import java.lang.ref.WeakReference
 
 /** 浮动对话框窗：竖屏顶部 30% 居中；横屏顶部 15%、水平居左半屏。点窗外交互即关闭。 */
 class ClipEditActivity : Activity() {
@@ -37,6 +38,9 @@ class ClipEditActivity : Activity() {
     private var entityId: Int = -1
     private lateinit var editText: EditText
     private var wordBinding: ActivityCreateWordBinding? = null
+    private var schemaId: String = ""
+    private var rimeConnected = false
+    private val rimeConnection by lazy { RimeDaemon.connect(CONNECTION_NAME).also { rimeConnected = true } }
     private var clipType: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -55,6 +59,15 @@ class ClipEditActivity : Activity() {
                     createWordContinue.setOnClickListener { submitWord(this, true) }
                 }
             setContentView(binding.root)
+            binding.createWordTarget.text = getString(R.string.create_word_target_fmt, UserPhraseStore.dictName(""))
+            rimeConnection.launchOnReady { rime ->
+                val id = runCatching { rime.selectedSchemaId() }.getOrNull().orEmpty()
+                runOnUiThread {
+                    schemaId = id
+                    binding.createWordTarget.text =
+                        getString(R.string.create_word_target_fmt, UserPhraseStore.dictName(id))
+                }
+            }
             inputMethodManager.showSoftInput(binding.createWordCode, 0)
             return
         }
@@ -104,13 +117,15 @@ class ClipEditActivity : Activity() {
                     UserPhraseStore.save(
                         word,
                         binding.createWordCode.text.toString(),
+                        schemaId,
                     )
                 }
             when (result) {
                 is UserPhraseStore.Result.Saved -> {
                     if (!continueAfter) {
-                        Toast.makeText(this@ClipEditActivity, R.string.create_word_saved, Toast.LENGTH_SHORT)
-                            .show()
+                        val saved =
+                            getString(R.string.create_word_saved, UserPhraseStore.dictName(schemaId))
+                        Toast.makeText(this@ClipEditActivity, saved, Toast.LENGTH_SHORT).show()
                         finish()
                         return@launch
                     }
@@ -206,6 +221,7 @@ class ClipEditActivity : Activity() {
 
     override fun onDestroy() {
         super.onDestroy()
+        if (rimeConnected) RimeDaemon.disconnect(CONNECTION_NAME)
         current?.let { if (it.get() === this) current = null }
         scope.cancel()
     }
@@ -217,6 +233,7 @@ class ClipEditActivity : Activity() {
         const val FROM_COLLECTION = "from_collection"
         const val FROM_DRAFT = "from_draft"
         const val CREATE_WORD = "from_create_word"
+        const val CONNECTION_NAME = "clip-edit"
 
         private var current: WeakReference<ClipEditActivity>? = null
 
