@@ -25,5 +25,7 @@ data class PresetKey(
     val functional: Boolean = false,
     @Serializable(with = LenientStringListSerializer::class)
     val states: List<String> = emptyList(),
+    @Serializable(with = LenientStringListSerializer::class)
+    val optionStyles: List<String> = emptyList(),
     val send: String = "",
 )
