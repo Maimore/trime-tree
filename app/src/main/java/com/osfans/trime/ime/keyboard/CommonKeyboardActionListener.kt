@@ -138,7 +138,7 @@ class CommonKeyboardActionListener(override val di: DI) : DIAware {
                 if (shouldHandle) {
                     when (action.code) {
                         KeyEvent.KEYCODE_SWITCH_CHARSET -> handleSwitchCharset(action)
-                        KeyEvent.KEYCODE_EISU -> handleKeyboardSwitch(action)
+                        KeyEvent.KEYCODE_EISU -> keyboardPage.switchKeyboard(action.select)
                         KeyEvent.KEYCODE_LANGUAGE_SWITCH -> handleLanguageSwitch(action)
                         KeyEvent.KEYCODE_FUNCTION -> handleFunctionCommand(action)
                         KeyEvent.KEYCODE_SETTINGS -> handleSettings(action)
@@ -151,10 +151,6 @@ class CommonKeyboardActionListener(override val di: DI) : DIAware {
             }
 
             private fun handleSwitchCharset(action: KeyAction) {
-                if (action.isKeyboardToggle) {
-                    keyboardPage.toggleKeyboard(action.states[0], action.states[1], action.toggle)
-                    return
-                }
                 val option = action.toggle.ifEmpty { return }
 
                 rime.launchOnReady { api ->
@@ -169,15 +165,6 @@ class CommonKeyboardActionListener(override val di: DI) : DIAware {
                             }
                         }
                     }
-                }
-            }
-
-            private fun handleKeyboardSwitch(action: KeyAction) {
-                val states = action.states
-                if (states.size >= 2 && states[0].isNotEmpty() && states[1].isNotEmpty()) {
-                    keyboardPage.toggleKeyboard(states[0], states[1], action.toggle)
-                } else {
-                    keyboardPage.switchKeyboard(action.select)
                 }
             }
 
