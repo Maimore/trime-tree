@@ -154,7 +154,9 @@ class KeyAction(
             // 当前不在第一套键盘上时，视为第二态
             val onSecond = keyboard.name != states[0]
             if (declaredLabel.isNotEmpty()) return adjustCase(declaredLabel, keyboard)
-            if (optionStyles.size == 2) return optionStyles[if (onSecond) 1 else 0]
+            if (optionStyles.size == 2) {
+                return optionStyles[if (rime.run { getRuntimeOption(toggle) }) 1 else 0]
+            }
             // 都没写时显示切换目标键盘名
             return if (onSecond) states[0] else states[1]
         }

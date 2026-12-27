@@ -338,6 +338,8 @@ class KeyboardPage(di: DI) :
             when (id) {
                 ".default" -> smartMatchKeyboard()
 
+                ".schema" -> smartMatchKeyboard()
+
                 ".prior" -> baseKeyboardIds.getOrNull(currentIdx - 1) ?: currentKeyboardBaseId
 
                 ".next" -> baseKeyboardIds.getOrNull(currentIdx + 1) ?: currentKeyboardBaseId
@@ -403,8 +405,22 @@ class KeyboardPage(di: DI) :
      * 在给定的两套键盘之间来回切换，用于一键双语/双布局切换。
      * 当前不在这两套里时按“切到第一套”处理。
      */
-    fun toggleKeyboard(first: String, second: String) {
-        switchKeyboard(if (currentKeyboardBaseId == first) second else first)
+    fun toggleKeyboard(
+        first: String,
+        second: String,
+        toggleOption: String = "",
+    ) {
+        val a = resolveBaseKeyboard(first)
+        val b = resolveBaseKeyboard(second)
+        // 当前在第一套，按下后落到第二套
+        val goSecond = currentKeyboardBaseId == a
+        switchKeyboard(if (goSecond) b else a)
+        // 把状态写进 rime 选项，键位与工具栏按钮都靠它决定显示哪一态
+        if (toggleOption.isNotEmpty()) {
+            service.postRimeJob {
+                if (getRuntimeOption(toggleOption) != goSecond) setRuntimeOption(toggleOption, goSecond)
+            }
+        }
     }
 
     fun switchKeyboard(to: String) {
