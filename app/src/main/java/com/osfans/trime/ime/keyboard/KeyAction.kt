@@ -79,11 +79,21 @@ class KeyAction(
     // Display label; computed lazily because the fallbacks read the Android
     // key character map (see [ensureLabels]).
     private var label: String = ""
+    private var declaredLabel = ""
     private var shiftLabel = ""
     private var labelsReady = false
 
     private var preview: String? = null
-    private var states: List<String> = listOf()
+    var states: List<String> = listOf()
+        private set
+
+    /** 双态标签，[0] 对应第一种状态、[1] 对应第二种，优先于自动推导的标签。 */
+    var optionStyles: List<String> = listOf()
+        private set
+
+    /** 以 `_` 开头的 toggle 表示键盘切换的内部标志，不是 rime 选项名。 */
+    val isKeyboardToggle: Boolean
+        get() = states.size >= 2 && toggle.startsWith("_")
 
     // Resolved on first read, since the preference store needs the app context.
     private val hookShiftNum: Boolean by LazyPreferenceDelegate {
@@ -140,8 +150,19 @@ class KeyAction(
 
     fun getLabel(keyboard: Keyboard): String {
         ensureLabels()
+        if (isKeyboardToggle) {
+            // 当前不在第一套键盘上时，视为第二态
+            val onSecond = keyboard.name != states[0]
+            if (declaredLabel.isNotEmpty()) return adjustCase(declaredLabel, keyboard)
+            if (optionStyles.size == 2) return optionStyles[if (onSecond) 1 else 0]
+            // 都没写时显示切换目标键盘名
+            return if (onSecond) states[0] else states[1]
+        }
         if (states.isNotEmpty() && toggle.isNotEmpty()) {
             return states[if (rime.run { getRuntimeOption(toggle) }) 1 else 0]
+        }
+        if (optionStyles.size == 2 && toggle.isNotEmpty()) {
+            return optionStyles[if (rime.run { getRuntimeOption(toggle) }) 1 else 0]
         }
         if (keyboard.isOnlyShiftOn) {
             val asciiMode = rime.run { statusCached }.isAsciiMode
@@ -200,6 +221,7 @@ class KeyAction(
                     isSlideCursor = preset.slideCursor
                     isSlideDelete = preset.slideDelete
                     states = preset.states
+                    optionStyles = preset.optionStyles
 
                     label = preset.label
 
@@ -243,6 +265,8 @@ class KeyAction(
                 label = token.label ?: ""
             }
         }
+
+        declaredLabel = label
 
         // 无键码、无文本、无命令的键按下时会被送成 VoidSymbol，在这里构建期就点名
         if (code == 0 && text.isEmpty() && commit.isEmpty() && command.isEmpty()) {

@@ -399,6 +399,14 @@ class KeyboardPage(di: DI) :
         cachedKeyboards[currentKeyboardId] = current
     }
 
+    /**
+     * 在给定的两套键盘之间来回切换，用于一键双语/双布局切换。
+     * 当前不在这两套里时按“切到第一套”处理。
+     */
+    fun toggleKeyboard(first: String, second: String) {
+        switchKeyboard(if (currentKeyboardBaseId == first) second else first)
+    }
+
     fun switchKeyboard(to: String) {
         val baseId = resolveBaseKeyboard(to)
         val target = resolveKeyboardId(baseId)

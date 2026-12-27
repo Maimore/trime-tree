@@ -102,6 +102,9 @@ class Keyboard(
     val isLock = selfConfig?.lock ?: false // 切換程序時記憶鍵盤
     val asciiKeyboard: String? = selfConfig?.asciiKeyboard // 英文鍵盤
 
+    /** 键盘在主题里的名字，用于判断当前处于哪套布局。 */
+    val name: String = selfConfig?.name ?: ""
+
     /**
      * The floating card always uses the portrait variant, in both orientations,
      * so its default layout matches the docked portrait keyboard.
