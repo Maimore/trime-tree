@@ -200,7 +200,7 @@
     <string name="create_word">造词</string>
     <string name="create_word_code_hint">编码（小写字母）</string>
     <string name="create_word_word_hint">字词（最多 10 字）</string>
-    <string name="create_word_saved">已存 %1$s，待部署</string>
+    <string name="create_word_saved">已保存，待部署</string>
     <string name="create_word_exists_fmt">已存在：%1$s</string>
     <string name="create_word_empty">请填写字词</string>
     <string name="create_word_too_long">字词最多 10 字</string>
