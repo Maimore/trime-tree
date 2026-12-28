@@ -200,7 +200,7 @@
     <string name="create_word">Create word</string>
     <string name="create_word_code_hint">Code (a-z)</string>
     <string name="create_word_word_hint">Word (max 10)</string>
-    <string name="create_word_saved">Saved to %1$s, takes effect after deploy</string>
+    <string name="create_word_saved">Saved, deploy to apply</string>
     <string name="create_word_exists_fmt">Already exists: %1$s</string>
     <string name="create_word_empty">Enter a word</string>
     <string name="create_word_too_long">Max 10 characters</string>
