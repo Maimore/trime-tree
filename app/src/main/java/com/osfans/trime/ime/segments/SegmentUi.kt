@@ -7,9 +7,13 @@ package com.osfans.trime.ime.segments
 
 import android.content.Context
 import android.content.res.ColorStateList
+import android.graphics.drawable.Drawable
+import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.StateListDrawable
 import android.view.ViewOutlineProvider
+import androidx.core.graphics.ColorUtils
 import com.google.android.flexbox.FlexboxLayoutManager
+import com.osfans.trime.R
 import com.osfans.trime.data.theme.Theme
 import com.osfans.trime.data.theme.ThemeScope
 import com.osfans.trime.ime.keyboard.GestureFrame
@@ -36,32 +40,46 @@ class SegmentUi(override val ctx: Context, private val scope: ThemeScope) : Ui {
             setTextColor(textColorStates())
         }
 
-    private fun textColorStates(): ColorStateList = ColorStateList(
-        arrayOf(
-            intArrayOf(-android.R.attr.state_selected),
-            intArrayOf(android.R.attr.state_selected),
-        ),
-        intArrayOf(
-            scope.colors.keyTextColor,
-            scope.colors.hilitedKeyTextColor,
-        ),
-    )
+    /** 主题里高亮色与常态色相同时，退化成“强调色浅底”，否则选中根本看不出来。 */
+    private fun textColorStates(): ColorStateList {
+        val normal = scope.colors.keyTextColor
+        val hilited = scope.colors.hilitedKeyTextColor
+        return ColorStateList(
+            arrayOf(
+                intArrayOf(-android.R.attr.state_selected),
+                intArrayOf(android.R.attr.state_selected),
+            ),
+            intArrayOf(
+                normal,
+                if (hilited == normal) accentArgb() else hilited,
+            ),
+        )
+    }
+
+    private fun accentArgb(): Int = ctx.getColor(R.color.colorAccent)
 
     private fun rootBackground(): StateListDrawable = StateListDrawable().apply {
-        addState(
-            intArrayOf(-android.R.attr.state_selected),
-            scope.decorDrawable(
-                "key_back_color",
-                cornerRadius = ctx.dp(theme.style.roundCorner),
-            ),
-        )
+        val radius = ctx.dp(theme.style.roundCorner)
+        val normal = scope.decorDrawable("key_back_color", cornerRadius = radius)
+        val hilited = scope.decorDrawable("hilited_key_back_color", cornerRadius = radius)
+        addState(intArrayOf(-android.R.attr.state_selected), normal)
         addState(
             intArrayOf(android.R.attr.state_selected),
-            scope.decorDrawable(
-                "hilited_key_back_color",
-                cornerRadius = ctx.dp(theme.style.roundCorner),
-            ),
+            if (hilited != null && !sameColor(hilited, normal)) {
+                hilited
+            } else {
+                GradientDrawable().apply {
+                    cornerRadius = radius.toFloat()
+                    setColor(ColorUtils.setAlphaComponent(accentArgb(), 0x40))
+                }
+            },
         )
+    }
+
+    private fun sameColor(a: Drawable, b: Drawable?): Boolean {
+        val ca = (a as? GradientDrawable)?.color?.defaultColor ?: return false
+        val cb = (b as? GradientDrawable)?.color?.defaultColor ?: return false
+        return ca == cb
     }
 
     override val root = GestureFrame(ctx).apply {
