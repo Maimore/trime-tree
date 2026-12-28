@@ -43,6 +43,8 @@ class CandidateActionPopup(
     private val positionView: View? = null,
     /** 相对 [positionView] 的条目矩形：left、top、width、height。 */
     private val positionOffset: IntArray? = null,
+    /** 确认类浮层用：信息行放在操作行上方。 */
+    private val infoAboveActions: Boolean = false,
 ) {
     class Action(
         val labelRes: Int,
@@ -181,11 +183,20 @@ class CandidateActionPopup(
         // 卡片由窗口背景画，这里只留 [CARD_INSET_DP]，
         // 方角的按压高亮才不会压到窗口圆角上（系统菜单同一个手法）。
         setPadding(dp(CARD_INSET_DP), dp(CARD_INSET_DP), dp(CARD_INSET_DP), dp(CARD_INSET_DP))
-        actions.forEach { addView(actionRow(it)) }
-        if (info.isNotEmpty()) {
-            addView(divider(dp(5)))
+        val infoBlock = {
             info.forEach { (labelRes, value) ->
-                addView(infoRow(context.getString(labelRes), value))
+                addView(infoRow(if (labelRes == 0) "" else context.getString(labelRes), value))
+            }
+        }
+        if (info.isNotEmpty() && infoAboveActions) {
+            // 确认类卡片：文字与按钮之间不画分隔线
+            infoBlock()
+            actions.forEach { addView(actionRow(it)) }
+        } else {
+            actions.forEach { addView(actionRow(it)) }
+            if (info.isNotEmpty()) {
+                addView(divider(dp(5)))
+                infoBlock()
             }
         }
     }
@@ -193,16 +204,19 @@ class CandidateActionPopup(
     private fun infoRow(label: String, value: String): View = LinearLayout(context).apply {
         orientation = LinearLayout.HORIZONTAL
         setPadding(dp(14), dp(4), dp(14), dp(18))
-        addView(
-            TextView(context).apply {
-                text = label
-                typeface = infoTypeface
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
-                setTextColor(secondaryColor)
-                setPadding(0, dp(2), 0, 0)
-                layoutParams = LinearLayout.LayoutParams(dp(LABEL_WIDTH_DP), ViewGroup.LayoutParams.WRAP_CONTENT)
-            },
-        )
+        if (label.isNotEmpty()) {
+            addView(
+                TextView(context).apply {
+                    text = label
+                    typeface = infoTypeface
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                    setTextColor(secondaryColor)
+                    setPadding(0, dp(2), 0, 0)
+                    layoutParams =
+                        LinearLayout.LayoutParams(dp(LABEL_WIDTH_DP), ViewGroup.LayoutParams.WRAP_CONTENT)
+                },
+            )
+        }
         addView(
             TextView(context).apply {
                 text = value
@@ -247,13 +261,16 @@ class CandidateActionPopup(
             dismiss()
             action.onClick()
         }
-        addView(
-            ImageView(context).apply {
-                setImageResource(action.iconRes)
-                ImageViewCompat.setImageTintList(this, ColorStateList.valueOf(itemTextColor))
-                layoutParams = LinearLayout.LayoutParams(dp(ICON_DP), dp(ICON_DP)).apply { marginEnd = dp(8) }
-            },
-        )
+        if (action.iconRes != 0) {
+            addView(
+                ImageView(context).apply {
+                    setImageResource(action.iconRes)
+                    ImageViewCompat.setImageTintList(this, ColorStateList.valueOf(itemTextColor))
+                    layoutParams =
+                        LinearLayout.LayoutParams(dp(ICON_DP), dp(ICON_DP)).apply { marginEnd = dp(8) }
+                },
+            )
+        }
         addView(
             TextView(context).apply {
                 setText(action.labelRes)
