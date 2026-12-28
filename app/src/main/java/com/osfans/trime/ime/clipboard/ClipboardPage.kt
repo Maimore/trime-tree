@@ -5,9 +5,13 @@
 
 package com.osfans.trime.ime.clipboard
 
+import android.app.AlertDialog
+import android.content.Context
 import android.content.Intent
 import android.graphics.Typeface
+import android.util.TypedValue
 import android.view.ContextThemeWrapper
+import android.widget.TextView
 import androidx.lifecycle.lifecycleScope
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
@@ -19,7 +23,6 @@ import com.osfans.trime.data.clip.FavoriteHelper
 import com.osfans.trime.data.prefs.AppPrefs
 import com.osfans.trime.data.theme.Theme
 import com.osfans.trime.data.theme.ThemeScope
-import com.osfans.trime.ime.core.CandidateActionPopup
 import com.osfans.trime.ime.core.FloatingUiScale
 import com.osfans.trime.ime.core.InputTabLayout
 import com.osfans.trime.ime.core.TrimeInputMethodService
@@ -51,6 +54,10 @@ class ClipboardPage(di: DI, private val initialTab: Int = 0) : InputPage(di) {
     private val navigator: InputNavigator by instance()
     private val scope: ThemeScope by instance()
     private val theme: Theme get() = scope.theme
+
+    // 对话框用 App 主题，才能拿到 colorAccent 与统一的卡片底色
+    private val themedDialogContext: Context
+        get() = ContextThemeWrapper(context, R.style.Theme_TrimeAppTheme)
 
     private lateinit var clipboardLayout: ClipboardLayout
     private lateinit var clipboardPagesAdapter: ClipboardPagesAdapter
@@ -245,29 +252,24 @@ class ClipboardPage(di: DI, private val initialTab: Int = 0) : InputPage(di) {
         service.startActivity(chooser)
     }
 
-    private var deleteConfirmPopup: CandidateActionPopup? = null
-
+    /** 与编辑/造词窗同一套卡片：10dp 圆角 + 同一底色，版式仍是一句话 + 右下 取消/确定。 */
     private fun promptDeleteAll(action: suspend () -> Unit) {
-        deleteConfirmPopup?.dismiss()
-        val popup = CandidateActionPopup(
-            // 输入法 Context 挂着系统设置页主题，取不到 App 的浮层配色
-            context = ContextThemeWrapper(context, R.style.Theme_TrimeAppTheme),
-            anchor = clipboardLayout.titleUi.deleteAllButton,
-            info = listOf(0 to context.getString(R.string.ask_to_delete_all)),
-            actions = listOf(
-                CandidateActionPopup.Action(R.string.cancel, 0) {},
-                CandidateActionPopup.Action(R.string.ok, 0) {
-                    service.lifecycleScope.launch {
-                        action()
-                    }
-                },
-            ),
-            preferBelow = true,
-            infoAboveActions = true,
+        val dialog = AlertDialog.Builder(themedDialogContext)
+            .setMessage(R.string.ask_to_delete_all)
+            .setPositiveButton(R.string.ok) { _, _ ->
+                service.lifecycleScope.launch {
+                    action()
+                }
+            }.setNegativeButton(R.string.cancel, null)
+            .create()
+        dialog.window?.setBackgroundDrawable(
+            themedDialogContext.getDrawable(R.drawable.bg_dialog_card),
         )
-        popup.onDismiss = { deleteConfirmPopup = null }
-        deleteConfirmPopup = popup
-        popup.show()
+        dialog.setOnShowListener {
+            dialog.findViewById<TextView>(android.R.id.message)
+                ?.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
+        }
+        service.showDialog(dialog)
     }
 
     private fun configureTab(
