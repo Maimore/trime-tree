@@ -11,6 +11,7 @@ import android.content.Intent
 import android.graphics.Typeface
 import android.util.TypedValue
 import android.view.ContextThemeWrapper
+import android.view.ViewGroup
 import android.widget.TextView
 import androidx.lifecycle.lifecycleScope
 import androidx.paging.Pager
@@ -55,9 +56,9 @@ class ClipboardPage(di: DI, private val initialTab: Int = 0) : InputPage(di) {
     private val scope: ThemeScope by instance()
     private val theme: Theme get() = scope.theme
 
-    // 对话框用 App 主题，才能拿到 colorAccent 与统一的卡片底色
+    // 与编辑/造词窗同一个对话框主题，卡片底色、按钮色才一致
     private val themedDialogContext: Context
-        get() = ContextThemeWrapper(context, R.style.Theme_TrimeAppTheme)
+        get() = ContextThemeWrapper(context, R.style.Theme_DialogTheme)
 
     private lateinit var clipboardLayout: ClipboardLayout
     private lateinit var clipboardPagesAdapter: ClipboardPagesAdapter
@@ -252,7 +253,7 @@ class ClipboardPage(di: DI, private val initialTab: Int = 0) : InputPage(di) {
         service.startActivity(chooser)
     }
 
-    /** 与编辑/造词窗同一套卡片：10dp 圆角 + 同一底色，版式仍是一句话 + 右下 取消/确定。 */
+    /** 与编辑/造词窗同一套卡片：同一对话框主题、同一圆角背景、同一左右留白。 */
     private fun promptDeleteAll(action: suspend () -> Unit) {
         val dialog = AlertDialog.Builder(themedDialogContext)
             .setMessage(R.string.ask_to_delete_all)
@@ -262,9 +263,16 @@ class ClipboardPage(di: DI, private val initialTab: Int = 0) : InputPage(di) {
                 }
             }.setNegativeButton(R.string.cancel, null)
             .create()
-        dialog.window?.setBackgroundDrawable(
-            themedDialogContext.getDrawable(R.drawable.bg_dialog_card),
-        )
+        val metrics = themedDialogContext.resources.displayMetrics
+        // 编辑窗两侧各留 36dp，这里按同一数值收窄，宽度才一致
+        val sideInset = (36 * metrics.density).toInt()
+        dialog.window?.apply {
+            setBackgroundDrawable(themedDialogContext.getDrawable(R.drawable.bg_dialog_card))
+            setLayout(
+                metrics.widthPixels - sideInset * 2,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+            )
+        }
         dialog.setOnShowListener {
             dialog.findViewById<TextView>(android.R.id.message)
                 ?.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
