@@ -123,9 +123,12 @@ class ClipEditActivity : Activity() {
             when (result) {
                 is UserPhraseStore.Result.Saved -> {
                     if (!continueAfter) {
-                        val saved =
-                            getString(R.string.create_word_saved, UserPhraseStore.dictName(schemaId))
-                        Toast.makeText(this@ClipEditActivity, saved, Toast.LENGTH_SHORT).show()
+                        // 词库名已在窗口的“写入 xxx”行常驻显示，toast 只留结论，避免被系统截断
+                        Toast.makeText(
+                            this@ClipEditActivity,
+                            R.string.create_word_saved,
+                            Toast.LENGTH_SHORT,
+                        ).show()
                         finish()
                         return@launch
                     }
