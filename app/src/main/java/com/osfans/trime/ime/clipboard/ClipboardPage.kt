@@ -5,13 +5,17 @@
 
 package com.osfans.trime.ime.clipboard
 
-import android.app.AlertDialog
+import android.app.Dialog
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color
 import android.graphics.Typeface
-import android.util.TypedValue
+import android.graphics.drawable.ColorDrawable
 import android.view.ContextThemeWrapper
+import android.view.Gravity
 import android.view.ViewGroup
+import android.view.Window
+import android.widget.Button
 import android.widget.TextView
 import androidx.lifecycle.lifecycleScope
 import androidx.paging.Pager
@@ -253,29 +257,25 @@ class ClipboardPage(di: DI, private val initialTab: Int = 0) : InputPage(di) {
         service.startActivity(chooser)
     }
 
-    /** 与编辑/造词窗同一套卡片：同一对话框主题、同一圆角背景、同一左右留白。 */
+    /** 与编辑/造词窗同一张卡片：布局里定 36dp 留白，不走对话框自己的宽度计算，第一帧即最终宽度。 */
     private fun promptDeleteAll(action: suspend () -> Unit) {
-        val dialog = AlertDialog.Builder(themedDialogContext)
-            .setMessage(R.string.ask_to_delete_all)
-            .setPositiveButton(R.string.ok) { _, _ ->
-                service.lifecycleScope.launch {
-                    action()
-                }
-            }.setNegativeButton(R.string.cancel, null)
-            .create()
-        val metrics = themedDialogContext.resources.displayMetrics
-        // 编辑窗两侧各留 36dp，这里按同一数值收窄，宽度才一致
-        val sideInset = (36 * metrics.density).toInt()
+        val ctx = themedDialogContext
+        val view = LayoutInflater.from(ctx).inflate(R.layout.dialog_confirm, null)
+        view.findViewById<TextView>(R.id.confirm_message).setText(R.string.ask_to_delete_all)
+        val dialog = Dialog(ctx)
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
+        dialog.setContentView(view)
         dialog.window?.apply {
-            setBackgroundDrawable(themedDialogContext.getDrawable(R.drawable.bg_dialog_card))
-            setLayout(
-                metrics.widthPixels - sideInset * 2,
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-            )
+            setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+            setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            setGravity(Gravity.CENTER)
         }
-        dialog.setOnShowListener {
-            dialog.findViewById<TextView>(android.R.id.message)
-                ?.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
+        view.findViewById<Button>(R.id.confirm_cancel).setOnClickListener { dialog.dismiss() }
+        view.findViewById<Button>(R.id.confirm_ok).setOnClickListener {
+            dialog.dismiss()
+            service.lifecycleScope.launch {
+                action()
+            }
         }
         service.showDialog(dialog)
     }
