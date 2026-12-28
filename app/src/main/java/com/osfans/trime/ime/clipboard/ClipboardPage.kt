@@ -5,9 +5,9 @@
 
 package com.osfans.trime.ime.clipboard
 
-import android.app.AlertDialog
 import android.content.Intent
 import android.graphics.Typeface
+import android.view.ContextThemeWrapper
 import androidx.lifecycle.lifecycleScope
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
@@ -19,6 +19,7 @@ import com.osfans.trime.data.clip.FavoriteHelper
 import com.osfans.trime.data.prefs.AppPrefs
 import com.osfans.trime.data.theme.Theme
 import com.osfans.trime.data.theme.ThemeScope
+import com.osfans.trime.ime.core.CandidateActionPopup
 import com.osfans.trime.ime.core.FloatingUiScale
 import com.osfans.trime.ime.core.InputTabLayout
 import com.osfans.trime.ime.core.TrimeInputMethodService
@@ -244,17 +245,29 @@ class ClipboardPage(di: DI, private val initialTab: Int = 0) : InputPage(di) {
         service.startActivity(chooser)
     }
 
+    private var deleteConfirmPopup: CandidateActionPopup? = null
+
     private fun promptDeleteAll(action: suspend () -> Unit) {
-        val dialog = AlertDialog.Builder(context)
-            .setTitle(R.string.delete_all)
-            .setMessage(R.string.ask_to_delete_all)
-            .setPositiveButton(R.string.ok) { _, _ ->
-                service.lifecycleScope.launch {
-                    action()
-                }
-            }.setNegativeButton(R.string.cancel, null)
-            .create()
-        service.showDialog(dialog)
+        deleteConfirmPopup?.dismiss()
+        val popup = CandidateActionPopup(
+            // 输入法 Context 挂着系统设置页主题，取不到 App 的浮层配色
+            context = ContextThemeWrapper(context, R.style.Theme_TrimeAppTheme),
+            anchor = clipboardLayout.titleUi.deleteAllButton,
+            info = listOf(0 to context.getString(R.string.ask_to_delete_all)),
+            actions = listOf(
+                CandidateActionPopup.Action(R.string.cancel, 0) {},
+                CandidateActionPopup.Action(R.string.ok, 0) {
+                    service.lifecycleScope.launch {
+                        action()
+                    }
+                },
+            ),
+            preferBelow = true,
+            infoAboveActions = true,
+        )
+        popup.onDismiss = { deleteConfirmPopup = null }
+        deleteConfirmPopup = popup
+        popup.show()
     }
 
     private fun configureTab(
