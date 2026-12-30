@@ -151,18 +151,29 @@ class CandidateActionPopup(
         val itemLeft = baseLocation[0] + (positionOffset?.getOrNull(0) ?: 0)
         val itemTop = baseLocation[1] + (positionOffset?.getOrNull(1) ?: 0)
         val itemHeight = positionOffset?.getOrNull(3) ?: anchor.height
-        val fitsBelow = itemTop + itemHeight + height + dp(8) <= metrics.heightPixels
+        // 以锚点所在窗口的可见矩形为边界：横屏输入法窗口只占屏幕一侧，
+        // 用全屏尺寸定位会把菜单放到窗口外，被窗口边界裁掉。
+        val host = base.rootView
+        val hostLocation = IntArray(2)
+        host.getLocationOnScreen(hostLocation)
+        val inset = dp(8)
+        val winLeft = (hostLocation[0] + inset).coerceAtLeast(inset)
+        val winTop = (hostLocation[1] + inset).coerceAtLeast(inset)
+        val winRight = (hostLocation[0] + host.width - inset).coerceAtMost(metrics.widthPixels - inset)
+        val winBottom = (hostLocation[1] + host.height - inset).coerceAtMost(metrics.heightPixels - inset)
+        val spaceAbove = itemTop - winTop
+        val spaceBelow = winBottom - (itemTop + itemHeight)
         val top =
             when {
                 // 列表项：先放条目下方，放不下再往上，都不压住本行
-                preferBelow -> if (fitsBelow) itemTop + itemHeight else itemTop - height
+                preferBelow -> if (spaceBelow >= height) itemTop + itemHeight else itemTop - height
                 // 候选栏贴着键盘上方，默认往上弹；上方放不下才往下
-                itemTop >= height + dp(4) -> itemTop - height
+                spaceAbove >= height -> itemTop - height
                 else -> itemTop + itemHeight
             }
-        val maxLeft = (metrics.widthPixels - width - dp(8)).coerceAtLeast(dp(8))
-        val left = itemLeft.coerceIn(dp(8), maxLeft)
-        window.showAsDropDown(base, left - baseLocation[0], top - (baseLocation[1] + base.height))
+        val clampedTop = top.coerceIn(winTop, (winBottom - height).coerceAtLeast(winTop))
+        val clampedLeft = itemLeft.coerceIn(winLeft, (winRight - width).coerceAtLeast(winLeft))
+        window.showAsDropDown(base, clampedLeft - baseLocation[0], clampedTop - (baseLocation[1] + base.height))
         popup = window
     }
 

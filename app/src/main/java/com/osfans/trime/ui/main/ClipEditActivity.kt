@@ -256,11 +256,11 @@ class ClipEditActivity : Activity() {
             return true
         }
 
-        /** 竖屏：屏高 30%（1080×2340 下 702px / 255dp），底边离键盘顶约 253px */
-        private const val PORTRAIT_TOP_RATIO = 0.30f
+        /** 竖屏：屏高 24%，上移让底边与键盘顶留出间隙（造词/编辑窗变高后 30% 会压到键盘） */
+        private const val PORTRAIT_TOP_RATIO = 0.24f
 
-        /** 横屏：屏高 15%（2340×1080 下 162px / 59dp），偏上不压键盘 */
-        private const val LANDSCAPE_TOP_RATIO = 0.15f
+        /** 横屏：屏高 12%，偏上不压键盘 */
+        private const val LANDSCAPE_TOP_RATIO = 0.12f
 
         /** 横屏：水平居中于左半屏，相对居中基线左移 25% 屏宽（2340 下 585px） */
         private const val LANDSCAPE_X_RATIO = -0.25f
