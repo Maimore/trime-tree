@@ -47,6 +47,7 @@ import splitties.views.dsl.core.matchParent
 import splitties.views.dsl.core.view
 import splitties.views.dsl.core.wrapContent
 import splitties.views.dsl.recyclerview.recyclerView
+import timber.log.Timber
 
 @SuppressLint("ViewConstructor")
 class LiquidLayout(
@@ -79,6 +80,10 @@ class LiquidLayout(
     }
 
     private val fixedKeyNames: List<String> get() = theme.liquidKeyboard.fixedKeyBar.keys
+
+    /** 固定键栏的单键高度（px）：主题未给 liquid keyboard 的 key_height 时退回主键盘键高。 */
+    private val fixedKeyHeight: Int
+        get() = context.dp(theme.liquidKeyboard.keyHeight.takeIf { it > 0 } ?: theme.style.keyHeight)
 
     private val isVerticalBar: Boolean
         get() =
@@ -116,6 +121,7 @@ class LiquidLayout(
     private val fixedKeyBar =
         constraintLayout {
             val names = fixedKeyNames
+            Timber.i("fixedKeyBar: keys=%d height=%d", names.size, fixedKeyHeight)
             if (names.isNotEmpty()) {
                 val barWidth = fixedKeyKeyboard.allowedWidth
                 val btns =
@@ -173,6 +179,8 @@ class LiquidLayout(
                                 btn,
                                 lParams(matchConstraints, matchConstraints) {
                                     horizontalWeight = 1f
+                                    topOfParent()
+                                    bottomOfParent()
                                     if (i == 0) {
                                         startOfParent()
                                     } else {
@@ -220,7 +228,7 @@ class LiquidLayout(
                 )
                 add(
                     fixedKeyBar,
-                    lParams(matchConstraints, wrapContent) {
+                    lParams(matchConstraints, fixedKeyHeight) {
                         centerHorizontally()
                         topOfParent()
                         bottomToTopOf(root)
@@ -239,7 +247,7 @@ class LiquidLayout(
                 )
                 add(
                     fixedKeyBar,
-                    lParams(matchConstraints, wrapContent) {
+                    lParams(matchConstraints, fixedKeyHeight) {
                         centerHorizontally()
                         topToBottomOf(root)
                         bottomOfParent()
