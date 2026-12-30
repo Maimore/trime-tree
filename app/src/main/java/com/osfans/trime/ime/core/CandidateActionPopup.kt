@@ -27,7 +27,7 @@ import com.osfans.trime.util.roundedRippleDrawable
  * 候选长按菜单：上面是单字的只读信息（五笔/拼音），下面是各项操作。
  * 用自定义 PopupWindow 而不是 PopupMenu，因为后者的标题固定单行，信息行放不下。
  *
- * 外观按 M3 菜单：4dp 圆角 + surfaceContainer 底色 + 3dp 窗口级阴影
+ * 外观按 M3 菜单：10dp 圆角 + surfaceContainer 底色 + 3dp 窗口级阴影
  * （阴影只能交给窗口，View 级 elevation 会被窗口边界裁掉），行高 48dp。
  */
 class CandidateActionPopup(
@@ -62,6 +62,14 @@ class CandidateActionPopup(
     /** M3 菜单容器色，与 Compose 侧 surfaceContainer 同一资源。 */
     private val containerColor = ContextCompat.getColor(context, R.color.m3_surface_container)
     private val itemTextColor = ContextCompat.getColor(context, R.color.m3_on_surface)
+
+    /** 注释区上方的分隔线：onSurface 12% alpha，与 M3 菜单的分隔线同观感。 */
+    private val dividerColor = Color.argb(
+        0x1F,
+        Color.red(itemTextColor),
+        Color.green(itemTextColor),
+        Color.blue(itemTextColor),
+    )
 
     /** 行高按截图比例定死：系统菜单那套 64dp 太松，收在 48dp。 */
     private val rowHeight = dp(ROW_HEIGHT_DP)
@@ -194,7 +202,7 @@ class CandidateActionPopup(
         } else {
             actions.forEach { addView(actionRow(it)) }
             if (info.isNotEmpty()) {
-                addView(spacer(8))
+                addView(divider(dp(5)))
                 infoBlock()
             }
         }
@@ -231,11 +239,17 @@ class CandidateActionPopup(
         )
     }
 
-    private fun spacer(height: Int): View = View(context).apply {
+    private fun divider(verticalMargin: Int): View = View(context).apply {
+        setBackgroundColor(dividerColor)
         layoutParams = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
-            dp(height),
-        )
+            dp(1),
+        ).apply {
+            topMargin = verticalMargin
+            bottomMargin = verticalMargin
+            marginStart = dp(12)
+            marginEnd = dp(12)
+        }
     }
 
     private fun actionRow(action: Action): View = LinearLayout(context).apply {
@@ -278,7 +292,7 @@ class CandidateActionPopup(
         const val MAX_WIDTH_DP = 200
         const val LABEL_WIDTH_DP = 32
         const val ROW_HEIGHT_DP = 48
-        const val CORNER_DP = 4
+        const val CORNER_DP = 10
         const val ICON_DP = 24
         const val ELEVATION_DP = 3
         const val CARD_INSET_DP = 2
