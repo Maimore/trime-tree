@@ -49,7 +49,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.osfans.trime.R
 import com.osfans.trime.core.data.DataManager
-import com.osfans.trime.core.data.DataStorageMode
 import com.osfans.trime.core.data.UserDataManager
 import com.osfans.trime.daemon.RimeDaemon
 import com.osfans.trime.data.prefs.AppPrefs
@@ -73,9 +72,6 @@ import kotlinx.parcelize.Parcelize
 
 @Parcelize
 private sealed interface ProfileDialog : Parcelable {
-    @Parcelize
-    data object StorageMode : ProfileDialog
-
     @Parcelize
     data object ExternalSyncFolderPrompt : ProfileDialog
 
@@ -122,7 +118,6 @@ fun ProfileSettingsScreen(
         }
     }
 
-    val storageMode = remember(version) { prefs.dataStorageMode.getValue() }
     val externalRimeDir = remember(version) { prefs.externalRimeTreeUri.getValue() }
     val backgroundSync = remember(version) { prefs.periodicBackgroundSync.getValue() }
     val syncInterval = remember(version) { prefs.periodicBackgroundSyncInterval.getValue() }
@@ -132,7 +127,6 @@ fun ProfileSettingsScreen(
 
     fun cancelExternalSyncSetup() {
         pendingExternalSyncSetup = false
-        prefs.dataStorageMode.setValue(DataStorageMode.APP_STORAGE)
     }
 
     fun pickDataPath() {
@@ -204,19 +198,10 @@ fun ProfileSettingsScreen(
         item {
             SettingsSection(title = stringResource(R.string.storage)) {
                 SettingsClickItem(
-                    title = stringResource(R.string.data_storage_mode),
-                    summary = stringResource(storageMode.stringRes),
-                    icon = R.drawable.ic_sym_storage_24,
-                    showChevron = false,
-                    onClick = { dialog = ProfileDialog.StorageMode },
-                )
-                SettingsDivider()
-                SettingsClickItem(
                     title = stringResource(R.string.user_data_dir),
                     summary = dataPathSummaryText,
                     icon = R.drawable.ic_sym_folder_open_24,
                     showChevron = false,
-                    enabled = storageMode == DataStorageMode.EXTERNAL_SYNC,
                     onClick = { dialog = ProfileDialog.ChangeDataPath },
                 )
             }
@@ -286,30 +271,6 @@ fun ProfileSettingsScreen(
     loading?.let { LoadingDialog(stringResource(it)) }
 
     when (val current = dialog) {
-        ProfileDialog.StorageMode -> {
-            val modes = DataStorageMode.entries
-            SingleChoiceDialog(
-                title = stringResource(R.string.data_storage_mode),
-                entries = modes.map { stringResource(it.stringRes) },
-                selectedIndex = modes.indexOf(storageMode),
-                emptyMessage = stringResource(R.string.no_options_to_select),
-                onSelect = { index ->
-                    val mode = modes[index]
-                    val oldMode = prefs.dataStorageMode.getValue()
-                    prefs.dataStorageMode.setValue(mode)
-                    dialog = null
-                    if (
-                        oldMode == DataStorageMode.APP_STORAGE &&
-                        mode == DataStorageMode.EXTERNAL_SYNC &&
-                        !UserDataManager.hasExternalAccess()
-                    ) {
-                        dialog = ProfileDialog.ExternalSyncFolderPrompt
-                    }
-                },
-                onDismiss = { dialog = null },
-            )
-        }
-
         ProfileDialog.ExternalSyncFolderPrompt -> AlertDialog(
             onDismissRequest = {
                 dialog = null
