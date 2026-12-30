@@ -38,6 +38,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
         android:name="com.osfans.trime.TrimeApplication"
         android:allowBackup="true"
         android:icon="@mipmap/ic_app_icon"
+        android:requestLegacyExternalStorage="true"
         android:label="@string/trime_app_name"
         android:theme="@style/Theme.TrimeAppTheme"
         android:enableOnBackInvokedCallback="true"
