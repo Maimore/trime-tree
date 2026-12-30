@@ -148,6 +148,7 @@ class SetupActivity : AppCompatActivity() {
     }
 
     private fun completeSetup() {
+        AppPrefs.defaultInstance().profile.setupCompleted.setValue(true)
         startActivity<MainActivity>()
         finish()
     }
@@ -156,7 +157,8 @@ class SetupActivity : AppCompatActivity() {
         mainHandler.removeCallbacks(clearSuppressReminder)
         val suppressReminder = suppressReminderOnce
         suppressReminderOnce = false
-        if (!suppressReminder && !isFinishing && !isChangingConfigurations && SetupPage.hasUndonePage()) {
+        val shouldRemind = !setupCompleted() && SetupPage.hasUndonePage()
+        if (!suppressReminder && !isFinishing && !isChangingConfigurations && shouldRemind) {
             val showNotification =
                 Runnable {
                     if (!isFinishing && !isDestroyed && SetupPage.hasUndonePage()) {
@@ -226,7 +228,9 @@ class SetupActivity : AppCompatActivity() {
         private const val SUPPRESS_REMINDER_MS = 1000L
         const val STORAGE_PERMISSION_REQUEST = 0x51
 
-        fun shouldShowUp() = !shown && SetupPage.hasUndonePage()
+        private fun setupCompleted() = AppPrefs.defaultInstance().profile.setupCompleted.getValue()
+
+        fun shouldShowUp() = !shown && !setupCompleted() && SetupPage.hasUndonePage()
     }
 }
 
