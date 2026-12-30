@@ -73,9 +73,9 @@ object M3Colors {
         }
     }
 
-    /** 弹窗卡片：28dp 圆角 + 外层 4dp 内缩画窗口阴影。 */
+    /** 弹窗卡片：20dp 圆角 + 外层 4dp 内缩画窗口阴影。 */
     fun card(context: Context): Drawable {
-        val radius = 28 * context.resources.displayMetrics.density
+        val radius = 20 * context.resources.displayMetrics.density
         val color = containerHigh(context)
         val shape = {
             GradientDrawable().apply {

@@ -5,13 +5,13 @@
   SPDX-License-Identifier: GPL-3.0-or-later
   -->
 
-<!-- 编辑/造词/确认窗背景：M3 弹窗容器 28dp 圆角 + surfaceContainerHigh；
+<!-- 编辑/造词/确认窗背景：M3 弹窗容器 20dp 圆角 + surfaceContainerHigh；
      外层内缩 4dp 让系统按此 drawable 画窗口阴影。 -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape android:shape="rectangle">
             <solid android:color="@color/m3_surface_container_high" />
-            <corners android:radius="28dp" />
+            <corners android:radius="20dp" />
         </shape>
     </item>
     <item
@@ -21,7 +21,7 @@
         android:bottom="4dp">
         <shape android:shape="rectangle">
             <solid android:color="@color/m3_surface_container_high" />
-            <corners android:radius="28dp" />
+            <corners android:radius="20dp" />
         </shape>
     </item>
 </layer-list>

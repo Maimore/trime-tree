@@ -5,7 +5,7 @@
   ~ SPDX-License-Identifier: GPL-3.0-or-later
   -->
 
-<!-- 一句话确认窗：与编辑/造词窗同一张卡片（bg_dialog_card 28dp 圆角 + surfaceContainerHigh），
+<!-- 一句话确认窗：与编辑/造词窗同一张卡片（bg_dialog_card 20dp 圆角 + surfaceContainerHigh），
      左右 36dp 留白由布局控制，不再依赖对话框自己的宽度计算。 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
