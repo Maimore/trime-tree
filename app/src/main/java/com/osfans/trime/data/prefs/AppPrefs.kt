@@ -681,13 +681,13 @@ class AppPrefs(
             icon = R.drawable.ic_sym_output_24,
             section = R.string.section_rules,
         ) { clipboardListening.getValue() }
-        // 和「剪贴板历史上限」保持同一种样式（数字输入对话框），不走滑块
+        // 放在「剪贴板历史上限」下面同一张卡里，样式一致（数字输入对话框），不走滑块
         val draftMaxSize = int(
             R.string.draft_max_size,
             DRAFT_MAX_SIZE,
             10,
             icon = R.drawable.ic_sym_numbers_24,
-            section = R.string.section_rules,
+            section = R.string.section_history,
         )
     }
 
