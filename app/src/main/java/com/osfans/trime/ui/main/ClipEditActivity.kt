@@ -22,6 +22,7 @@ import com.osfans.trime.data.clip.FavoriteHelper
 import com.osfans.trime.data.userdict.UserPhraseStore
 import com.osfans.trime.databinding.ActivityClipEditBinding
 import com.osfans.trime.databinding.ActivityCreateWordBinding
+import com.osfans.trime.ui.theme.M3Colors
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
@@ -48,6 +49,7 @@ class ClipEditActivity : Activity() {
         current = WeakReference(this)
         setFinishOnTouchOutside(true)
         applyWindowOffset()
+        window.setBackgroundDrawable(M3Colors.card(this))
         val type = intent.getStringExtra(CLIP_TYPE)
         clipType = type
         if (type == CREATE_WORD) {
@@ -59,6 +61,7 @@ class ClipEditActivity : Activity() {
                     createWordContinue.setOnClickListener { submitWord(this, true) }
                 }
             setContentView(binding.root)
+            styleWordWindow(binding)
             binding.createWordTarget.text = getString(R.string.create_word_target_fmt, UserPhraseStore.dictName(""))
             rimeConnection.launchOnReady { rime ->
                 val id = runCatching { rime.selectedSchemaId() }.getOrNull().orEmpty()
@@ -78,8 +81,25 @@ class ClipEditActivity : Activity() {
                 clipEditOk.setOnClickListener { finishEditing() }
             }
         setContentView(binding.root)
+        styleClipWindow(binding)
         inputMethodManager.showSoftInput(editText, 0)
         processIntent(intent)
+    }
+
+    /** 输入框描边与按钮强调色跟随动态取色，其余文字色留在资源里。 */
+    private fun styleWordWindow(binding: ActivityCreateWordBinding) {
+        binding.createWordCode.background = M3Colors.textField(this)
+        binding.createWordText.background = M3Colors.textField(this)
+        val accent = M3Colors.primary(this)
+        binding.createWordContinue.setTextColor(accent)
+        binding.createWordDone.setTextColor(accent)
+    }
+
+    private fun styleClipWindow(binding: ActivityClipEditBinding) {
+        binding.clipEditText.background = M3Colors.textField(this)
+        val accent = M3Colors.primary(this)
+        binding.clipEditCancel.setTextColor(accent)
+        binding.clipEditOk.setTextColor(accent)
     }
 
     private fun applyWindowOffset() {

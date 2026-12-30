@@ -21,6 +21,7 @@ import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.core.widget.ImageViewCompat
 import com.osfans.trime.R
+import com.osfans.trime.ui.theme.M3Colors
 import com.osfans.trime.util.roundedRippleDrawable
 
 /**
@@ -60,7 +61,7 @@ class CandidateActionPopup(
     private val secondaryColor = attrColor(android.R.attr.textColorSecondary, Color.GRAY)
 
     /** M3 菜单容器色，与 Compose 侧 surfaceContainer 同一资源。 */
-    private val containerColor = ContextCompat.getColor(context, R.color.m3_surface_container)
+    private val containerColor = M3Colors.container(context)
     private val itemTextColor = ContextCompat.getColor(context, R.color.m3_on_surface)
 
     /** 注释区上方的分隔线：onSurface 12% alpha，与 M3 菜单的分隔线同观感。 */

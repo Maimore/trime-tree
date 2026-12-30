@@ -14,6 +14,7 @@ import android.graphics.drawable.ColorDrawable
 import android.view.ContextThemeWrapper
 import android.view.Gravity
 import android.view.LayoutInflater
+import android.view.View
 import android.view.ViewGroup
 import android.view.Window
 import android.widget.Button
@@ -23,6 +24,7 @@ import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.map
 import com.osfans.trime.R
+import com.osfans.trime.ui.theme.M3Colors
 import com.osfans.trime.data.clip.ClipboardHelper
 import com.osfans.trime.data.clip.DraftHelper
 import com.osfans.trime.data.clip.FavoriteHelper
@@ -263,6 +265,10 @@ class ClipboardPage(di: DI, private val initialTab: Int = 0) : InputPage(di) {
         val ctx = themedDialogContext
         val view = LayoutInflater.from(ctx).inflate(R.layout.dialog_confirm, null)
         view.findViewById<TextView>(R.id.confirm_message).setText(R.string.ask_to_delete_all)
+        view.findViewById<View>(R.id.confirm_card).background = M3Colors.card(ctx)
+        val accent = M3Colors.primary(ctx)
+        view.findViewById<Button>(R.id.confirm_cancel).setTextColor(accent)
+        view.findViewById<Button>(R.id.confirm_ok).setTextColor(accent)
         val dialog = Dialog(ctx)
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
         dialog.setContentView(view)
