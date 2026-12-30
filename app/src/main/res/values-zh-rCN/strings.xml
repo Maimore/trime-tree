@@ -179,6 +179,8 @@
     <string name="setup__step_three">第 3 步</string>
     <string name="setup__select_data_path_hint">选择<b>同文输入法</b>如何存储 Rime 数据</string>
     <string name="setup__select_data_path">选择外部数据文件夹…</string>
+    <string name="setup__all_files_hint">同文输入法直接读写 <b>/storage/emulated/0/rime</b>，需要「所有文件访问权限」。</string>
+    <string name="setup__grant_all_files">授予所有文件访问权限</string>
     <string name="setup__data_path_imported">数据文件夹导入成功</string>
     <string name="setup__data_path_import_failed">数据文件夹导入失败</string>
     <string name="select_another_directory_to_sync">要改用其他文件夹同步吗？</string>

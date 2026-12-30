@@ -29,13 +29,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -52,18 +50,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.fromHtml
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationCompat
-import androidx.lifecycle.lifecycleScope
 import com.osfans.trime.R
-import com.osfans.trime.core.data.DataStorageMode
-import com.osfans.trime.core.data.UserDataManager
-import com.osfans.trime.data.prefs.AppPrefs
 import com.osfans.trime.ui.common.AppIcon
 import com.osfans.trime.ui.main.MainActivity
 import com.osfans.trime.ui.setup.SetupPage.Companion.firstUndonePage
@@ -72,17 +64,11 @@ import com.osfans.trime.ui.theme.applyPlatformTheme
 import com.osfans.trime.util.appContext
 import com.osfans.trime.util.createNotificationChannel
 import com.osfans.trime.util.startActivity
-import com.osfans.trime.util.toast
-import io.github.whiredplanck.storageaccess.StorageAccess
 import kotlinx.coroutines.launch
 import splitties.systemservices.notificationManager
 
 class SetupActivity : AppCompatActivity() {
-    private val storageAccess = StorageAccess(this)
-    private val prefs = AppPrefs.defaultInstance().profile
-
     private val refreshVersion = mutableIntStateOf(0)
-    private val storageMode = mutableStateOf(prefs.dataStorageMode.getValue())
     private val mainHandler = Handler(Looper.getMainLooper())
     private var pendingNotification: Runnable? = null
     private var suppressReminderOnce = false
@@ -103,12 +89,6 @@ class SetupActivity : AppCompatActivity() {
             TrimeTheme {
                 SetupScreen(
                     refreshVersion = refreshVersion,
-                    mode = storageMode.value,
-                    onModeSelected = { newMode ->
-                        prefs.dataStorageMode.setValue(newMode)
-                        storageMode.value = newMode
-                        refreshVersion.intValue++
-                    },
                     onPageAction = { page ->
                         suppressReminderOnce = true
                         mainHandler.removeCallbacks(clearSuppressReminder)
@@ -129,23 +109,6 @@ class SetupActivity : AppCompatActivity() {
             false,
             imeObserver,
         )
-    }
-
-    fun pickDataPath() {
-        lifecycleScope.launch {
-            val picked = storageAccess.pickDirectory() ?: return@launch
-            runCatching {
-                UserDataManager.persistTreeUri(picked.uri)
-                check(UserDataManager.sync())
-                refreshVersion.intValue++
-                toast(R.string.setup__data_path_imported)
-            }.onFailure {
-                // Keep the picked folder: the user is not forced to pick again, and a folder that
-                // keeps failing makes the deploy path fall back to app-specific storage on its own.
-                refreshVersion.intValue++
-                toast(R.string.setup__data_path_import_failed)
-            }
-        }
     }
 
     private fun completeSetup() {
@@ -188,6 +151,15 @@ class SetupActivity : AppCompatActivity() {
         super.onPause()
     }
 
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray,
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == STORAGE_PERMISSION_REQUEST) refreshVersion.intValue++
+    }
+
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         if (hasFocus) refreshVersion.intValue++
@@ -216,6 +188,7 @@ class SetupActivity : AppCompatActivity() {
         private const val NOTIFY_ID = 87463
         private const val NOTIFY_DELAY_MS = 500L
         private const val SUPPRESS_REMINDER_MS = 1000L
+        const val STORAGE_PERMISSION_REQUEST = 0x51
 
         fun shouldShowUp() = !shown && SetupPage.hasUndonePage()
     }
@@ -224,8 +197,6 @@ class SetupActivity : AppCompatActivity() {
 @Composable
 private fun SetupScreen(
     refreshVersion: MutableIntState,
-    mode: DataStorageMode,
-    onModeSelected: (DataStorageMode) -> Unit,
     onPageAction: (SetupPage) -> Unit,
     onComplete: () -> Unit,
 ) {
@@ -267,7 +238,6 @@ private fun SetupScreen(
             ) { position ->
                 val currentPage = SetupPage.entries[position]
                 val currentDone = remember(recompositionToken, currentPage) { currentPage.isDone() }
-                val currentIsModePage = currentPage == SetupPage.Mode
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
@@ -298,27 +268,6 @@ private fun SetupScreen(
                         textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth(),
                     )
-
-                    if (currentIsModePage) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(top = 16.dp),
-                        ) {
-                            StorageModeOption(
-                                label = stringResource(R.string.sync_from_external),
-                                description = stringResource(R.string.sync_from_external_desc),
-                                selected = mode == DataStorageMode.EXTERNAL_SYNC,
-                                onSelect = { onModeSelected(DataStorageMode.EXTERNAL_SYNC) },
-                            )
-                            StorageModeOption(
-                                label = stringResource(R.string.use_app_specific_storage),
-                                description = stringResource(R.string.use_app_specific_storage_desc),
-                                selected = mode == DataStorageMode.APP_STORAGE,
-                                onSelect = { onModeSelected(DataStorageMode.APP_STORAGE) },
-                            )
-                        }
-                    }
 
                     val showActionButton = !currentDone && currentPage.showActionButton()
                     if (showActionButton) {
@@ -428,44 +377,6 @@ private fun SetupScreen(
                     Text(stringResource(R.string.setup__skip_hint_no))
                 }
             },
-        )
-    }
-}
-
-@Composable
-private fun StorageModeOption(
-    label: String,
-    description: String,
-    selected: Boolean,
-    onSelect: () -> Unit,
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .selectable(
-                selected = selected,
-                onClick = onSelect,
-                role = Role.RadioButton,
-            )
-            .padding(bottom = 12.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            RadioButton(
-                selected = selected,
-                onClick = null,
-                modifier = Modifier.clearAndSetSemantics {},
-            )
-            Text(
-                text = label,
-                style = MaterialTheme.typography.bodyLarge,
-                modifier = Modifier.weight(1f),
-            )
-        }
-        Text(
-            text = description,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(start = 32.dp, end = 4.dp, top = 2.dp),
         )
     }
 }
