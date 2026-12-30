@@ -22,7 +22,7 @@ import kotlin.math.pow
 class Keyboard(
     private val context: Context,
     private val theme: Theme,
-    private val allowedWidth: Int,
+    val allowedWidth: Int,
     selfConfig: TextKeyboard? = null,
     private val floating: Boolean = false,
     private val floatingScalePercent: Int = 100,

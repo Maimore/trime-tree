@@ -19,7 +19,9 @@ import com.osfans.trime.ime.core.TrimeInputMethodService
 import com.osfans.trime.ime.keyboard.CommonKeyboardActionListener
 import com.osfans.trime.ime.page.InputBarSpec
 import com.osfans.trime.ime.page.InputNavigator
+import com.osfans.trime.ime.broadcast.EnterKeyDisplayDelegate
 import com.osfans.trime.ime.page.InputPage
+import com.osfans.trime.ime.popup.PopupDelegate
 import com.osfans.trime.ime.page.InputRoute
 import com.osfans.trime.ime.page.PageRetention
 import org.kodein.di.DI
@@ -31,6 +33,8 @@ class LiquidPage(di: DI) : InputPage(di) {
     private val scope: ThemeScope by instance()
     private val navigator: InputNavigator by instance()
     private val commonKeyboardActionListener: CommonKeyboardActionListener by instance()
+    private val popup: PopupDelegate by instance()
+    private val enterKeyDisplay: EnterKeyDisplayDelegate by instance()
 
     private lateinit var liquidLayout: LiquidLayout
     private val symbolHistory = SymbolHistory(180)
@@ -72,7 +76,7 @@ class LiquidPage(di: DI) : InputPage(di) {
     override val retention: PageRetention
         get() = PageRetention.Retained
 
-    override fun contentView(): View = LiquidLayout(context, scope, commonKeyboardActionListener).apply {
+    override fun contentView(): View = LiquidLayout(context, scope, commonKeyboardActionListener, service, popup, enterKeyDisplay).apply {
         liquidLayout = this
         tabsUi.apply {
             setTags(scope.theme.liquidKeyboard.getTagList())

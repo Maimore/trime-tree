@@ -22,35 +22,35 @@ class KeyboardView(
     context: Context,
     private val theme: Theme,
     private val keyboard: Keyboard,
-    val popup: PopupDelegate,
-    val service: TrimeInputMethodService,
+    override val popup: PopupDelegate,
+    override val service: TrimeInputMethodService,
     private val keyboardActionListener: KeyboardActionListener,
     private val enterKeyDisplay: EnterKeyDisplayDelegate,
-) : FrameLayout(context) {
+) : FrameLayout(context), KeyViewHost {
 
     private val keys get() = keyboard.keys
 
-    internal val labelEnter: String
+    override val labelEnter: String
         get() = enterKeyDisplay.keyLabel
 
     /** 悬浮缩放系数，1f 表示停靠状态。 */
     internal val textScaleFactor: Float = keyboard.textScaleFactor
-    internal val keyTextSize = theme.style.keyTextSize
-    internal val composingTextSize = theme.style.composingTextSize
-    internal val keyLongTextSize = theme.style.keyLongTextSize.takeIf { it > 0 } ?: keyTextSize
-    internal val symbolTextSize = theme.style.symbolTextSize.takeIf { it > 0 } ?: keyTextSize
-    internal val popupOnKeyPress by AppPrefs.defaultInstance().keyboard.popupOnKeyPress
-    internal val hookShiftArrow: Boolean by AppPrefs.defaultInstance().keyboard.hookShiftArrow
-    internal val hideKeySymbol: Boolean by AppPrefs.defaultInstance().keyboard.hideKeySymbol
-    internal val hideKeyHint: Boolean by AppPrefs.defaultInstance().keyboard.hideKeyHint
+    override val keyTextSize = theme.style.keyTextSize
+    override val composingTextSize = theme.style.composingTextSize
+    override val keyLongTextSize = theme.style.keyLongTextSize.takeIf { it > 0 } ?: keyTextSize
+    override val symbolTextSize = theme.style.symbolTextSize.takeIf { it > 0 } ?: keyTextSize
+    override val popupOnKeyPress by AppPrefs.defaultInstance().keyboard.popupOnKeyPress
+    override val hookShiftArrow: Boolean by AppPrefs.defaultInstance().keyboard.hookShiftArrow
+    override val hideKeySymbol: Boolean by AppPrefs.defaultInstance().keyboard.hideKeySymbol
+    override val hideKeyHint: Boolean by AppPrefs.defaultInstance().keyboard.hideKeyHint
 
     /**
      * 按悬浮缩放系数换算字号。停靠时就是主题原值，悬浮卡缩小时键字同比缩小。
      */
-    internal fun scaledTextSize(size: Float): Float = size * textScaleFactor
+    override fun scaledTextSize(size: Float): Float = size * textScaleFactor
 
     /** 主题里的偏移量（dp）也要同比缩，否则缩小的键上符号会跑出边界。 */
-    internal fun scaledOffset(value: Float): Float = value * textScaleFactor
+    override fun scaledOffset(value: Float): Float = value * textScaleFactor
 
     init {
         setWillNotDraw(false)
@@ -100,7 +100,7 @@ class KeyboardView(
         super.onDraw(canvas)
     }
 
-    fun invalidateAllKeys() {
+    override fun invalidateAllKeys() {
         children.forEach { it.invalidate() }
     }
 

@@ -6,7 +6,7 @@
 package com.osfans.trime.ui.setup
 
 import android.content.Context
-import androidx.fragment.app.FragmentActivity
+import androidx.activity.ComponentActivity
 import com.osfans.trime.R
 import com.osfans.trime.core.data.UserDataManager
 import com.osfans.trime.util.InputMethodUtils
@@ -17,49 +17,48 @@ enum class SetupPage {
     Select,
     ;
 
-    fun getStepText(context: Context) = when (this) {
-        Mode -> "存储权限"
-        Enable -> context.getText(R.string.setup__step_two)
-        Select -> context.getText(R.string.setup__step_three)
-    }
-
-    fun getHintText(context: Context) = when (this) {
-        Mode ->
-            "Rime 配置直接存放在外部存储的 rime 文件夹（/storage/emulated/0/rime），" +
-                "文件管理器与电脑都能直接读写。为此需要授予「所有文件访问权限」。"
-
-        Enable -> context.getText(R.string.setup__enable_ime_hint)
-
-        Select -> context.getText(R.string.setup__select_ime_hint)
-    }
-
-    fun getButtonText(context: Context) = when (this) {
-        Mode -> "授予存储权限"
-        Enable -> context.getText(R.string.setup__enable_ime)
-        Select -> context.getText(R.string.setup__select_ime)
-    }
-
-    fun getButtonAction(activity: FragmentActivity) {
+    fun getStepText(context: Context) = context.getText(
         when (this) {
-            Mode -> (activity as SetupActivity).grantStorageAccess()
+            Mode -> R.string.setup__step_one
+            Enable -> R.string.setup__step_two
+            Select -> R.string.setup__step_three
+        },
+    )
+
+    fun getHintTextRes() = when (this) {
+        Mode -> R.string.setup__select_data_path_hint
+        Enable -> R.string.setup__enable_ime_hint
+        Select -> R.string.setup__select_ime_hint
+    }
+
+    fun getButtonText(context: Context) = context.getText(
+        when (this) {
+            Mode -> R.string.setup__select_data_path
+            Enable -> R.string.setup__enable_ime
+            Select -> R.string.setup__select_ime
+        },
+    )
+
+    fun getButtonAction(activity: ComponentActivity) {
+        when (this) {
+            Mode -> (activity as? SetupActivity)?.pickDataPath()
             Enable -> InputMethodUtils.showImeEnablerActivity(activity)
             Select -> InputMethodUtils.showImePicker()
         }
     }
 
-    fun showActionButton(): Boolean = true
+    fun showActionButton(): Boolean = when (this) {
+        Mode -> UserDataManager.useExternalSync()
+        else -> true
+    }
 
     fun isDone() = when (this) {
-        Mode -> UserDataManager.hasAllFilesAccess()
+        Mode -> UserDataManager.isStorageChoiceDone()
         Enable -> InputMethodUtils.checkIsTrimeEnabled()
         Select -> InputMethodUtils.checkIsTrimeSelected()
     }
 
     companion object {
-        fun SetupPage.isLastPage() = this == entries.last()
-
-        fun Int.isLastPage() = this == entries.size - 1
-
         fun hasUndonePage() = entries.any { !it.isDone() }
 
         fun firstUndonePage() = entries.firstOrNull { !it.isDone() }

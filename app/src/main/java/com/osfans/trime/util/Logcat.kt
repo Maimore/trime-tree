@@ -7,10 +7,8 @@ package com.osfans.trime.util
 import android.os.Process
 import com.osfans.trime.R
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -34,19 +32,10 @@ class Logcat(
     val logFlow: SharedFlow<String> by lazy { flow.asSharedFlow() }
 
     /**
-     * Get a snapshot of logcat
-     */
-    fun getLogAsync(): Deferred<Result<List<String>>> = async {
-        runCatching {
-            subprocess("logcat", pid?.let { "--pid=$it" } ?: "", "-d").readLines()
-        }
-    }
-
-    /**
      * Clear logcat
      */
     fun clearLog(): Job = launch {
-        runCatching { subprocess("logcat", "--clear") }
+        runCatching { subprocess("logcat", "--clear") }.let { }
     }
 
     /**
@@ -57,11 +46,11 @@ class Logcat(
     } else {
         launch {
             runCatching {
-                subprocess("logcat", pid?.let { "--pid=$it" } ?: "", "-v", "time")
+                subprocess(*buildLogcatCommand(pid, "-v", "time"))
                     .also { process = it }
                     .asFlow()
                     .collect { flow.emit(it) }
-            }
+            }.let { }
         }.also { emittingJob = it }
     }
 

@@ -591,15 +591,6 @@ class KeyboardPage(di: DI) :
     override fun onRimeOptionUpdated(value: RimeMessage.OptionMessage.Data) {
         val option = value.option
         when {
-            option.startsWith("_keyboard_") -> {
-                val target = option.removePrefix("_keyboard_")
-                if (target.isNotEmpty()) {
-                    // 用户手动选的键盘，后续不再按方案顶回
-                    schemaKeyboardApplied = true
-                    switchKeyboard(target)
-                }
-            }
-
             option.startsWith("_key_") -> {
                 val what = option.removePrefix("_key_")
                 if (what.isNotEmpty() && value.value) {

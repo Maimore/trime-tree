@@ -29,7 +29,7 @@ class KeyView(
     private val theme: Theme,
     private val key: Key,
     private val keyboard: Keyboard,
-    private val keyboardView: KeyboardView,
+    private val keyboardView: KeyViewHost,
     private val keyboardActionListener: KeyboardActionListener,
 ) : GestureFrame(context) {
 

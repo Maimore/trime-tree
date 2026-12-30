@@ -5,6 +5,7 @@
 
 package com.osfans.trime
 
+import android.annotation.SuppressLint
 import android.app.Application
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -13,9 +14,12 @@ import android.content.IntentFilter
 import android.content.res.Configuration
 import android.os.Process
 import android.util.Log
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
-import androidx.preference.PreferenceManager
+import androidx.core.os.UserManagerCompat
+import com.osfans.trime.crashreport.CrashNotification
+import com.osfans.trime.crashreport.CrashReport
 import com.osfans.trime.daemon.RimeDaemon
 import com.osfans.trime.data.clip.ClipboardHelper
 import com.osfans.trime.data.clip.DraftHelper
@@ -24,13 +28,17 @@ import com.osfans.trime.data.prefs.AppPrefs
 import com.osfans.trime.data.theme.ColorManager
 import com.osfans.trime.data.theme.ThemeManager
 import com.osfans.trime.receiver.RimeIntentReceiver
-import com.osfans.trime.ui.main.LogActivity
+import com.osfans.trime.util.defaultSharedPreferences
 import com.osfans.trime.util.isNightMode
 import com.osfans.trime.worker.BackgroundSyncWork
 import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
+import org.acra.ACRA
+import org.acra.ReportField
+import org.acra.config.CoreConfigurationBuilder
+import org.acra.data.StringFormat
 import splitties.systemservices.userManager
 import timber.log.Timber
 import java.io.File
@@ -64,6 +72,9 @@ class TrimeApplication :
             if (intent.action != Intent.ACTION_USER_UNLOCKED) return
             if (!isDirectBootMode) return
             Timber.d("Device unlocked, app will exit now and restart to normal mode")
+            CrashReport.loadPending(this@TrimeApplication)?.let { pending ->
+                CrashNotification.show(this@TrimeApplication, pending.stackTrace, pending.pid)
+            }
             RimeDaemon.getFirstConnectionOrNull()?.also {
                 // try to shutdown rime gracefully
                 RimeDaemon.stopRime()
@@ -91,6 +102,8 @@ class TrimeApplication :
     var isDirectBootMode = false
         private set
 
+    private var acraReady = false
+
     val directBootAwareContext: Context
         get() = if (isDirectBootMode) {
             createDeviceProtectedStorageContext()
@@ -103,45 +116,64 @@ class TrimeApplication :
             getExternalFilesDir(null) ?: filesDir
         }
 
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(base)
+        initACRA()
+    }
+
+    @SuppressLint("LogNotTimber") // Timber is not planted yet in attachBaseContext.
+    private fun initACRA() {
+        if (BuildConfig.DEBUG) return
+        // ACRA needs credential-encrypted storage.
+        if (!UserManagerCompat.isUserUnlocked(this)) return
+        try {
+            val config =
+                CoreConfigurationBuilder()
+                    .withBuildConfigClass(BuildConfig::class.java)
+                    .withReportFormat(StringFormat.JSON)
+                    .withReportContent(ReportField.STACK_TRACE)
+                    .withAlsoReportToAndroidFramework(false)
+                    .withSharedPreferencesName(ACRA_PREFS_NAME)
+                    .build()
+            ACRA.init(this, config, false)
+            acraReady = ACRA.isInitialised
+        } catch (e: Exception) {
+            acraReady = false
+            Log.w("TrimeApplication", "failed to initialize ACRA", e)
+        }
+    }
+
     override fun onCreate() {
         super.onCreate()
+        if (ACRA.isACRASenderServiceProcess()) {
+            // ACRA starts a second Application in its ':acra' process.
+            return
+        }
         if (!userManager.isUserUnlocked) {
             isDirectBootMode = true
             registerReceiver(unlockReceiver, IntentFilter(Intent.ACTION_USER_UNLOCKED))
         }
         val ctx = directBootAwareContext
 
-        if (!BuildConfig.DEBUG) {
-            Thread.setDefaultUncaughtExceptionHandler { _, e ->
-                val crashTime = System.currentTimeMillis()
-                val sharedPrefs = PreferenceManager.getDefaultSharedPreferences(ctx)
-                val lastCrashTimePrefKey = "last_crash_time"
-                val lastCrashTime = sharedPrefs.getLong(lastCrashTimePrefKey, -1L)
-                sharedPrefs.edit(commit = true) {
-                    putLong(lastCrashTimePrefKey, crashTime)
-                }
-                if (crashTime - lastCrashTime <= 10_000L) {
-                    // continuous crashes within 10 seconds, maybe in a crash loop. just bail
-                    exitProcess(10)
-                }
-                startActivity(
-                    Intent(ctx, LogActivity::class.java).apply {
-                        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-                        putExtra(LogActivity.FROM_CRASH, true)
-                        // avoid transaction overflow
-                        val truncated =
-                            e.stackTraceToString().let {
-                                if (it.length > MAX_STACKTRACE_SIZE) {
-                                    it.take(MAX_STACKTRACE_SIZE) + "<truncated>"
-                                } else {
-                                    it
-                                }
-                            }
-                        putExtra(LogActivity.CRASH_STACK_TRACE, truncated)
-                    },
-                )
+        val acraHandler = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { thread, e ->
+            val crashTime = System.currentTimeMillis()
+            val sharedPrefs = ctx.defaultSharedPreferences()
+            val lastCrashTimePrefKey = "last_crash_time"
+            val lastCrashTime = sharedPrefs.getLong(lastCrashTimePrefKey, -1L)
+            sharedPrefs.edit(commit = true) {
+                putLong(lastCrashTimePrefKey, crashTime)
+            }
+            if (crashTime - lastCrashTime <= 10_000L) {
+                // continuous crashes within 10 seconds, maybe in a crash loop. just bail
                 exitProcess(10)
             }
+            if (isDirectBootMode || !acraReady || acraHandler == null) {
+                showLocalCrashReport(ctx, e)
+            } else {
+                acraHandler.uncaughtException(thread, e)
+            }
+            exitProcess(10)
         }
         instance = this
         try {
@@ -180,11 +212,14 @@ class TrimeApplication :
                     },
                 )
             }
-            val sharedPreferences = PreferenceManager.getDefaultSharedPreferences(ctx)
+            val sharedPreferences = ctx.defaultSharedPreferences()
 
             Timber.d("isDirectBootMode=$isDirectBootMode")
 
             val appPrefs = AppPrefs.initDefault(sharedPreferences)
+            // Apply the user's night mode before any Activity is created, so every
+            // entry point (Main, Setup, Log, CrashReport) shares one theme source.
+            applyAppNightMode(appPrefs.advanced.uiMode.getValue())
             // record last pid for crash logs
             appPrefs.internal.pid.apply {
                 val currentPid = Process.myPid()
@@ -216,6 +251,15 @@ class TrimeApplication :
         }
     }
 
+    @SuppressLint("LogNotTimber")
+    private fun showLocalCrashReport(
+        context: Context,
+        e: Throwable,
+    ) {
+        Log.e("TrimeApplication", "Uncaught exception", e)
+        CrashReport.deliver(context, e.stackTraceToString(), Process.myPid())
+    }
+
     private fun startWorkManager() {
         if (isDirectBootMode) return
         coroutineScope.launch {
@@ -231,7 +275,15 @@ class TrimeApplication :
 
         fun getLastPid() = lastPid
 
-        private const val MAX_STACKTRACE_SIZE = 128000
+        fun applyAppNightMode(mode: AppPrefs.Advanced.UiMode) {
+            AppCompatDelegate.setDefaultNightMode(
+                when (mode) {
+                    AppPrefs.Advanced.UiMode.AUTO -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
+                    AppPrefs.Advanced.UiMode.LIGHT -> AppCompatDelegate.MODE_NIGHT_NO
+                    AppPrefs.Advanced.UiMode.DARK -> AppCompatDelegate.MODE_NIGHT_YES
+                },
+            )
+        }
 
         /**
          * This permission is requested by com.android.shell, makes it possible to start
@@ -245,5 +297,6 @@ class TrimeApplication :
          * https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-14.0.0_r1/packages/Shell/AndroidManifest.xml#628
          */
         const val PERMISSION_TEST_INPUT_METHOD = "android.permission.READ_INPUT_STATE"
+        private const val ACRA_PREFS_NAME = "acra_crash_report"
     }
 }
