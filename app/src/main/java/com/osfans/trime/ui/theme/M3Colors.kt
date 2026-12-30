@@ -58,13 +58,20 @@ object M3Colors {
             pick(context, R.color.m3_surface_container, android.R.color.system_neutral1_900, 0.75f, 1f)
         }
 
-    /** M3 primary：文字按钮与输入框聚焦描边（浅色 tone40 / 深色 tone80）。 */
-    fun primary(context: Context): Int =
-        if (night(context)) {
-            pick(context, R.color.m3_primary, android.R.color.system_accent1_800, 0.4f, 1f)
+    /**
+     * M3 primary：文字按钮与输入框聚焦描边。SDK 34+ 直接用 system_primary_light/dark，
+     * 31–33 回落 accent1 tonal（tone40 / tone80）。
+     */
+    fun primary(context: Context): Int {
+        val sdk34 = Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE
+        return if (night(context)) {
+            val res = if (sdk34) android.R.color.system_primary_dark else android.R.color.system_accent1_800
+            pick(context, R.color.m3_primary, res, 0.4f, 1f)
         } else {
-            pick(context, R.color.m3_primary, android.R.color.system_accent1_400, 0f, 0.4f)
+            val res = if (sdk34) android.R.color.system_primary_light else android.R.color.system_accent1_400
+            pick(context, R.color.m3_primary, res, 0f, 0.4f)
         }
+    }
 
     /** 弹窗卡片：28dp 圆角 + 外层 4dp 内缩画窗口阴影。 */
     fun card(context: Context): Drawable {
