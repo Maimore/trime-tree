@@ -586,6 +586,7 @@ class AppPrefs(
         companion object {
             const val EXTERNAL_RIME_TREE_URI = "profile_external_rime_tree_uri"
             const val DATA_STORAGE_MODE = "profile_data_storage_mode"
+            const val USER_DATA_PATH = "profile_user_data_path"
             const val PERIODIC_BACKGROUND_SYNC = "periodic_background_sync"
             const val PERIODIC_BACKGROUND_SYNC_INTERVAL = "periodic_background_sync_interval"
             const val LAST_BACKGROUND_SYNC_STATUS = "last_background_sync_status"
@@ -599,6 +600,7 @@ class AppPrefs(
             icon = R.drawable.ic_sym_storage_24,
             section = R.string.storage,
         )
+        val userDataPath = string(USER_DATA_PATH, "")
         val externalRimeTreeUri = string(EXTERNAL_RIME_TREE_URI, "")
         val periodicBackgroundSync = bool(PERIODIC_BACKGROUND_SYNC, false)
         val periodicBackgroundSyncInterval = int(PERIODIC_BACKGROUND_SYNC_INTERVAL, 30)

@@ -27,6 +27,21 @@ object FileUtils {
         }
     }
 
+    /** 递归复制 [src] 到 [dst]，同名文件覆盖；目标在源内部时直接拒绝，避免自复制。 */
+    fun copyTree(
+        src: File,
+        dst: File,
+    ) {
+        val srcPath = src.canonicalPath
+        val dstPath = dst.canonicalPath
+        if (dstPath == srcPath || dstPath.startsWith(srcPath + File.separator)) return
+        dst.mkdirs()
+        src.listFiles()?.forEach { child ->
+            val target = File(dst, child.name)
+            if (child.isDirectory) copyTree(child, target) else child.copyTo(target, overwrite = true)
+        }
+    }
+
     fun delete(file: File): Result<Unit> = runCatching {
         if (!file.exists()) return Result.success(Unit)
         val res =

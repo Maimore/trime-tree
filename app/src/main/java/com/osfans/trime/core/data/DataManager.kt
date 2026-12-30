@@ -8,6 +8,7 @@ package com.osfans.trime.core.data
 import android.content.res.AssetManager
 import android.os.Environment
 import com.osfans.trime.TrimeApplication
+import com.osfans.trime.data.prefs.AppPrefs
 import com.osfans.trime.util.FileUtils
 import com.osfans.trime.util.appContext
 import kotlinx.serialization.json.Json
@@ -43,13 +44,21 @@ object DataManager {
 
     val sharedDataDir = File(externalFilesDir, "shared").also { it.mkdirs() }
 
-    // 与 g484a0fe3 之前的老版本一致：用户配置、词库、部署产物都放在外部存储根目录的 rime 文件夹，
-    // 文件管理器和电脑可直接读写，因此需要「所有文件访问权限」。
+    // 用户配置、词库、部署产物放在外部存储的文件夹，文件管理器和电脑可直接读写，
+    // 因此需要「所有文件访问权限」。默认是存储根目录的 rime，可在设置里改到其他文件夹。
     @Suppress("DEPRECATION")
-    val userDataDir = File(Environment.getExternalStorageDirectory(), "rime").also { it.mkdirs() }
+    private val defaultUserDataDir = File(Environment.getExternalStorageDirectory(), "rime")
+
+    val userDataDir: File
+        get() {
+            val configured = AppPrefs.defaultInstance().profile.userDataPath.getValue()
+            val dir = if (configured.isNotEmpty()) File(configured) else defaultUserDataDir
+            if (!dir.exists()) dir.mkdirs()
+            return dir
+        }
 
     val prebuiltDataDir = File(sharedDataDir, "build")
-    val stagingDir = File(userDataDir, "build")
+    val stagingDir: File get() = File(userDataDir, "build")
 
     /**
      * Return the absolute path of the compiled config file

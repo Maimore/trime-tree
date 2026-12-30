@@ -100,7 +100,7 @@ object UserDataManager {
 
     private val isDirectBootMode get() = TrimeApplication.getInstance().isDirectBootMode
 
-    val userDataDir = DataManager.userDataDir
+    val userDataDir get() = DataManager.userDataDir
 
     private val dataStorageMode by AppPrefs.defaultInstance().profile.dataStorageMode
     private var externalRimeTreeUri by AppPrefs.defaultInstance().profile.externalRimeTreeUri

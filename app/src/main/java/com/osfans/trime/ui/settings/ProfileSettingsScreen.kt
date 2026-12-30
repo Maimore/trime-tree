@@ -8,7 +8,6 @@ package com.osfans.trime.ui.settings
 import android.content.SharedPreferences
 import android.content.res.Resources
 import android.os.Parcelable
-import android.provider.DocumentsContract
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -44,7 +43,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.osfans.trime.R
@@ -60,7 +58,9 @@ import com.osfans.trime.ui.common.SettingsSection
 import com.osfans.trime.ui.common.SettingsSwitchItem
 import com.osfans.trime.ui.common.SingleChoiceDialog
 import com.osfans.trime.ui.main.MainViewModel
+import com.osfans.trime.util.FileUtils
 import com.osfans.trime.util.ResourceUtils
+import com.osfans.trime.util.StoragePathUtils
 import com.osfans.trime.util.buildDocumentsProviderIntent
 import com.osfans.trime.util.customFormatTimeInDefault
 import com.osfans.trime.util.toast
@@ -69,17 +69,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.parcelize.Parcelize
+import timber.log.Timber
+import java.io.File
 
 @Parcelize
 private sealed interface ProfileDialog : Parcelable {
     @Parcelize
-    data object ExternalSyncFolderPrompt : ProfileDialog
-
-    @Parcelize
     data object ChangeDataPath : ProfileDialog
-
-    @Parcelize
-    data object FallbackToAppStorage : ProfileDialog
 
     @Parcelize
     data object SyncInterval : ProfileDialog
@@ -100,7 +96,6 @@ fun ProfileSettingsScreen(
     val prefs = remember { AppPrefs.defaultInstance().profile }
     var dialog by rememberSaveable { mutableStateOf<ProfileDialog?>(null) }
     var loading by rememberSaveable { mutableStateOf<Int?>(null) }
-    var pendingExternalSyncSetup by rememberSaveable { mutableStateOf(false) }
 
     val version = rememberProfileVersion(prefs)
     val onSyncChange = remember(prefs, viewModel) {
@@ -118,48 +113,40 @@ fun ProfileSettingsScreen(
         }
     }
 
-    val externalRimeDir = remember(version) { prefs.externalRimeTreeUri.getValue() }
     val backgroundSync = remember(version) { prefs.periodicBackgroundSync.getValue() }
     val syncInterval = remember(version) { prefs.periodicBackgroundSyncInterval.getValue() }
     val lastSyncTime = remember(version) { prefs.lastBackgroundSyncTime.getValue() }
     val lastSyncStatus = remember(version) { prefs.lastBackgroundSyncStatus.getValue() }
-    val dataPathSummaryText = remember(version, externalRimeDir) { dataPathSummary(externalRimeDir) }
-
-    fun cancelExternalSyncSetup() {
-        pendingExternalSyncSetup = false
-    }
 
     fun pickDataPath() {
         scope.launch {
-            val picked = storageAccess.pickDirectory()
-            if (picked == null) {
-                if (pendingExternalSyncSetup) cancelExternalSyncSetup()
-                return@launch
-            }
-            val externalSyncSetup = pendingExternalSyncSetup
-            pendingExternalSyncSetup = false
+            val picked = storageAccess.pickDirectory() ?: return@launch
             loading = R.string.loading
             val result =
                 runCatching {
                     withContext(Dispatchers.IO) {
-                        UserDataManager.persistTreeUri(picked.uri)
-                        check(RimeDaemon.ensureRimeStarted()) {
-                            "Rime is not running and cannot be started yet"
+                        val target = StoragePathUtils.treeUriToFile(picked.uri)
+                            ?: error("unresolved tree uri")
+                        check(StoragePathUtils.isWritableDir(target)) { "target not writable" }
+                        val old = DataManager.userDataDir
+                        if (old.canonicalPath != target.canonicalPath) {
+                            check(!target.canonicalPath.startsWith(old.canonicalPath + File.separator)) {
+                                "target nested in current data dir"
+                            }
+                            FileUtils.copyTree(old, target)
                         }
-                        viewModel.rime.runOnReady { deploy() }
+                        target.absolutePath
                     }
                 }
             loading = null
             result
-                .onSuccess {
-                    context.toast(R.string.setup__data_path_imported)
+                .onSuccess { path ->
+                    prefs.userDataPath.setValue(path)
+                    context.toast(R.string.user_data_dir_changed)
+                    withContext(Dispatchers.IO) { RimeDaemon.restartRime(fullCheck = true) }
                 }.onFailure {
-                    if (externalSyncSetup) {
-                        cancelExternalSyncSetup()
-                        dialog = ProfileDialog.FallbackToAppStorage
-                    } else {
-                        context.toast(R.string.setup__data_path_import_failed)
-                    }
+                    Timber.w(it, "switch user data dir failed")
+                    context.toast(R.string.user_data_dir_change_failed)
                 }
         }
     }
@@ -199,7 +186,7 @@ fun ProfileSettingsScreen(
             SettingsSection(title = stringResource(R.string.storage)) {
                 SettingsClickItem(
                     title = stringResource(R.string.user_data_dir),
-                    summary = dataPathSummaryText,
+                    summary = remember(version) { DataManager.userDataDir.absolutePath },
                     icon = R.drawable.ic_sym_folder_open_24,
                     showChevron = false,
                     onClick = { dialog = ProfileDialog.ChangeDataPath },
@@ -271,39 +258,9 @@ fun ProfileSettingsScreen(
     loading?.let { LoadingDialog(stringResource(it)) }
 
     when (val current = dialog) {
-        ProfileDialog.ExternalSyncFolderPrompt -> AlertDialog(
-            onDismissRequest = {
-                dialog = null
-                cancelExternalSyncSetup()
-            },
-            title = { Text(stringResource(R.string.data_storage_mode)) },
-            text = { Text(stringResource(R.string.external_sync_select_folder_message)) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        dialog = null
-                        pendingExternalSyncSetup = true
-                        pickDataPath()
-                    },
-                ) {
-                    Text(stringResource(R.string.setup__select_data_path))
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = {
-                        dialog = null
-                        cancelExternalSyncSetup()
-                    },
-                ) {
-                    Text(stringResource(android.R.string.cancel))
-                }
-            },
-        )
-
         ProfileDialog.ChangeDataPath -> AlertDialog(
             onDismissRequest = { dialog = null },
-            text = { Text(stringResource(R.string.select_another_directory_to_sync)) },
+            text = { Text(stringResource(R.string.user_data_dir_change_hint)) },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -317,16 +274,6 @@ fun ProfileSettingsScreen(
             dismissButton = {
                 TextButton(onClick = { dialog = null }) {
                     Text(stringResource(android.R.string.cancel))
-                }
-            },
-        )
-
-        ProfileDialog.FallbackToAppStorage -> AlertDialog(
-            onDismissRequest = { dialog = null },
-            text = { Text(stringResource(R.string.external_sync_fallback_app_storage)) },
-            confirmButton = {
-                TextButton(onClick = { dialog = null }) {
-                    Text(stringResource(android.R.string.ok))
                 }
             },
         )
@@ -496,24 +443,6 @@ private fun backgroundSyncSummary(
     return resources.getString(R.string.periodic_background_sync_status, lastTime, lastStatus)
 }
 
-private fun dataPathSummary(uriString: String): String? {
-    if (uriString.isEmpty()) return null
-    return runCatching {
-        val docId = DocumentsContract.getTreeDocumentId(uriString.toUri())
-        val path =
-            if (docId.contains(':')) {
-                val (volume, rel) = docId.split(':', limit = 2)
-                when (volume) {
-                    "raw" -> rel
-                    "primary" -> "/$rel"
-                    else -> "/storage/$volume/$rel"
-                }
-            } else {
-                docId
-            }
-        path.removePrefix("/storage/emulated/0")
-    }.getOrNull()
-}
 
 @Composable
 private fun rememberProfileVersion(prefs: AppPrefs.Profile): Int {

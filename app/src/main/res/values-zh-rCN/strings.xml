@@ -185,6 +185,11 @@
     <string name="setup__data_path_import_failed">数据文件夹导入失败</string>
     <string name="select_another_directory_to_sync">要改用其他文件夹同步吗？</string>
     <string name="select_another_directory">更改</string>
+    <string name="user_data_dir_change_hint">更换 Rime 数据文件夹？当前配置、词库和部署产物会复制到新位置。</string>
+    <string name="user_data_dir_changed">数据文件夹已切换，正在重新部署</string>
+    <string name="user_data_dir_change_failed">切换失败：请选择手机存储内可写的文件夹</string>
+    <string name="pick_user_data_dir">选择数据文件夹…（可选）</string>
+    <string name="user_data_dir_selected">已选择数据文件夹</string>
     <string name="sync_user_data_success">用户数据同步成功</string>
     <string name="sync_user_data_success_external">用户数据已同步到外部文件夹</string>
     <string name="sync_user_data_failure">用户数据同步失败</string>

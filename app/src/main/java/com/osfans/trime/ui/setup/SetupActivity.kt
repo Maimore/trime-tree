@@ -54,8 +54,11 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.fromHtml
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.lifecycleScope
 import androidx.core.app.NotificationCompat
 import com.osfans.trime.R
+import com.osfans.trime.core.data.DataManager
+import com.osfans.trime.data.prefs.AppPrefs
 import com.osfans.trime.ui.common.AppIcon
 import com.osfans.trime.ui.main.MainActivity
 import com.osfans.trime.ui.setup.SetupPage.Companion.firstUndonePage
@@ -63,11 +66,18 @@ import com.osfans.trime.ui.theme.TrimeTheme
 import com.osfans.trime.ui.theme.applyPlatformTheme
 import com.osfans.trime.util.appContext
 import com.osfans.trime.util.createNotificationChannel
+import com.osfans.trime.util.FileUtils
+import com.osfans.trime.util.StoragePathUtils
 import com.osfans.trime.util.startActivity
+import com.osfans.trime.util.toast
+import io.github.whiredplanck.storageaccess.StorageAccess
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import splitties.systemservices.notificationManager
 
 class SetupActivity : AppCompatActivity() {
+    private val storageAccess = StorageAccess(this)
     private val refreshVersion = mutableIntStateOf(0)
     private val mainHandler = Handler(Looper.getMainLooper())
     private var pendingNotification: Runnable? = null
@@ -95,6 +105,7 @@ class SetupActivity : AppCompatActivity() {
                         mainHandler.postDelayed(clearSuppressReminder, SUPPRESS_REMINDER_MS)
                         page.getButtonAction(this)
                     },
+                    onPickDataPath = ::pickDataPath,
                     onComplete = ::completeSetup,
                 )
             }
@@ -109,6 +120,31 @@ class SetupActivity : AppCompatActivity() {
             false,
             imeObserver,
         )
+    }
+
+    private fun pickDataPath() {
+        lifecycleScope.launch {
+            val picked = storageAccess.pickDirectory() ?: return@launch
+            val result =
+                runCatching {
+                    withContext(Dispatchers.IO) {
+                        val target = StoragePathUtils.treeUriToFile(picked.uri)
+                            ?: error("unresolved tree uri")
+                        check(StoragePathUtils.isWritableDir(target)) { "target not writable" }
+                        val old = DataManager.userDataDir
+                        if (old.canonicalPath != target.canonicalPath) {
+                            FileUtils.copyTree(old, target)
+                        }
+                        target.absolutePath
+                    }
+                }
+            result
+                .onSuccess { path ->
+                    AppPrefs.defaultInstance().profile.userDataPath.setValue(path)
+                    refreshVersion.intValue++
+                    toast(R.string.user_data_dir_selected)
+                }.onFailure { toast(R.string.user_data_dir_change_failed) }
+        }
     }
 
     private fun completeSetup() {
@@ -198,6 +234,7 @@ class SetupActivity : AppCompatActivity() {
 private fun SetupScreen(
     refreshVersion: MutableIntState,
     onPageAction: (SetupPage) -> Unit,
+    onPickDataPath: () -> Unit,
     onComplete: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -276,6 +313,14 @@ private fun SetupScreen(
                             modifier = Modifier.padding(top = 24.dp),
                         ) {
                             Text(currentPage.getButtonText(context).toString())
+                        }
+                    }
+                    if (currentPage == SetupPage.Mode) {
+                        TextButton(
+                            onClick = onPickDataPath,
+                            modifier = Modifier.padding(top = 4.dp),
+                        ) {
+                            Text(stringResource(R.string.pick_user_data_dir))
                         }
                     }
                     if (currentDone) {
