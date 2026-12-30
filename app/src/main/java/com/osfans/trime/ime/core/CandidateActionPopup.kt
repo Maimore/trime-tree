@@ -20,15 +20,15 @@ import android.widget.PopupWindow
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.core.widget.ImageViewCompat
+import com.osfans.trime.R
 import com.osfans.trime.util.roundedRippleDrawable
 
 /**
  * 候选长按菜单：上面是单字的只读信息（五笔/拼音），下面是各项操作。
  * 用自定义 PopupWindow 而不是 PopupMenu，因为后者的标题固定单行，信息行放不下。
  *
- * 外观刻意与系统菜单对齐：卡片是 10dp 圆角的浮层，阴影由窗口级 elevation 画
- * （和系统菜单同一个机制；View 级 elevation 会被窗口边界裁掉，看起来像没生效），
- * 行高、字号、字色直接读系统菜单项用的那套主题值。
+ * 外观按 M3 菜单：4dp 圆角 + surfaceContainer 底色 + 3dp 窗口级阴影
+ * （阴影只能交给窗口，View 级 elevation 会被窗口边界裁掉），行高 48dp。
  */
 class CandidateActionPopup(
     private val context: Context,
@@ -58,39 +58,27 @@ class CandidateActionPopup(
 
     private val primaryColor = attrColor(android.R.attr.textColorPrimary, Color.BLACK)
     private val secondaryColor = attrColor(android.R.attr.textColorSecondary, Color.GRAY)
-    private val surfaceColor = attrColor(
-        android.R.attr.colorBackgroundFloating,
-        attrColor(android.R.attr.colorBackground, Color.WHITE),
-    )
-    private val dividerColor = Color.argb(
-        0x1F,
-        Color.red(primaryColor),
-        Color.green(primaryColor),
-        Color.blue(primaryColor),
-    )
+
+    /** M3 菜单容器色，与 Compose 侧 surfaceContainer 同一资源。 */
+    private val containerColor = ContextCompat.getColor(context, R.color.m3_surface_container)
+    private val itemTextColor = ContextCompat.getColor(context, R.color.m3_on_surface)
 
     /** 行高按截图比例定死：系统菜单那套 64dp 太松，收在 48dp。 */
     private val rowHeight = dp(ROW_HEIGHT_DP)
 
-    /** 系统菜单项的字号与字色，取 `?attr/textAppearanceLargePopupMenu`。 */
+    /** 菜单项字号沿用系统菜单项，M3 规范为 16sp。 */
     private val itemTextSize: Float
-    private val itemTextColor: Int
 
     init {
         val scaledDensity = context.resources.displayMetrics.scaledDensity
         val appearance = resIdAttr(android.R.attr.textAppearanceLargePopupMenu)
-        if (appearance == 0) {
-            itemTextSize = 16f * scaledDensity
-            itemTextColor = primaryColor
-        } else {
-            val ta = context.obtainStyledAttributes(
-                appearance,
-                intArrayOf(android.R.attr.textSize, android.R.attr.textColor),
-            )
-            itemTextSize = ta.getDimension(0, 16f * scaledDensity)
-            itemTextColor = ta.getColorStateList(1)?.defaultColor ?: primaryColor
-            ta.recycle()
-        }
+        itemTextSize =
+            if (appearance == 0) {
+                16f * scaledDensity
+            } else {
+                val ta = context.obtainStyledAttributes(appearance, intArrayOf(android.R.attr.textSize))
+                ta.getDimension(0, 16f * scaledDensity).also { ta.recycle() }
+            }
     }
 
     private fun attrColor(attr: Int, fallback: Int): Int {
@@ -141,7 +129,7 @@ class CandidateActionPopup(
             setBackgroundDrawable(
                 GradientDrawable().apply {
                     cornerRadius = dp(CORNER_DP).toFloat()
-                    setColor(surfaceColor)
+                    setColor(containerColor)
                 },
             )
             // 窗口级阴影，与系统菜单同一个机制；View 级 elevation 会被窗口边界裁掉。
@@ -195,7 +183,7 @@ class CandidateActionPopup(
         } else {
             actions.forEach { addView(actionRow(it)) }
             if (info.isNotEmpty()) {
-                addView(divider(dp(5)))
+                addView(spacer(8))
                 infoBlock()
             }
         }
@@ -203,7 +191,7 @@ class CandidateActionPopup(
 
     private fun infoRow(label: String, value: String): View = LinearLayout(context).apply {
         orientation = LinearLayout.HORIZONTAL
-        setPadding(dp(14), dp(4), dp(14), dp(18))
+        setPadding(dp(12), dp(4), dp(12), dp(18))
         if (label.isNotEmpty()) {
             addView(
                 TextView(context).apply {
@@ -232,25 +220,19 @@ class CandidateActionPopup(
         )
     }
 
-    private fun divider(verticalMargin: Int): View = View(context).apply {
-        setBackgroundColor(dividerColor)
+    private fun spacer(height: Int): View = View(context).apply {
         layoutParams = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
-            dp(1),
-        ).apply {
-            topMargin = verticalMargin
-            bottomMargin = verticalMargin
-            marginStart = dp(12)
-            marginEnd = dp(12)
-        }
+            dp(height),
+        )
     }
 
     private fun actionRow(action: Action): View = LinearLayout(context).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
         minimumHeight = rowHeight
-        setPadding(dp(14), dp(4), dp(14), dp(4))
-        // 与系统菜单一致：按压高亮是方角、横铺整行，圆角只由窗口背景负责
+        setPadding(dp(12), dp(4), dp(12), dp(4))
+        // 按压高亮横铺整行，圆角只由窗口背景负责
         foreground = roundedRippleDrawable(
             attrColor(android.R.attr.colorControlHighlight, Color.TRANSPARENT),
             0f,
@@ -267,7 +249,7 @@ class CandidateActionPopup(
                     setImageResource(action.iconRes)
                     ImageViewCompat.setImageTintList(this, ColorStateList.valueOf(itemTextColor))
                     layoutParams =
-                        LinearLayout.LayoutParams(dp(ICON_DP), dp(ICON_DP)).apply { marginEnd = dp(8) }
+                        LinearLayout.LayoutParams(dp(ICON_DP), dp(ICON_DP)).apply { marginEnd = dp(12) }
                 },
             )
         }
@@ -285,9 +267,9 @@ class CandidateActionPopup(
         const val MAX_WIDTH_DP = 200
         const val LABEL_WIDTH_DP = 32
         const val ROW_HEIGHT_DP = 48
-        const val CORNER_DP = 10
+        const val CORNER_DP = 4
         const val ICON_DP = 24
-        const val ELEVATION_DP = 4
+        const val ELEVATION_DP = 3
         const val CARD_INSET_DP = 2
     }
 }

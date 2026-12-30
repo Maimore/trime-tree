@@ -5,11 +5,12 @@
   SPDX-License-Identifier: GPL-3.0-or-later
   -->
 
-<!-- 系统 PopupMenu 的卡片：10dp 圆角；padding 让子项高亮不压到圆角。 -->
+<!-- 系统 PopupMenu 的卡片：M3 菜单 4dp 圆角 + surfaceContainer；
+     padding 让子项高亮不压到圆角。 -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
-    <solid android:color="?android:attr/colorBackgroundFloating" />
-    <corners android:radius="10dp" />
+    <solid android:color="@color/m3_surface_container" />
+    <corners android:radius="4dp" />
     <padding
         android:bottom="2dp"
         android:left="2dp"

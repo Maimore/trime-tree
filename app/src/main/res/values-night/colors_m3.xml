@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!--
+  SPDX-FileCopyrightText: 2015 - 2026 Rime community
+  SPDX-License-Identifier: GPL-3.0-or-later
+-->
+
+<!-- 与 ui/theme/Color.kt 的 TrimeDarkColorScheme 对齐，供 View 侧弹窗/菜单使用 -->
+<resources>
+    <color name="m3_primary">#FF4FD8FC</color>
+    <color name="m3_on_surface">#FFDEE3E6</color>
+    <color name="m3_on_surface_variant">#FFBFC8CC</color>
+    <color name="m3_outline">#FF899295</color>
+    <color name="m3_surface_container_lowest">#FF090F11</color>
+    <color name="m3_surface_container">#FF1A2022</color>
+    <color name="m3_surface_container_high">#FF242A2C</color>
+    <color name="m3_error">#FFFFB4AB</color>
+</resources>

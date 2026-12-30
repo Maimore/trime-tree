@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!--
+  SPDX-FileCopyrightText: 2015 - 2026 Rime community
+  SPDX-License-Identifier: GPL-3.0-or-later
+  -->
+
+<!-- M3 文本按钮：8dp 圆角水波纹，无常态底色 -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="?android:attr/colorControlHighlight">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@android:color/transparent" />
+            <corners android:radius="8dp" />
+        </shape>
+    </item>
+</ripple>

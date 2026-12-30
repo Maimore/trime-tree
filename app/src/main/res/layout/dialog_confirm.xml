@@ -5,7 +5,7 @@
   ~ SPDX-License-Identifier: GPL-3.0-or-later
   -->
 
-<!-- 一句话确认窗：与编辑/造词窗同一张卡片（bg_dialog_card 10dp 圆角 + 同一底色），
+<!-- 一句话确认窗：与编辑/造词窗同一张卡片（bg_dialog_card 28dp 圆角 + surfaceContainerHigh），
      左右 36dp 留白由布局控制，不再依赖对话框自己的宽度计算。 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
@@ -21,35 +21,36 @@
         android:background="@drawable/bg_dialog_card"
         android:elevation="6dp"
         android:orientation="vertical"
-        android:paddingStart="20dp"
-        android:paddingTop="22dp"
-        android:paddingEnd="20dp"
-        android:paddingBottom="8dp">
+        android:paddingStart="24dp"
+        android:paddingTop="24dp"
+        android:paddingEnd="24dp"
+        android:paddingBottom="16dp">
 
         <TextView
             android:id="@+id/confirm_message"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textColor="?android:attr/textColorPrimary"
-            android:textSize="17sp" />
+            android:textColor="@color/m3_on_surface"
+            android:textSize="16sp" />
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="18dp"
+            android:layout_marginTop="24dp"
             android:gravity="end"
             android:orientation="horizontal">
 
             <Button
                 android:id="@+id/confirm_cancel"
-                style="?android:attr/buttonBarNegativeButtonStyle"
+                style="@style/Widget.Trime.TextButton"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_marginEnd="8dp"
                 android:text="@string/cancel" />
 
             <Button
                 android:id="@+id/confirm_ok"
-                style="?android:attr/buttonBarPositiveButtonStyle"
+                style="@style/Widget.Trime.TextButton"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/ok" />

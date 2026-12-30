@@ -18,13 +18,16 @@ SPDX-License-Identifier: GPL-3.0-or-later
 
     <style name="Widget.Trime.PopupMenu" parent="Widget.AppCompat.PopupMenu">
         <item name="android:popupBackground">@drawable/bg_popup_menu</item>
-        <item name="android:popupElevation">4dp</item>
+        <item name="android:popupElevation">3dp</item>
     </style>
 
     <style name="Theme.DialogTheme" parent="@android:style/Theme.Material.Dialog">
         <item name="android:windowBackground">@drawable/bg_dialog_card</item>
         <item name="android:colorPrimary">@color/colorPrimary</item>
         <item name="android:colorAccent">@color/colorAccent</item>
+        <item name="android:textColorPrimary">@color/m3_on_surface</item>
+        <item name="android:textColorSecondary">@color/m3_on_surface_variant</item>
+        <item name="android:textColorHint">@color/m3_on_surface_variant</item>
     </style>
 
     <style name="Theme.TrimeAppTheme.Dynamic" parent="Theme.TrimeAppTheme">
