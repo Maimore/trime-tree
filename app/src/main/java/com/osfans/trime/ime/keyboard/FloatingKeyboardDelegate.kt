@@ -147,6 +147,9 @@ class FloatingKeyboardDelegate(override val di: DI) : DIAware {
 
     private var resizeStartRawX = 0f
     private var resizeStartWidth = 0
+    private var resizeStartTranslationX = 0f
+    /** 左侧两角起手时右缘固定，宽度变化靠翻译补偿，和右侧两角镜像。 */
+    private var resizeFromLeft = false
     private var resizeLastWidth = 0
     private var resizeChanged = false
 
@@ -851,13 +854,18 @@ class FloatingKeyboardDelegate(override val di: DI) : DIAware {
         service.requestInputViewInsetsUpdate()
     }
 
-    fun beginFloatingResize(rawX: Float): Boolean {
+    fun beginFloatingResize(
+        rawX: Float,
+        fromLeft: Boolean = false,
+    ): Boolean {
         val host = host ?: return false
         val keyboardView = keyboardView ?: return false
         if (!floatingActive || floatingCollapsed || floatingResizing) return false
         floatingResizing = true
         resizeStartRawX = rawX
         resizeStartWidth = keyboardView.width
+        resizeStartTranslationX = keyboardView.translationX
+        resizeFromLeft = fromLeft
         resizeLastWidth = 0
         resizeChanged = false
         hideHeightLimitHint()
@@ -874,11 +882,21 @@ class FloatingKeyboardDelegate(override val di: DI) : DIAware {
         val maxScale = floatingMaxScalePercent()
         val maxWidth = floatingMaxWidth(baseWidth, maxScale)
         val minWidth = context.dp(FLOATING_CARD_MIN_WIDTH_DP).coerceAtMost(maxWidth)
+        val dx = rawX - resizeStartRawX
         val requestedWidth =
-            (resizeStartWidth + (rawX - resizeStartRawX))
+            (resizeStartWidth + if (resizeFromLeft) -dx else dx)
                 .roundToInt()
         val width = requestedWidth.coerceIn(minWidth, maxWidth)
         resizeLastWidth = width
+        if (resizeFromLeft) {
+            // 右缘固定：宽度缩了多少，左边就右移多少。
+            keyboardView.translationX =
+                clampFloatingX(
+                    resizeStartTranslationX + (resizeStartWidth - width),
+                    width,
+                    keyboardView.left,
+                )
+        }
         if (width != keyboardView.layoutParams.width) {
             resizeChanged = true
             val newScale =
@@ -893,7 +911,7 @@ class FloatingKeyboardDelegate(override val di: DI) : DIAware {
             }
             keyboardView.updateLayoutParams { this.width = width }
         }
-        if (maxScale < widthLimit && requestedWidth >= maxWidth && rawX > resizeStartRawX) {
+        if (maxScale < widthLimit && requestedWidth >= maxWidth && (if (resizeFromLeft) dx < 0 else dx > 0)) {
             showHeightLimitHint()
         } else {
             hideHeightLimitHint()
@@ -913,6 +931,8 @@ class FloatingKeyboardDelegate(override val di: DI) : DIAware {
                 maxPercent = floatingMaxScalePercent(),
             ),
         )
+        // 左缘缩放过，宽度变了下一次定位仍按旧比例，会往右跳，先把当前左缘位置记下来。
+        if (resizeFromLeft) saveFloatingPosition()
         applyFloatingGeometry(rebuildKeyboard = false)
         finishFloatingResize()
         keyboardView.post {

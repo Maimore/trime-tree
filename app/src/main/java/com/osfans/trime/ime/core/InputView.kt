@@ -19,7 +19,6 @@ import android.view.inputmethod.InlineSuggestionsResponse
 import android.widget.ImageView
 import androidx.annotation.RequiresApi
 import androidx.core.content.ContextCompat
-import androidx.recyclerview.widget.RecyclerView
 import androidx.core.view.ViewCompat
 import androidx.core.view.updateLayoutParams
 import androidx.lifecycle.lifecycleScope
@@ -42,7 +41,6 @@ import com.osfans.trime.ime.composition.PreeditDelegate
 import com.osfans.trime.ime.keyboard.CommonKeyboardActionListener
 import com.osfans.trime.ime.keyboard.FloatingKeyboardDelegate
 import com.osfans.trime.ime.keyboard.FloatingKeyboardGeometry
-import com.osfans.trime.ime.keyboard.GestureFrame
 import com.osfans.trime.ime.keyboard.KeyboardPage
 import com.osfans.trime.ime.keyboard.KeyboardPrefs.isLandscapeMode
 import com.osfans.trime.ime.page.InputHost
@@ -414,6 +412,8 @@ class InputView(
     private var floatingGestureActive = false
     private var gestureDownRawX = 0f
     private var gestureDownRawY = 0f
+    /** 缩放锚点：按住左侧两角时右缘固定，反之左缘固定。 */
+    private var resizeFromLeft = false
 
     private fun findDeepestViewUnder(
         view: View,
@@ -450,27 +450,12 @@ class InputView(
             rawY < hitTestRect.bottom
     }
 
-    private fun isScrollableTarget(target: View?): Boolean {
-        var current = target
-        while (current != null && current !== keyboardView) {
-            if (current.canScrollHorizontally(-1) ||
-                current.canScrollHorizontally(1) ||
-                current.canScrollVertically(-1) ||
-                current.canScrollVertically(1)
-            ) {
-                return true
-            }
-            current = current.parent as? View
-        }
-        return false
-    }
-
     private fun detectFloatingGesture(event: MotionEvent): FloatingGesture? {
         if (!floatingKeyboard.isActive) return null
         val rawX = event.rawX
         val rawY = event.rawY
         if (isPointInView(preedit.ui.root, rawX, rawY)) return null
-        // 键上功能弹层（上滑/长按列表）靠手指在弹层上滑动来选，这块一律不接管拖动。
+        // 键上功能弹层（上滑/长按列表）靠手指在弹层上滑动来选，这块一律不接管卡手势。
         val popupTarget = findDeepestViewUnder(popup.root, rawX, rawY)
         if (popupTarget != null && popupTarget !== popup.root) return null
         val cardWidth = keyboardView.width
@@ -482,41 +467,23 @@ class InputView(
         if (rawX < cardLeft || rawX >= cardLeft + cardWidth || rawY < cardTop || rawY >= cardTop + cardHeight) {
             return null
         }
+        if (floatingKeyboard.isCollapsed) return null
         val localX = rawX - cardLeft
         val localY = rawY - cardTop
-        // 右上角/右下角拖动改宽度；其余任意位置拖动移动卡片，单击仍交给按键。
-        if (!floatingKeyboard.isCollapsed) {
-            val corner = floatingKeyboard.scaledPx(dp(CORNER_RESIZE_DP))
-            val onRight = localX >= cardWidth - corner
-            val inTopCorner = onRight && localY <= corner
-            val inBottomCorner = onRight && localY >= cardHeight - corner
-            if (inTopCorner || inBottomCorner) return FloatingGesture.Resize
+        // 只有卡片最外一圈是操作区：四角缩放，上下左右四条边拖动，卡内部全归键盘自己。
+        val corner = floatingKeyboard.scaledPx(dp(CORNER_RESIZE_DP))
+        val edge = floatingKeyboard.scaledPx(dp(EDGE_DRAG_DP))
+        val nearLeft = localX <= corner
+        val nearRight = localX >= cardWidth - corner
+        val nearTop = localY <= corner
+        val nearBottom = localY >= cardHeight - corner
+        if ((nearLeft || nearRight) && (nearTop || nearBottom)) {
+            resizeFromLeft = nearLeft
+            return FloatingGesture.Resize
         }
-        val target = findDeepestViewUnder(keyboardView, rawX, rawY)
-        // 列表（候选行、剪贴板）保留自身滚动与长按，不抢手势。
-        if (isScrollableTarget(target) || hasRecyclerAncestor(target)) return null
-        // 按键区整个交还给按键：上/下滑动、长按弹层都属于按键手势，拖动不能插手。
-        if (hasKeyAncestor(target)) return null
-        return FloatingGesture.Drag
-    }
-
-    /** 候选/剪贴板等列表里的触摸交给列表本身：长按要能弹菜单，滚动不能被拖卡抢走。 */
-    private fun hasRecyclerAncestor(target: View?): Boolean {
-        var current = target
-        while (current != null && current !== keyboardView) {
-            if (current is RecyclerView) return true
-            current = current.parent as? View
-        }
-        return false
-    }
-
-    private fun hasKeyAncestor(target: View?): Boolean {
-        var current = target
-        while (current != null && current !== keyboardView) {
-            if (current is GestureFrame) return true
-            current = current.parent as? View
-        }
-        return false
+        val onEdge =
+            localX <= edge || localX >= cardWidth - edge || localY <= edge || localY >= cardHeight - edge
+        return if (onEdge) FloatingGesture.Drag else null
     }
 
     private fun hasPassedTouchSlop(event: MotionEvent): Boolean {
@@ -535,7 +502,7 @@ class InputView(
             popup.dismissAll()
             floatingKeyboard.beginFloatingDrag(event.rawX, event.rawY)
         }
-        FloatingGesture.Resize -> floatingKeyboard.beginFloatingResize(event.rawX)
+        FloatingGesture.Resize -> floatingKeyboard.beginFloatingResize(event.rawX, resizeFromLeft)
     }
 
     private fun updateFloatingGesture(
@@ -856,5 +823,6 @@ class InputView(
 
     companion object {
         private const val CORNER_RESIZE_DP = 32
+        private const val EDGE_DRAG_DP = 14
     }
 }
