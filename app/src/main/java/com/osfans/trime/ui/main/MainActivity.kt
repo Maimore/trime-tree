@@ -89,6 +89,7 @@ import com.osfans.trime.ui.settings.ClipboardSettingsScreen
 import com.osfans.trime.ui.settings.GeneralSettingsScreen
 import com.osfans.trime.ui.settings.KeyboardSettingsScreen
 import com.osfans.trime.ui.settings.ProfileSettingsScreen
+import com.osfans.trime.ui.settings.SyncSelectionScreen
 import com.osfans.trime.ui.settings.ThemeSettingsScreen
 import com.osfans.trime.ui.setup.SetupActivity
 import com.osfans.trime.ui.theme.TrimeTheme
@@ -428,7 +429,11 @@ private fun MainAppContent(
                         ProfileSettingsScreen(
                             viewModel = viewModel,
                             storageAccess = storageAccess,
+                            onNavigate = { navController.navigate(it) },
                         )
+                    }
+                    composable<NavigationRoute.SyncSelection> {
+                        SyncSelectionScreen()
                     }
                     composable<NavigationRoute.General> {
                         GeneralSettingsScreen()
@@ -555,6 +560,9 @@ private fun navigationTitleRes(destination: NavDestination?): Int? = when {
 
     destination?.hasRoute<NavigationRoute.About>() == true ->
         R.string.about
+
+    destination?.hasRoute<NavigationRoute.SyncSelection>() == true ->
+        R.string.sync_selection
 
     destination?.hasRoute<NavigationRoute.License>() == true ->
         R.string.license

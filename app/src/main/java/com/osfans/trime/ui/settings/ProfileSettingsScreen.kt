@@ -37,6 +37,7 @@ import com.osfans.trime.ui.main.MainViewModel
 import com.osfans.trime.ui.preference.Preference
 import com.osfans.trime.ui.preference.PreferenceAlertDialog
 import com.osfans.trime.ui.preference.PreferenceDivider
+import com.osfans.trime.ui.main.NavigationRoute
 import com.osfans.trime.ui.preference.PreferenceScreen
 import com.osfans.trime.ui.preference.SingleChoiceDialog
 import com.osfans.trime.ui.preference.TextFieldPreference
@@ -79,6 +80,7 @@ private sealed interface ProfileDialog : Parcelable {
 fun ProfileSettingsScreen(
     viewModel: MainViewModel,
     storageAccess: StorageAccess,
+    onNavigate: (NavigationRoute) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -95,6 +97,7 @@ fun ProfileSettingsScreen(
     val githubOwner by rememberPreferenceState(prefs.githubOwner)
     val githubRepo by rememberPreferenceState(prefs.githubRepo)
     val webdavUrl by rememberPreferenceState(prefs.webdavUrl)
+    val manualOnly by rememberPreferenceState(prefs.syncManualEnabled)
     val syncReady =
         remember(syncBackendType, githubOwner, githubRepo, webdavUrl) {
             when (syncBackendType) {
@@ -262,6 +265,15 @@ fun ProfileSettingsScreen(
                             icon = R.drawable.ic_sym_lightbulb_24,
                         )
                     }
+                    PreferenceDivider()
+                    Preference(
+                        title = stringResource(R.string.sync_selection),
+                        summary = stringResource(
+                            if (manualOnly) R.string.sync_mode_manual else R.string.sync_mode_auto,
+                        ),
+                        icon = R.drawable.ic_sym_folder_24,
+                        onClick = { onNavigate(NavigationRoute.SyncSelection) },
+                    )
                     PreferenceDivider()
                     Preference(
                         title = stringResource(R.string.sync_test),

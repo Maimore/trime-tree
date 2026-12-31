@@ -52,4 +52,7 @@ sealed class NavigationRoute : Parcelable {
 
     @Serializable
     data object License : NavigationRoute()
+
+    @Serializable
+    data object SyncSelection : NavigationRoute()
 }

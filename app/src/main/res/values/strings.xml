@@ -377,4 +377,17 @@
     <string name="sync_uploaded">Uploaded %1$d files</string>
     <string name="sync_restored">Restored %1$d files, redeploying</string>
     <string name="sync_failed">Sync failed</string>
+
+    <string name="sync_selection">Files to sync</string>
+    <string name="sync_selection_actions">Selection</string>
+    <string name="sync_selection_root">Root</string>
+    <string name="sync_manual_only">Only sync selected files</string>
+    <string name="sync_manual_only_hint">Off: configs and dictionaries are collected automatically. On: only the checked paths are uploaded.</string>
+    <string name="sync_manual_off_hint">Automatic mode: text configs and dictionaries are synced, deployment artifacts and dictionaries databases stay local.</string>
+    <string name="sync_select_all">Select all</string>
+    <string name="sync_select_none">Clear selection</string>
+    <string name="sync_selected_count">%1$d of %2$d selected</string>
+
+    <string name="sync_mode_auto">Automatic: configs and dictionaries</string>
+    <string name="sync_mode_manual">Selected files only</string>
 </resources>

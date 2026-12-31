@@ -264,6 +264,8 @@ class AppPrefs(
             const val WEBDAV_URL = "sync_webdav_url"
             const val WEBDAV_USER = "sync_webdav_user"
             const val WEBDAV_PASSWORD = "sync_webdav_password"
+            const val SYNC_MANUAL_ENABLED = "sync_manual_enabled"
+            const val SYNC_MANUAL_PATHS = "sync_manual_paths"
         }
 
         val dataStorageMode = enum(DATA_STORAGE_MODE, DataStorageMode.EXTERNAL_SYNC)
@@ -282,6 +284,8 @@ class AppPrefs(
         val webdavUrl = string(WEBDAV_URL, "")
         val webdavUser = string(WEBDAV_USER, "")
         val webdavPassword = string(WEBDAV_PASSWORD, "")
+        val syncManualEnabled = bool(SYNC_MANUAL_ENABLED, false)
+        val syncManualPaths = string(SYNC_MANUAL_PATHS, "")
     }
 
     class Clipboard(
