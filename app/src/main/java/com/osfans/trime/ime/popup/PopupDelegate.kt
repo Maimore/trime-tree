@@ -53,6 +53,9 @@ class PopupDelegate(override val di: DI) : DIAware {
     }
     private val hideThreshold = 100L
 
+    /** 拖卡期间不弹按键提示/键上弹层，免得手势和弹层互相踩。 */
+    var suppressed = false
+
     private val rootLocation = intArrayOf(0, 0)
     private val visibleBoundsLocation = intArrayOf(0, 0)
     private val rootBounds: Rect = Rect()
@@ -289,6 +292,13 @@ class PopupDelegate(override val di: DI) : DIAware {
     }
 
     val listener = PopupActionListener { action ->
+        if (suppressed &&
+            (action is PopupAction.PreviewAction ||
+                action is PopupAction.PreviewUpdateAction ||
+                action is PopupAction.ShowKeyboardAction)
+        ) {
+            return@PopupActionListener
+        }
         with(action) {
             when (this) {
                 is PopupAction.ChangeFocusAction -> outResult = changeFocus(viewId, x, y)

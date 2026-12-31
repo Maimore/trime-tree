@@ -64,56 +64,6 @@ class FloatingKeyboardDelegate(override val di: DI) : DIAware {
     private var keyboardView: View? = null
     private var onKeyboardSizeChanged: (() -> Unit)? = null
 
-    private val collapseButton =
-        ImageView(context).apply {
-            setImageResource(R.drawable.ic_sym_expand_less_24)
-            scaleType = ImageView.ScaleType.CENTER_INSIDE
-            contentDescription = context.getString(R.string.floating_keyboard_collapse)
-            imageTintList = ColorStateList.valueOf(scope.colors.keyTextColor)
-            isClickable = true
-            isFocusable = true
-            setOnClickListener { setCollapsed(!floatingCollapsed) }
-        }
-
-    private val dockButton =
-        ImageView(context).apply {
-            setImageResource(R.drawable.ic_sym_dock_to_bottom_24)
-            scaleType = ImageView.ScaleType.CENTER_INSIDE
-            contentDescription = context.getString(R.string.floating_keyboard_dock)
-            imageTintList = ColorStateList.valueOf(scope.colors.keyTextColor)
-            isClickable = true
-            isFocusable = true
-            setOnClickListener { setFloatingMode(false) }
-        }
-
-    val cardControls: View =
-        LinearLayout(context).apply {
-            id = View.generateViewId()
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL or Gravity.END
-            visibility = View.GONE
-            addView(
-                collapseButton,
-                LinearLayout.LayoutParams(
-                    context.dp(FLOATING_CARD_CONTROL_BUTTON_SIZE_DP),
-                    context.dp(FLOATING_CARD_CONTROL_BUTTON_SIZE_DP),
-                ),
-            )
-            addView(
-                dockButton,
-                LinearLayout.LayoutParams(
-                    context.dp(FLOATING_CARD_CONTROL_BUTTON_SIZE_DP),
-                    context.dp(FLOATING_CARD_CONTROL_BUTTON_SIZE_DP),
-                ),
-            )
-        }
-
-    val baseControlsHeight: Int
-        get() = context.dp(FLOATING_CARD_CONTROLS_HEIGHT_DP)
-
-    val controlsHeight: Int
-        get() = scaledPx(baseControlsHeight)
-
     /** Shown when the resize gesture is stopped by the card's height limit. */
     val heightLimitHint =
         TextView(context).apply {
@@ -225,9 +175,9 @@ class FloatingKeyboardDelegate(override val di: DI) : DIAware {
         // building the docked keyboard in the common case.
         floatingActive =
             prefs.floatingKeyboard.portraitFloat.getValue() || configurationIsLandscape()
-        floatingCollapsed =
-            floatingActive && prefs.floatingKeyboard.collapsed.getValue()
-        if (!floatingActive) clearPersistedCollapsed()
+        // 卡面已无折叠钮，历史遗留的折叠状态不再恢复，避免卡在只有候选行的状态。
+        floatingCollapsed = false
+        clearPersistedCollapsed()
         keyboardPage.isFloating = floatingActive
         if (floatingActive) {
             keyboardPage.floatingScalePercent = floatingScalePreference()
@@ -273,9 +223,6 @@ class FloatingKeyboardDelegate(override val di: DI) : DIAware {
     fun refreshColors() {
         heightLimitHint.setTextColor(scope.colors.keyTextColor)
         (heightLimitHint.background as? GradientDrawable)?.setColor(scope.colors.backColor)
-        val color = ColorStateList.valueOf(scope.colors.keyTextColor)
-        collapseButton.imageTintList = color
-        dockButton.imageTintList = color
     }
 
     fun getBounds(out: Rect): Boolean {
@@ -343,24 +290,6 @@ class FloatingKeyboardDelegate(override val di: DI) : DIAware {
         heightLimitHint.setPadding(hintPaddingH, hintPaddingV, hintPaddingH, hintPaddingV)
         (heightLimitHint.background as? GradientDrawable)?.cornerRadius =
             scaledPx(context.dp(FLOATING_HINT_CORNER_RADIUS_DP)).toFloat()
-        cardControls.updateLayoutParams<ConstraintLayout.LayoutParams> {
-            height = controlsHeight
-        }
-        cardControls.setPadding(
-            0,
-            0,
-            scaledPx(context.dp(FLOATING_CARD_CONTENT_PADDING_DP)),
-            0,
-        )
-        val buttonSize = scaledPx(context.dp(FLOATING_CARD_CONTROL_BUTTON_SIZE_DP))
-        val buttonPadding = scaledPx(context.dp(FLOATING_CARD_CONTROL_BUTTON_PADDING_DP))
-        listOf(collapseButton, dockButton).forEach { button ->
-            button.updateLayoutParams<LinearLayout.LayoutParams> {
-                width = buttonSize
-                height = buttonSize
-            }
-            button.setPadding(buttonPadding, buttonPadding, buttonPadding, buttonPadding)
-        }
         keyboardView?.invalidateOutline()
         if (heightLimitHint.visibility == View.VISIBLE) {
             heightLimitHint.post { if (host != null) updateOverlayPositions() }
@@ -703,15 +632,7 @@ class FloatingKeyboardDelegate(override val di: DI) : DIAware {
     fun applyFloatingCollapsedState() {
         val collapsed = floatingActive && floatingCollapsed
         pageHost.setContentVisible(!collapsed)
-        // 展开页等无 bar 的页面自带走折叠钮，卡上不再挂 chrome；只有折叠态需要展开入口。
-        cardControls.visibility = if (floatingActive && floatingCollapsed) View.VISIBLE else View.GONE
-        collapseButton.setImageResource(
-            if (collapsed) R.drawable.ic_sym_expand_more_24 else R.drawable.ic_sym_expand_less_24,
-        )
-        collapseButton.contentDescription =
-            context.getString(
-                if (collapsed) R.string.floating_keyboard_expand else R.string.floating_keyboard_collapse,
-            )
+        // 卡上不再有任何 chrome 按钮：折叠/停靠入口已从卡面移除。
         if (!floatingActive || collapsed) hideHeightLimitHint()
     }
 
@@ -1109,13 +1030,7 @@ class FloatingKeyboardDelegate(override val di: DI) : DIAware {
         floatingActive = shouldFloat
         keyboardPage.isFloating = shouldFloat
         if (shouldFloat) {
-            // Keep the in-memory state consistent with the persisted one when
-            // entering floating mode.
-            val persistedCollapsed = prefs.floatingKeyboard.collapsed.getValue()
-            if (floatingCollapsed != persistedCollapsed) {
-                floatingCollapsed = persistedCollapsed
-                onCollapsedChanged?.invoke(persistedCollapsed)
-            }
+            clearPersistedCollapsed()
         } else {
             // The docked keyboard always shows its keys and does not keep a
             // stale collapsed state for the next floating session.
@@ -1231,9 +1146,6 @@ class FloatingKeyboardDelegate(override val di: DI) : DIAware {
     companion object {
         private const val FLOATING_CARD_CORNER_RADIUS_DP = 12
 
-        private const val FLOATING_CARD_CONTROLS_HEIGHT_DP = 32
-        private const val FLOATING_CARD_CONTROL_BUTTON_SIZE_DP = 32
-        private const val FLOATING_CARD_CONTROL_BUTTON_PADDING_DP = 4
 
         private const val FLOATING_CARD_CONTENT_PADDING_DP = 12
         private const val FLOATING_CARD_ELEVATION_DP = 8
