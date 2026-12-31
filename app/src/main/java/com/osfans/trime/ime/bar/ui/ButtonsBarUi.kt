@@ -47,6 +47,8 @@ class ButtonsBarUi(
     fun applyFloatingScale(scale: Float) {
         if (uiScale == scale) return
         uiScale = scale
+        // 按钮之间的间距和两侧留白一样跟缩放走，否则缩小时按钮会挤成一坨。
+        val spacing = (ctx.dp(theme.toolBar.buttonSpacing) * scale).toInt()
         buttonConfigs.forEach { (button, config) ->
             button.applyFloatingScale(scale)
             // firstButton 挂在外层 ViewAnimator 里（matchParent），外框尺寸由 AlwaysUi 负责。
@@ -55,6 +57,7 @@ class ButtonsBarUi(
             button.layoutParams = button.layoutParams.apply {
                 this.width = width
                 this.height = height
+                (this as FlexboxLayout.LayoutParams).marginEnd = spacing
             }
         }
         root.requestLayout()
