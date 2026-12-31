@@ -696,6 +696,7 @@ class InputView(
         val inputBarHeight = barSlotHeightPx
         pageHost.setBarHeight(inputBarHeight)
         inputBar.setFloatingScale(floatingKeyboard.scalePercent)
+        inputBar.setFloatingActive(floatingKeyboard.isActive)
         bottomPaddingSpace.updateLayoutParams {
             height = keyboardBottomPaddingPx
         }

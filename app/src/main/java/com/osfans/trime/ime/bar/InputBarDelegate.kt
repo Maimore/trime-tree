@@ -195,6 +195,11 @@ class InputBarDelegate(override val di: DI) :
         floatingControls.setScale(scalePercent)
     }
 
+    /** 悬浮态切换：工具栏按钮的双文字标签要跟着换。 */
+    fun setFloatingActive(active: Boolean) {
+        alwaysUi.setFloatingActive(active)
+    }
+
     private fun dismissClipboardSuggestion() {
         clipboardTimeoutJob?.cancel()
         clipboardTimeoutJob = null
