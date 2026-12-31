@@ -414,8 +414,6 @@ class InputView(
     private var floatingGestureActive = false
     private var gestureDownRawX = 0f
     private var gestureDownRawY = 0f
-    /** 按键区拖动要求更大的位移，给按键自身的上/下滑动留出空间。 */
-    private var dragSlopFactor = 1f
 
     private fun findDeepestViewUnder(
         view: View,
@@ -497,6 +495,8 @@ class InputView(
         val target = findDeepestViewUnder(keyboardView, rawX, rawY)
         // 列表（候选行、剪贴板）保留自身滚动与长按，不抢手势。
         if (isScrollableTarget(target) || hasRecyclerAncestor(target)) return null
+        // 按键区整个交还给按键：上/下滑动、长按弹层都属于按键手势，拖动不能插手。
+        if (hasKeyAncestor(target)) return null
         return FloatingGesture.Drag
     }
 
@@ -520,11 +520,8 @@ class InputView(
         return false
     }
 
-    private fun isKeyTarget(
-        rawX: Float,
-        rawY: Float,
-    ): Boolean {
-        var current = findDeepestViewUnder(keyboardView, rawX, rawY)
+    private fun hasKeyAncestor(target: View?): Boolean {
+        var current = target
         while (current != null && current !== keyboardView) {
             if (current is GestureFrame) return true
             current = current.parent as? View
@@ -535,8 +532,7 @@ class InputView(
     private fun hasPassedTouchSlop(event: MotionEvent): Boolean {
         val dx = event.rawX - gestureDownRawX
         val dy = event.rawY - gestureDownRawY
-        val slop = touchSlop * dragSlopFactor
-        return dx * dx + dy * dy > slop * slop
+        return dx * dx + dy * dy > touchSlop * touchSlop
     }
 
     private fun startFloatingGesture(
@@ -594,13 +590,6 @@ class InputView(
             floatingGestureActive = false
             gestureDownRawX = ev.rawX
             gestureDownRawY = ev.rawY
-            // 按键上的滑动归按键，拖动要更明显的位移才接管。
-            dragSlopFactor =
-                if (pendingFloatingGesture == FloatingGesture.Drag && isKeyTarget(ev.rawX, ev.rawY)) {
-                    KEY_DRAG_SLOP_FACTOR
-                } else {
-                    1f
-                }
             return false
         }
         val gesture = pendingFloatingGesture ?: return false
@@ -877,6 +866,5 @@ class InputView(
 
     companion object {
         private const val CORNER_RESIZE_DP = 32
-        private const val KEY_DRAG_SLOP_FACTOR = 2f
     }
 }
