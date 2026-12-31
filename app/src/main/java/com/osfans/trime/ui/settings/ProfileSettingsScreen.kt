@@ -210,8 +210,8 @@ fun ProfileSettingsScreen(
             item {
                 PreferenceSection(title = stringResource(R.string.synchronization)) {
                     Preference(
-                        title = stringResource(R.string.sync_backend),
-                        summary = syncBackendSummary(syncBackendType, githubOwner, githubRepo, webdavUrl),
+                        title = stringResource(R.string.sync_cloud),
+                        summary = stringResource(syncBackendType.stringRes),
                         icon = R.drawable.ic_sym_sync_24,
                         onClick = { dialog = ProfileDialog.SyncBackend },
                     )
@@ -424,21 +424,3 @@ private fun backgroundSyncSummary(
         }
     return resources.getString(R.string.periodic_background_sync_status, lastTime, lastStatus)
 }
-
-@Composable
-private fun syncBackendSummary(
-    type: SyncBackendType,
-    githubOwner: String,
-    githubRepo: String,
-    webdavUrl: String,
-): String =
-    when (type) {
-        SyncBackendType.OFF -> stringResource(R.string.sync_backend_off)
-        SyncBackendType.GITHUB ->
-            if (githubOwner.isBlank() && githubRepo.isBlank()) {
-                stringResource(R.string.sync_backend_github)
-            } else {
-                "$githubOwner/$githubRepo"
-            }
-        SyncBackendType.WEBDAV -> webdavUrl.ifBlank { stringResource(R.string.sync_backend_webdav) }
-    }

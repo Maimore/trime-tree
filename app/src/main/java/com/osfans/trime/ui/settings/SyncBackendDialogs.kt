@@ -7,6 +7,8 @@
 package com.osfans.trime.ui.settings
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -14,12 +16,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -90,18 +91,16 @@ fun SyncBackendConfigDialog(
                 modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                SyncBackendType.entries.forEach { entry ->
-                    Row(
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .selectable(selected = type == entry, onClick = { type = entry })
-                                .padding(vertical = 2.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        RadioButton(selected = type == entry, onClick = { type = entry })
-                        Spacer(Modifier.width(8.dp))
-                        Text(text = stringResource(entry.stringRes), style = MaterialTheme.typography.bodyLarge)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    SyncBackendType.entries.forEach { entry ->
+                        FilterChip(
+                            selected = type == entry,
+                            onClick = { type = entry },
+                            label = { Text(stringResource(entry.stringRes)) },
+                        )
                     }
                 }
 
@@ -167,7 +166,12 @@ fun SyncBackendConfigDialog(
                     }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(enabled = !testing && type != SyncBackendType.OFF, onClick = ::runTest) {
+                    TextButton(
+                        enabled = !testing && type != SyncBackendType.OFF,
+                        onClick = ::runTest,
+                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
+                        modifier = Modifier.heightIn(min = 32.dp),
+                    ) {
                         Text(stringResource(if (testing) R.string.sync_testing else R.string.sync_test))
                     }
                     testResult?.let { (ok, message) ->

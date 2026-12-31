@@ -365,7 +365,7 @@
     <string name="sync_test">测试连接</string>
     <string name="sync_upload_now">立即上传</string>
     <string name="sync_restore_now">从云端恢复</string>
-    <string name="sync_restore_hint">用云端副本覆盖本地配置与词库，然后重新部署。</string>
+    <string name="sync_restore_hint">用云端副本覆盖本地配置，并部署。</string>
     <string name="sync_restore_confirm">用云端副本覆盖本地配置与词库？本地改动会丢失。</string>
     <string name="sync_not_configured">请先配置后端</string>
     <string name="sync_uploading">正在上传…</string>
@@ -394,4 +394,5 @@
     <string name="sync_github_account">GitHub 账号</string>
     <string name="sync_webdav_account">WebDAV 服务器</string>
     <string name="sync_testing">测试中…</string>
+    <string name="sync_cloud">云端</string>
 </resources>
