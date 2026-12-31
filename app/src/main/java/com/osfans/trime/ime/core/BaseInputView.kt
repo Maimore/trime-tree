@@ -104,16 +104,16 @@ abstract class BaseInputView(
             }
             val actions = listOf(
                 CandidateActionPopup.Action(R.string.candidate_move_top, R.drawable.ic_baseline_push_pin_24) {
-                    sortCandidate(idx, global, KEY_PIN)
+                    sortCandidate(text, KEY_PIN)
                 },
                 CandidateActionPopup.Action(R.string.candidate_move_up, R.drawable.ic_baseline_arrow_back_24) {
-                    sortCandidate(idx, global, KEY_MOVE_UP)
+                    sortCandidate(text, KEY_MOVE_UP)
                 },
                 CandidateActionPopup.Action(R.string.candidate_move_down, R.drawable.ic_baseline_arrow_forward_24) {
-                    sortCandidate(idx, global, KEY_MOVE_DOWN)
+                    sortCandidate(text, KEY_MOVE_DOWN)
                 },
                 CandidateActionPopup.Action(R.string.candidate_reset_order, R.drawable.ic_baseline_refresh_reversed_24) {
-                    sortCandidate(idx, global, KEY_RESET)
+                    sortCandidate(text, KEY_RESET)
                 },
                 CandidateActionPopup.Action(R.string.block_this_word, R.drawable.ic_baseline_visibility_off_24) {
                     blockCandidate(text)
@@ -143,10 +143,10 @@ abstract class BaseInputView(
         }
     }
 
-    /** 先把高亮落到被长按的候选，再下 ctrl 调序命令交给 lua 处理。 */
-    private fun sortCandidate(idx: Int, global: Boolean, keyCode: Int) {
+    /** 把被长按候选的文本经 property 传给 lua，再下 ctrl 调序命令；不写引擎选中项。 */
+    private fun sortCandidate(text: String, keyCode: Int) {
         rime.runIfReady {
-            highlightCandidate(idx, global)
+            setRimeProperty("sequence_target_text", text)
             processKey(KeyValue(keyCode), KeyModifiers(KeyModifier.Control))
         }
     }

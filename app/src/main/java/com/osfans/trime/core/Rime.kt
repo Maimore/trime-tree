@@ -217,6 +217,10 @@ class Rime :
         processKeyInner(value.value, modifiers.toInt(), isVirtual)
     }
 
+    override suspend fun setRimeProperty(name: String, value: String) = withInputSession(Unit) {
+        Rime.setRimeProperty(name, value)
+    }
+
     override suspend fun simulateKeySequence(sequence: String): Boolean = withInputSession(false) {
         Timber.d("simulateKeySequence: $sequence")
         if (simulateRimeKeySequence(sequence)) {
@@ -240,10 +244,6 @@ class Rime :
 
     override suspend fun deleteCandidate(idx: Int, global: Boolean): Boolean = withInputSession(false) {
         deleteRimeCandidate(idx, global).also { emitResponse() }
-    }
-
-    override suspend fun highlightCandidate(idx: Int, global: Boolean): Boolean = withRimeContext {
-        highlightRimeCandidate(idx, global).also { emitResponse() }
     }
 
     override suspend fun changeCandidatePage(backward: Boolean): Boolean = withInputSession(false) {
@@ -370,7 +370,7 @@ class Rime :
         if (result == SESSION_CREATED && target != null) {
             // A new session starts from what librime restored (user.yaml), so
             // the app's static overrides are all that is left to apply.
-            setRimeProperty("client_app", target)
+            Rime.setRimeProperty("client_app", target)
             appOptionsOf(target).forEach { (name, value) -> setRimeOption(name, value) }
         }
         applyPrivateMode()
@@ -760,9 +760,6 @@ class Rime :
 
         @JvmStatic
         external fun deleteRimeCandidate(index: Int, global: Boolean): Boolean
-
-        @JvmStatic
-        external fun highlightRimeCandidate(index: Int, global: Boolean): Boolean
 
         @JvmStatic
         external fun changeRimeCandidatePage(backward: Boolean): Boolean

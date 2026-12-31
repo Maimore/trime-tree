@@ -180,14 +180,6 @@ class Rime {
     }
   }
 
-  bool highlightCandidate(size_t index, bool global) {
-    if (global) {
-      return rime->highlight_candidate(session(), index);
-    } else {
-      return rime->highlight_candidate_on_current_page(session(), index);
-    }
-  }
-
   bool changePage(bool backward) {
     return rime->change_page(session(), backward);
   }
@@ -527,16 +519,6 @@ Java_com_osfans_trime_core_Rime_selectRimeCandidate(JNIEnv* env,
                                                     jboolean global) {
   TRIME_JNI_TRY
   return Rime::Instance().selectCandidate(static_cast<size_t>(index), global);
-  TRIME_JNI_CATCH_RETURN(env, JNI_FALSE)
-}
-
-extern "C" JNIEXPORT jboolean JNICALL
-Java_com_osfans_trime_core_Rime_highlightRimeCandidate(JNIEnv* env,
-                                                       jclass /* thiz */,
-                                                       jint index,
-                                                       jboolean global) {
-  TRIME_JNI_TRY
-  return Rime::Instance().highlightCandidate(static_cast<size_t>(index), global);
   TRIME_JNI_CATCH_RETURN(env, JNI_FALSE)
 }
 

@@ -76,12 +76,11 @@ interface RimeApi {
         sequence: String,
     ): Boolean
 
+    suspend fun setRimeProperty(name: String, value: String)
+
     suspend fun selectCandidate(idx: Int, global: Boolean): Boolean
 
     suspend fun deleteCandidate(idx: Int, global: Boolean): Boolean
-
-    /** Highlights a candidate without committing it; [global] selects the index space. */
-    suspend fun highlightCandidate(idx: Int, global: Boolean): Boolean
 
     suspend fun changeCandidatePage(backward: Boolean): Boolean
 
