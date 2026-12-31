@@ -470,9 +470,9 @@ class InputView(
         val rawX = event.rawX
         val rawY = event.rawY
         if (isPointInView(preedit.ui.root, rawX, rawY)) return null
-        // 键上弹层要能滑动选择，算是交互区；按键提示气泡只是提示，不挡拖卡。
+        // 键上功能弹层（上滑/长按列表）靠手指在弹层上滑动来选，这块一律不接管拖动。
         val popupTarget = findDeepestViewUnder(popup.root, rawX, rawY)
-        if (popupTarget != null && popupTarget !== popup.root && isInteractivePopup(popupTarget)) return null
+        if (popupTarget != null && popupTarget !== popup.root) return null
         val cardWidth = keyboardView.width
         val cardHeight = keyboardView.height
         if (cardWidth <= 0 || cardHeight <= 0) return null
@@ -498,16 +498,6 @@ class InputView(
         // 按键区整个交还给按键：上/下滑动、长按弹层都属于按键手势，拖动不能插手。
         if (hasKeyAncestor(target)) return null
         return FloatingGesture.Drag
-    }
-
-    /** 弹层里可点击的子视图（键上弹层的按键）才需要保留触摸。 */
-    private fun isInteractivePopup(target: View): Boolean {
-        var current: View? = target
-        while (current != null && current !== popup.root) {
-            if (current.isClickable || current.isLongClickable) return true
-            current = current.parent as? View
-        }
-        return false
     }
 
     /** 候选/剪贴板等列表里的触摸交给列表本身：长按要能弹菜单，滚动不能被拖卡抢走。 */

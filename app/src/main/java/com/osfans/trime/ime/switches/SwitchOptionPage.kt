@@ -90,6 +90,16 @@ class SwitchOptionPage(di: DI) :
                     SwitchOptionEntry.Static.Type.Keyboard,
                 ),
             )
+            // 悬浮卡面上已无 chrome 按钮，停靠入口放在这里。
+            if (service.isFloatingKeyboardActive) {
+                add(
+                    SwitchOptionEntry.Static(
+                        context.getString(R.string.floating_keyboard_dock),
+                        R.drawable.ic_sym_dock_to_bottom_24,
+                        SwitchOptionEntry.Static.Type.Dock,
+                    ),
+                )
+            }
         }.toTypedArray()
     }
 
@@ -148,6 +158,11 @@ class SwitchOptionPage(di: DI) :
                         }
 
                         SwitchOptionEntry.Static.Type.Keyboard -> AppUtils.launchMainToKeyboard(context)
+
+                        SwitchOptionEntry.Static.Type.Dock -> {
+                            navigator.resetTo()
+                            service.requestFloatingMode(false)
+                        }
 
                         SwitchOptionEntry.Static.Type.ThemeList -> showDialog { r ->
                             ThemePickerDialog.build(service.lifecycleScope, context) {
