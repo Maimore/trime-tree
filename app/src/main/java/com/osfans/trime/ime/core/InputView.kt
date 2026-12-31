@@ -503,6 +503,14 @@ class InputView(
         enterKeyDisplay.updateLabelOnEditorInfo(info)
     }
 
+    override fun onCandidateTransientHighlight(idx: Int, global: Boolean) {
+        candidateSession.showTransientHighlight(idx)
+    }
+
+    override fun onCandidateActionMenuDismissed() {
+        candidateSession.clearTransientHighlight()
+    }
+
     override fun handleRimeMessage(it: RimeMessage<*>) {
         when (it) {
             is RimeMessage.SchemaMessage -> {

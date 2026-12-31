@@ -33,6 +33,12 @@ class PagedCandidatesUi(
 ) : Ui {
     private var candidates = Candidates.Paged()
 
+    /** 长按候选时的 UI 临时高亮，-1 表示跟随引擎值。 */
+    private var transientHighlight = -1
+
+    private val effectiveHighlighted: Int
+        get() = if (transientHighlight >= 0) transientHighlight else candidates.highlighted
+
     private var isHorizontal = true
 
     sealed class UiHolder(
@@ -92,7 +98,7 @@ class PagedCandidatesUi(
                 when (holder) {
                     is UiHolder.Candidate -> {
                         val candidate = item ?: return
-                        holder.ui.update(candidate, position == candidates.highlighted)
+                        holder.ui.update(candidate, position == effectiveHighlighted)
                         holder.ui.root.setOnClickListener {
                             onCandidateClick.invoke(position)
                         }
@@ -135,6 +141,8 @@ class PagedCandidatesUi(
         candidates: Candidates.Paged,
         layout: PopupCandidatesLayout,
     ) {
+        // 引擎给出的高亮变了，临时高亮作废
+        if (this.candidates.highlighted != candidates.highlighted) transientHighlight = -1
         this.candidates = candidates
         this.isHorizontal = when (layout) {
             PopupCandidatesLayout.AUTOMATIC -> candidates.isHorizontalLayout
@@ -154,6 +162,20 @@ class PagedCandidatesUi(
             alignItems = if (isHorizontal) AlignItems.BASELINE else AlignItems.STRETCH
         }
         candidatesAdapter.submitList(candidates.candidates.toList())
+    }
+
+    /** 长按候选：只在本地改高亮，不碰引擎选中项。 */
+    fun showTransientHighlight(position: Int) {
+        if (position < 0) return
+        transientHighlight = position
+        candidatesAdapter.notifyDataSetChanged()
+    }
+
+    /** 菜单关闭后回落到引擎高亮。 */
+    fun clearTransientHighlight() {
+        if (transientHighlight < 0) return
+        transientHighlight = -1
+        candidatesAdapter.notifyDataSetChanged()
     }
 
     /** Re-binds visible rows so they re-render with the current scheme's colors. */

@@ -108,6 +108,14 @@ class CandidatesView(
 
     private var bottomInsets = 0
 
+    override fun onCandidateTransientHighlight(idx: Int, global: Boolean) {
+        candidatesUi.showTransientHighlight(idx)
+    }
+
+    override fun onCandidateActionMenuDismissed() {
+        candidatesUi.clearTransientHighlight()
+    }
+
     override fun handleRimeMessage(it: RimeMessage<*>) {
         when (it) {
             is RimeMessage.CompositionMessage -> {

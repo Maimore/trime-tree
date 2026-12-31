@@ -54,6 +54,9 @@ internal class CandidatePagingSession(
     @Volatile
     private var activeBulk = ActiveBulk(0L, Candidates.Bulk())
 
+    /** 长按候选时的 UI 临时高亮，-1 表示跟随引擎值。 */
+    private var transientHighlight = -1
+
     private val sourceFactory =
         InvalidatingPagingSourceFactory {
             val active = activeBulk
@@ -124,6 +127,8 @@ internal class CandidatePagingSession(
     }
 
     override fun onCandidateListUpdate(data: Candidates.Bulk) {
+        // 引擎送来了新的候选状态，临时高亮作废
+        transientHighlight = -1
         val previous = activeBulk
         val complete = data.total >= 0 && data.candidates.size == data.total
         if (
@@ -151,6 +156,25 @@ internal class CandidatePagingSession(
                 revision = newRevision,
             )
         sourceFactory.invalidate()
+    }
+
+    /** 长按候选时只挪 UI 高亮，不动引擎选中项。 */
+    fun showTransientHighlight(globalIndex: Int) {
+        if (globalIndex < 0) return
+        transientHighlight = globalIndex
+        if (_state.value.highlightedIndex != globalIndex) {
+            _state.update { it.copy(highlightedIndex = globalIndex) }
+        }
+    }
+
+    /** 菜单关闭后回落到引擎高亮。 */
+    fun clearTransientHighlight() {
+        if (transientHighlight < 0) return
+        transientHighlight = -1
+        val real = activeBulk.bulk.highlighted
+        if (_state.value.highlightedIndex != real) {
+            _state.update { it.copy(highlightedIndex = real) }
+        }
     }
 
     fun requestAppend() {

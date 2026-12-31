@@ -78,13 +78,19 @@ abstract class BaseInputView(
 
     private var candidateActionMenu: CandidateActionPopup? = null
 
+    /** 长按候选：只让 UI 高亮跟过去，不改引擎选中项。 */
+    protected open fun onCandidateTransientHighlight(idx: Int, global: Boolean) = Unit
+
+    /** 长按菜单关闭后，UI 高亮回落到引擎值。 */
+    protected open fun onCandidateActionMenuDismissed() = Unit
+
     fun showCandidateActionMenu(idx: Int, text: String, view: View, global: Boolean) {
         candidateActionMenu?.dismiss()
         candidateActionMenu = null
         service.lifecycleScope.launch {
             InputFeedbackManager.keyPressVibrate(view, longPress = true)
             // 长按哪一项，候选高亮就跟到哪一项。
-            rime.runIfReady { highlightCandidate(idx, global) }
+            onCandidateTransientHighlight(idx, global)
             // 只有单字查得到拆分与读音；词组不显示这两行。
             val info = mutableListOf<Pair<Int, String>>()
             CharSpelling.find(text)?.let { entry ->
@@ -129,6 +135,10 @@ abstract class BaseInputView(
                 positionView = host,
                 positionOffset = intArrayOf(view.left, view.top, view.width, view.height),
             )
+            popup.onDismiss = {
+                onCandidateActionMenuDismissed()
+                candidateActionMenu = null
+            }
             candidateActionMenu = popup.apply { show() }
         }
     }
