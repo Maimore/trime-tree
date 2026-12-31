@@ -489,12 +489,13 @@ class InputView(
         }
         val localX = rawX - cardLeft
         val localY = rawY - cardTop
-        // 右边缘与底部空白拖动改宽度；其余任意位置拖动移动卡片，单击仍交给按键。
+        // 右上角/右下角拖动改宽度；其余任意位置拖动移动卡片，单击仍交给按键。
         if (!floatingKeyboard.isCollapsed) {
-            val edge = floatingKeyboard.scaledPx(dp(EDGE_RESIZE_ZONE_DP))
-            val onRightEdge = localX >= cardWidth - edge
-            val inBottomSpace = bottomPaddingSpace.height > 0 && localY >= bottomPaddingSpace.top
-            if (onRightEdge || inBottomSpace) return FloatingGesture.Resize
+            val corner = floatingKeyboard.scaledPx(dp(CORNER_RESIZE_DP))
+            val onRight = localX >= cardWidth - corner
+            val inTopCorner = onRight && localY <= corner
+            val inBottomCorner = onRight && localY >= cardHeight - corner
+            if (inTopCorner || inBottomCorner) return FloatingGesture.Resize
         }
         val target = findDeepestViewUnder(keyboardView, rawX, rawY)
         // 横向可滚动的列表（候选行等）保留自身滚动，不抢手势。
@@ -827,6 +828,6 @@ class InputView(
     }
 
     companion object {
-        private const val EDGE_RESIZE_ZONE_DP = 24
+        private const val CORNER_RESIZE_DP = 32
     }
 }
