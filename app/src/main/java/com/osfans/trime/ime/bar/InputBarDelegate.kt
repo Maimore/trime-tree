@@ -21,7 +21,6 @@ import android.widget.inline.InlineContentView
 import androidx.annotation.Keep
 import androidx.annotation.RequiresApi
 import androidx.core.content.ContextCompat
-import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
 import com.osfans.trime.core.Candidates
 import com.osfans.trime.core.RimeMessage
@@ -34,7 +33,6 @@ import com.osfans.trime.data.theme.Theme
 import com.osfans.trime.data.theme.ThemeScope
 import com.osfans.trime.ime.bar.ui.AlwaysUi
 import com.osfans.trime.ime.bar.ui.CandidateUi
-import com.osfans.trime.ime.bar.ui.FloatingBarControls
 import com.osfans.trime.ime.bar.ui.TabUi
 import com.osfans.trime.ime.broadcast.InputBroadcastReceiver
 import com.osfans.trime.ime.candidates.compact.CompactCandidateDelegate
@@ -133,20 +131,6 @@ class InputBarDelegate(override val di: DI) :
         alwaysUi.updateState(newState)
     }
 
-    private val floatingControls by lazy {
-        FloatingBarControls(
-            ctx = context,
-            scope = scope,
-            buttonSize = context.dp(themedHeight),
-            onDockClick = { service.requestFloatingMode(!service.isFloatingKeyboardActive) },
-            onToggleCollapse = service::requestFloatingCollapsed,
-            onResizeStart = service::requestFloatingResizeStart,
-            onResizeMove = service::requestFloatingResize,
-            onResizeEnd = service::requestFloatingResizeEnd,
-            onResizeCancel = service::requestFloatingResizeCancel,
-        )
-    }
-
     private val alwaysUi: AlwaysUi by lazy {
         AlwaysUi(context, scope) { action ->
             // A touch that started on the toolbar can finish after candidates replace it.
@@ -181,17 +165,7 @@ class InputBarDelegate(override val di: DI) :
 
     fun setFloatingState(floating: Boolean, collapsed: Boolean) {
         floatingKeyboardActive = floating
-        floatingControls.setFloatingState(floating, collapsed)
-        updateFloatingControlsVisibility()
-    }
-
-    private fun updateFloatingControlsVisibility() {
-        // 停靠态由主题 tool_bar 的 floating_button 承担悬浮入口，行动栏只在悬浮卡上出现。
-        floatingControls.root.isVisible = floatingKeyboardActive
-    }
-
-    fun setFloatingScale(scalePercent: Int) {
-        floatingControls.setScale(scalePercent)
+        // 缩放走卡片边框手势，折叠/停靠走主题键与切换菜单，不再有行动栏按钮。
     }
 
     /** 悬浮态切换：工具栏按钮的双文字标签要跟着换。 */
@@ -245,7 +219,6 @@ class InputBarDelegate(override val di: DI) :
             tabUi.removeExternal()
         }
         barAnimator.displayedChild = index
-        updateFloatingControlsVisibility()
     }
 
     private val barAnimator by lazy {
@@ -274,13 +247,6 @@ class InputBarDelegate(override val di: DI) :
             addView(
                 barAnimator,
                 LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f),
-            )
-            addView(
-                floatingControls.root,
-                LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                ),
             )
             // 背景与圆角裁切只放在最外层，避免和内部页面各画一道边框。
             clipToOutline = true
@@ -314,7 +280,6 @@ class InputBarDelegate(override val di: DI) :
         // the inline candidate rows live inside candidateUi and re-bind via the delegate
         candidate.refreshColors()
         tabUi.refreshColors()
-        floatingControls.refreshColors()
     }
 
     override fun onStartInput(info: EditorInfo) {

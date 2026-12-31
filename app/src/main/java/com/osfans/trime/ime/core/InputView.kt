@@ -411,18 +411,9 @@ class InputView(
 
     fun setFloatingCollapsed(collapsed: Boolean) = floatingKeyboard.setCollapsed(collapsed)
 
-    fun beginFloatingResize(rawX: Float): Boolean = floatingKeyboard.beginFloatingResize(rawX)
-
-    fun updateFloatingResize(rawX: Float) = floatingKeyboard.updateFloatingResize(rawX)
-
-    fun endFloatingResize() = floatingKeyboard.endFloatingResize()
-
-    fun cancelFloatingResize() = floatingKeyboard.cancelFloatingResize()
-
     private enum class FloatingGesture { Drag, Resize }
 
     private val touchSlop by lazy { ViewConfiguration.get(context).scaledTouchSlop }
-    private val barBounds = Rect()
     private val hitTestRect = Rect()
     private val cardLocation = intArrayOf(0, 0)
     private var pendingFloatingGesture: FloatingGesture? = null
@@ -480,30 +471,6 @@ class InputView(
         return false
     }
 
-    private fun isInteractiveTarget(target: View?): Boolean {
-        var current = target
-        while (current != null && current !== keyboardView) {
-            if (current is GestureFrame ||
-                current.isClickable ||
-                current.isLongClickable ||
-                current.canScrollHorizontally(-1) ||
-                current.canScrollHorizontally(1) ||
-                current.canScrollVertically(-1) ||
-                current.canScrollVertically(1)
-            ) {
-                return true
-            }
-            current = current.parent as? View
-        }
-        return false
-    }
-
-    private fun isInBar(rawX: Float, rawY: Float): Boolean = pageHost.getBarBoundsOnScreen(barBounds) &&
-        rawX >= barBounds.left &&
-        rawX < barBounds.right &&
-        rawY >= barBounds.top &&
-        rawY < barBounds.bottom
-
     private fun detectFloatingGesture(event: MotionEvent): FloatingGesture? {
         if (!floatingKeyboard.isActive) return null
         val rawX = event.rawX
@@ -522,23 +489,17 @@ class InputView(
         }
         val localX = rawX - cardLeft
         val localY = rawY - cardTop
+        // 右边缘与底部空白拖动改宽度；其余任意位置拖动移动卡片，单击仍交给按键。
         if (!floatingKeyboard.isCollapsed) {
-            val inBottomPadding = bottomPaddingSpace.height > 0 && localY >= bottomPaddingSpace.top
-            if (inBottomPadding) return FloatingGesture.Resize
+            val edge = floatingKeyboard.scaledPx(dp(EDGE_RESIZE_ZONE_DP))
+            val onRightEdge = localX >= cardWidth - edge
+            val inBottomSpace = bottomPaddingSpace.height > 0 && localY >= bottomPaddingSpace.top
+            if (onRightEdge || inBottomSpace) return FloatingGesture.Resize
         }
         val target = findDeepestViewUnder(keyboardView, rawX, rawY)
-        // Keep taps on toolbar buttons working, but let a drag that starts on
-        // them move the card instead of being swallowed by the button.
-        val inDragBorder = localY <= dp(DRAG_BORDER_ZONE_DP)
-        val inBar = isInBar(rawX, rawY)
-        if (inDragBorder || (inBar && !isScrollableTarget(target))) return FloatingGesture.Drag
-        if (isInteractiveTarget(target)) return null
-        if (!floatingKeyboard.isCollapsed) {
-            val corner = floatingKeyboard.scaledPx(dp(RESIZE_CORNER_DP))
-            val inCorner = localX >= cardWidth - corner && localY >= cardHeight - corner
-            if (inCorner) return FloatingGesture.Resize
-        }
-        return null
+        // 横向可滚动的列表（候选行等）保留自身滚动，不抢手势。
+        if (isScrollableTarget(target)) return null
+        return FloatingGesture.Drag
     }
 
     private fun hasPassedTouchSlop(event: MotionEvent): Boolean {
@@ -695,7 +656,6 @@ class InputView(
         floatingKeyboard.setBaseFixedCardHeight(floatingBaseFixedHeightPx)
         val inputBarHeight = barSlotHeightPx
         pageHost.setBarHeight(inputBarHeight)
-        inputBar.setFloatingScale(floatingKeyboard.scalePercent)
         inputBar.setFloatingActive(floatingKeyboard.isActive)
         bottomPaddingSpace.updateLayoutParams {
             height = keyboardBottomPaddingPx
@@ -867,7 +827,6 @@ class InputView(
     }
 
     companion object {
-        private const val DRAG_BORDER_ZONE_DP = 12
-        private const val RESIZE_CORNER_DP = 32
+        private const val EDGE_RESIZE_ZONE_DP = 24
     }
 }

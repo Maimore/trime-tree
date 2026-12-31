@@ -626,20 +626,6 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
         inputView?.setFloatingCollapsed(collapsed)
     }
 
-    fun requestFloatingResizeStart(rawX: Float): Boolean = inputView?.beginFloatingResize(rawX) == true
-
-    fun requestFloatingResize(rawX: Float) {
-        inputView?.updateFloatingResize(rawX)
-    }
-
-    fun requestFloatingResizeEnd() {
-        inputView?.endFloatingResize()
-    }
-
-    fun requestFloatingResizeCancel() {
-        inputView?.cancelFloatingResize()
-    }
-
     override fun onComputeInsets(outInsets: Insets) {
         val view = inputView
         val hasFloatingBounds =
