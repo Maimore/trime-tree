@@ -131,8 +131,8 @@ class InputView(
 
     private fun syncHostHeight() {
         if (lastKeyboardHeightPx <= 0) return
-        val barHeight = if (pageHost.isBarVisible) barSlotHeightPx else 0
-        pageHost.setTotalHeight(lastKeyboardHeightPx + barHeight)
+        // 页面隐藏 bar（展开候选等）时仍按 bar 占位算总高，切换页面窗口高度不变，展开面板与停靠键盘同高。
+        pageHost.setTotalHeight(lastKeyboardHeightPx + barSlotHeightPx)
     }
 
     /** Recomputes the card's fixed chrome after the visible top area changed. */

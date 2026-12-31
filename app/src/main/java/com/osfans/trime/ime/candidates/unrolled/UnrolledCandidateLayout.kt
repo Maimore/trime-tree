@@ -48,7 +48,7 @@ class UnrolledCandidateLayout(
             isVerticalScrollBarEnabled = false
         }
 
-    val backButton = stripButton(R.drawable.ic_sym_arrow_back_24, R.string.candidates_collapse)
+    val backButton = stripButton(R.drawable.ic_sym_expand_less_24, R.string.candidates_collapse)
 
     init {
         id = R.id.unrolled_candidate_view
