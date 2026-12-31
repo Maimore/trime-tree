@@ -703,8 +703,8 @@ class FloatingKeyboardDelegate(override val di: DI) : DIAware {
     fun applyFloatingCollapsedState() {
         val collapsed = floatingActive && floatingCollapsed
         pageHost.setContentVisible(!collapsed)
-        cardControls.visibility =
-            if (floatingActive && !pageHost.isBarVisible) View.VISIBLE else View.GONE
+        // 展开页等无 bar 的页面自带走折叠钮，卡上不再挂 chrome；只有折叠态需要展开入口。
+        cardControls.visibility = if (floatingActive && floatingCollapsed) View.VISIBLE else View.GONE
         collapseButton.setImageResource(
             if (collapsed) R.drawable.ic_sym_expand_more_24 else R.drawable.ic_sym_expand_less_24,
         )

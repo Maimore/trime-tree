@@ -20,7 +20,6 @@ sealed class SwitchOptionEntry(
             UpdateConfig,
             Keyboard,
             ThemeList,
-            CollapseExpand,
         }
     }
 

@@ -61,8 +61,6 @@ class SwitchOptionPage(di: DI) :
         get() = InputRoute.Switches
 
     private fun buildStaticEntries(): Array<SwitchOptionEntry.Static> {
-        val floating = service.isFloatingKeyboardActive
-        val collapsed = floating && service.isFloatingKeyboardCollapsed
         return buildList {
             add(
                 SwitchOptionEntry.Static(
@@ -92,17 +90,6 @@ class SwitchOptionPage(di: DI) :
                     SwitchOptionEntry.Static.Type.Keyboard,
                 ),
             )
-            if (floating) {
-                add(
-                    SwitchOptionEntry.Static(
-                        context.getString(
-                            if (collapsed) R.string.floating_keyboard_expand else R.string.floating_keyboard_collapse,
-                        ),
-                        if (collapsed) R.drawable.ic_sym_expand_more_24 else R.drawable.ic_sym_expand_less_24,
-                        SwitchOptionEntry.Static.Type.CollapseExpand,
-                    ),
-                )
-            }
         }.toTypedArray()
     }
 
@@ -168,11 +155,6 @@ class SwitchOptionPage(di: DI) :
                             }
                         }
 
-                        SwitchOptionEntry.Static.Type.CollapseExpand -> {
-                            val collapsed = service.isFloatingKeyboardCollapsed
-                            navigator.resetTo(InputRoute.Keyboard)
-                            service.requestFloatingCollapsed(!collapsed)
-                        }
                     }
 
                     is SwitchOptionEntry.Custom -> {
