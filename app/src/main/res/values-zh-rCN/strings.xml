@@ -351,7 +351,7 @@
 
     <!-- 云端同步 -->
     <string name="sync_backend">云端后端</string>
-    <string name="sync_backend_off">关闭</string>
+    <string name="sync_backend_off">停用</string>
     <string name="sync_backend_github">GitHub 仓库</string>
     <string name="sync_backend_webdav">WebDAV</string>
     <string name="sync_github_owner">用户名</string>
@@ -398,4 +398,5 @@
     <string name="periodic_background_sync_off_hint">先配置云端后端</string>
     <string name="sync_backend_github_short">GitHub</string>
     <string name="change_user_data_dir">更改用户数据文件夹</string>
+    <string name="sync_disable">停用同步</string>
 </resources>

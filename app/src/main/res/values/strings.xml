@@ -355,7 +355,7 @@
 
     <!-- cloud sync -->
     <string name="sync_backend">Cloud backend</string>
-    <string name="sync_backend_off">Off</string>
+    <string name="sync_backend_off">Disabled</string>
     <string name="sync_backend_github">GitHub repository</string>
     <string name="sync_backend_webdav">WebDAV</string>
     <string name="sync_github_owner">Owner</string>
@@ -402,4 +402,5 @@
     <string name="periodic_background_sync_off_hint">Set up a cloud backend first</string>
     <string name="sync_backend_github_short">GitHub</string>
     <string name="change_user_data_dir">Change user data folder</string>
+    <string name="sync_disable">Disable sync</string>
 </resources>

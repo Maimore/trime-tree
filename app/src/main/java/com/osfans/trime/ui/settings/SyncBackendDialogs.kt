@@ -101,13 +101,16 @@ fun SyncBackendConfigDialog(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    SyncBackendType.entries.forEach { entry ->
-                        BackendChip(
-                            text = stringResource(entry.shortStringRes),
-                            selected = type == entry,
-                            onClick = { type = entry },
-                        )
-                    }
+                    SyncBackendType.entries
+                        .filter { it != SyncBackendType.OFF }
+                        .forEach { entry ->
+                            BackendChip(
+                                text = stringResource(entry.shortStringRes),
+                                selected = type == entry,
+                                onClick = { type = entry },
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
                 }
 
                 when (type) {
@@ -188,6 +191,17 @@ fun SyncBackendConfigDialog(
                         )
                     }
                 }
+                TextButton(
+                    enabled = initialType != SyncBackendType.OFF,
+                    onClick = { onConfirm(SyncBackendType.OFF, creds) },
+                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
+                    modifier = Modifier.heightIn(min = 32.dp).align(Alignment.Start),
+                ) {
+                    Text(
+                        text = stringResource(R.string.sync_disable),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
             }
         },
         confirmButton = {
@@ -222,15 +236,16 @@ private fun BackendChip(
     text: String,
     selected: Boolean,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(8.dp),
+        shape = RoundedCornerShape(percent = 50),
         color = if (selected) colors.secondaryContainer else Color.Transparent,
         contentColor = if (selected) colors.onSecondaryContainer else colors.onSurface,
         border = BorderStroke(1.dp, if (selected) Color.Transparent else colors.outlineVariant),
-        modifier = Modifier.height(32.dp),
+        modifier = modifier.height(32.dp),
     ) {
         Box(
             modifier = Modifier.padding(horizontal = 10.dp),
