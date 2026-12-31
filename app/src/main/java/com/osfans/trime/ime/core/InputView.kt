@@ -19,6 +19,7 @@ import android.view.inputmethod.InlineSuggestionsResponse
 import android.widget.ImageView
 import androidx.annotation.RequiresApi
 import androidx.core.content.ContextCompat
+import androidx.recyclerview.widget.RecyclerView
 import androidx.core.view.ViewCompat
 import androidx.core.view.updateLayoutParams
 import androidx.lifecycle.lifecycleScope
@@ -498,9 +499,19 @@ class InputView(
             if (inTopCorner || inBottomCorner) return FloatingGesture.Resize
         }
         val target = findDeepestViewUnder(keyboardView, rawX, rawY)
-        // 横向可滚动的列表（候选行等）保留自身滚动，不抢手势。
-        if (isScrollableTarget(target)) return null
+        // 列表（候选行、剪贴板）保留自身滚动与长按，不抢手势。
+        if (isScrollableTarget(target) || hasRecyclerAncestor(target)) return null
         return FloatingGesture.Drag
+    }
+
+    /** 候选/剪贴板等列表里的触摸交给列表本身：长按要能弹菜单，滚动不能被拖卡抢走。 */
+    private fun hasRecyclerAncestor(target: View?): Boolean {
+        var current = target
+        while (current != null && current !== keyboardView) {
+            if (current is RecyclerView) return true
+            current = current.parent as? View
+        }
+        return false
     }
 
     private fun hasPassedTouchSlop(event: MotionEvent): Boolean {
