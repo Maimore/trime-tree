@@ -250,15 +250,6 @@ class InputBarDelegate(override val di: DI) :
 
     private val barAnimator by lazy {
         ViewAnimator(context).apply {
-            background =
-                scope.decorDrawable(
-                    "candidate_background",
-                    "candidate_border_color",
-                    dp(theme.style.candidateBorder),
-                    dp(theme.style.candidateBorderRound),
-                )
-            clipToOutline = true
-            outlineProvider = ViewOutlineProvider.BACKGROUND
             add(alwaysUi.root, lParams(matchParent, matchParent))
             add(candidateUi.root, lParams(matchParent, matchParent))
             add(tabUi.root, lParams(matchParent, matchParent))
@@ -291,6 +282,9 @@ class InputBarDelegate(override val di: DI) :
                     ViewGroup.LayoutParams.MATCH_PARENT,
                 ),
             )
+            // 背景与圆角裁切只放在最外层，避免和内部页面各画一道边框。
+            clipToOutline = true
+            outlineProvider = ViewOutlineProvider.BACKGROUND
         }
     }
 
