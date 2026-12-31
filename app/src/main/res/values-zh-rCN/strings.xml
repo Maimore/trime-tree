@@ -397,4 +397,5 @@
     <string name="sync_cloud">云端</string>
     <string name="periodic_background_sync_off_hint">先配置云端后端</string>
     <string name="sync_backend_github_short">GitHub</string>
+    <string name="change_user_data_dir">更改用户数据文件夹</string>
 </resources>

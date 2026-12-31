@@ -15,7 +15,6 @@ import android.provider.DocumentsContract.Root
 import android.provider.DocumentsProvider
 import android.webkit.MimeTypeMap
 import com.osfans.trime.R
-import com.osfans.trime.core.data.DataManager
 import java.io.File
 import java.io.FileNotFoundException
 import java.io.IOException
@@ -89,9 +88,9 @@ class RimeDataProvider : DocumentsProvider() {
 
     private fun ensureBaseDir(): Boolean {
         if (baseDir != null && docIdPrefix != null) return true
-        // 根目录跟随实际用户数据目录（外部存储直读），不是 Android/data 下的私有目录。
-        val base = DataManager.userDataDir
-        val parentPath = base.parent ?: base.absolutePath
+        // 浏览的是应用自己的公共数据目录（Android/data/<pkg>/files），rime 数据目录另有入口。
+        val base = context!!.getExternalFilesDir(null) ?: return false
+        val parentPath = base.parent ?: return false
         baseDir = base
         docIdPrefix = "$parentPath${File.separator}"
         textFilePaths = Array(TEXT_FILES.size) { base.resolve(TEXT_FILES[it]).absolutePath }

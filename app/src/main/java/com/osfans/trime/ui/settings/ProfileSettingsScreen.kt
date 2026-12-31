@@ -91,6 +91,7 @@ fun ProfileSettingsScreen(
     val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val prefs = remember { AppPrefs.defaultInstance().profile }
+    val appDataDir = remember(context) { context.getExternalFilesDir(null)?.absolutePath.orEmpty() }
     var dialog by rememberSaveable { mutableStateOf<ProfileDialog?>(null) }
     var loading by rememberSaveable { mutableStateOf<Int?>(null) }
     val backgroundSync by rememberPreferenceState(prefs.periodicBackgroundSync)
@@ -197,17 +198,6 @@ fun ProfileSettingsScreen(
             contentPadding = PaddingValues(bottom = 24.dp),
         ) {
             item {
-                PreferenceSection(title = stringResource(R.string.storage)) {
-                    Preference(
-                        title = stringResource(R.string.user_data_dir),
-                        summary = DataManager.userDataDir.absolutePath,
-                        icon = R.drawable.ic_sym_folder_open_24,
-                        showChevron = false,
-                        onClick = { dialog = ProfileDialog.ChangeDataPath },
-                    )
-                }
-            }
-            item {
                 PreferenceSection(title = stringResource(R.string.synchronization)) {
                     Preference(
                         title = stringResource(R.string.sync_cloud),
@@ -276,7 +266,7 @@ fun ProfileSettingsScreen(
                 PreferenceSection(title = stringResource(R.string.maintenance)) {
                     Preference(
                         title = stringResource(R.string.browse_app_data_dir),
-                        summary = DataManager.userDataDir.absolutePath,
+                        summary = appDataDir,
                         icon = R.drawable.ic_sym_folder_24,
                         showChevron = false,
                         onClick = {
@@ -286,6 +276,13 @@ fun ProfileSettingsScreen(
                                 context.toast(R.string.browse_app_data_dir_failed)
                             }
                         },
+                    )
+                    PreferenceDivider()
+                    Preference(
+                        title = stringResource(R.string.change_user_data_dir),
+                        summary = DataManager.userDataDir.absolutePath,
+                        icon = R.drawable.ic_sym_folder_24,
+                        onClick = { dialog = ProfileDialog.ChangeDataPath },
                     )
                     PreferenceDivider()
                     Preference(
