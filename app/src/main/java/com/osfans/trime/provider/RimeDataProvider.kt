@@ -15,6 +15,7 @@ import android.provider.DocumentsContract.Root
 import android.provider.DocumentsProvider
 import android.webkit.MimeTypeMap
 import com.osfans.trime.R
+import com.osfans.trime.core.data.DataManager
 import java.io.File
 import java.io.FileNotFoundException
 import java.io.IOException
@@ -76,13 +77,21 @@ class RimeDataProvider : DocumentsProvider() {
         return docIdPrefix!!
     }
 
-    private fun fileFromDocId(docId: String) = File(docIdPrefix(), docId)
+    private fun fileFromDocId(docId: String): File {
+        val root = baseDir ?: throw FileNotFoundException("App files dir is not available")
+        val file = File(docIdPrefix(), docId)
+        // 只允许访问数据目录内，避免导出的 provider 被用来翻整个存储
+        if (!file.canonicalPath.startsWith(root.canonicalPath)) {
+            throw FileNotFoundException("Outside data dir: $docId")
+        }
+        return file
+    }
 
     private fun ensureBaseDir(): Boolean {
         if (baseDir != null && docIdPrefix != null) return true
-        // The external files dir may not be ready yet, for example early after reboot.
-        val base = context!!.getExternalFilesDir(null) ?: return false
-        val parentPath = base.parent ?: return false
+        // 根目录跟随实际用户数据目录（外部存储直读），不是 Android/data 下的私有目录。
+        val base = DataManager.userDataDir
+        val parentPath = base.parent ?: base.absolutePath
         baseDir = base
         docIdPrefix = "$parentPath${File.separator}"
         textFilePaths = Array(TEXT_FILES.size) { base.resolve(TEXT_FILES[it]).absolutePath }

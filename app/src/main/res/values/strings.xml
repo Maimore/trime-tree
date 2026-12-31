@@ -400,4 +400,5 @@
     <string name="sync_testing">Testing…</string>
     <string name="sync_cloud">Cloud</string>
     <string name="periodic_background_sync_off_hint">Set up a cloud backend first</string>
+    <string name="sync_backend_github_short">GitHub</string>
 </resources>

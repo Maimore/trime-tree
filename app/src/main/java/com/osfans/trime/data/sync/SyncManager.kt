@@ -19,10 +19,11 @@ import java.io.File
 
 enum class SyncBackendType(
     @StringRes override val stringRes: Int,
+    @StringRes val shortStringRes: Int,
 ) : PreferenceDelegateEnum {
-    OFF(R.string.sync_backend_off),
-    GITHUB(R.string.sync_backend_github),
-    WEBDAV(R.string.sync_backend_webdav),
+    OFF(R.string.sync_backend_off, R.string.sync_backend_off),
+    GITHUB(R.string.sync_backend_github, R.string.sync_backend_github_short),
+    WEBDAV(R.string.sync_backend_webdav, R.string.sync_backend_webdav),
 }
 
 /**

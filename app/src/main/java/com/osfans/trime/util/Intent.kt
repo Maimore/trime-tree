@@ -12,6 +12,7 @@ import android.os.Build
 import android.os.Parcelable
 import android.provider.DocumentsContract
 import com.osfans.trime.BuildConfig
+import com.osfans.trime.core.data.DataManager
 
 inline fun <reified T : Parcelable> Intent.parcelable(key: String): T? {
     // https://issuetracker.google.com/issues/240585930#comment6
@@ -55,6 +56,7 @@ fun buildIntentFromAction(
 }
 
 fun buildDocumentsProviderIntent(): Intent {
-    val uri = DocumentsContract.buildRootUri("${BuildConfig.APPLICATION_ID}.provider", "files")
+    val rootId = DataManager.userDataDir.name
+    val uri = DocumentsContract.buildRootUri("${BuildConfig.APPLICATION_ID}.provider", rootId)
     return Intent(Intent.ACTION_VIEW, uri)
 }

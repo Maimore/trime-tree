@@ -7,6 +7,7 @@
 package com.osfans.trime.ui.settings
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Column
@@ -33,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import com.osfans.trime.R
@@ -99,7 +101,18 @@ fun SyncBackendConfigDialog(
                         FilterChip(
                             selected = type == entry,
                             onClick = { type = entry },
-                            label = { Text(stringResource(entry.stringRes)) },
+                            label = {
+                                Text(
+                                    text = stringResource(entry.shortStringRes),
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            },
+                            modifier =
+                                Modifier
+                                    .weight(1f)
+                                    .defaultMinSize(minWidth = 0.dp, minHeight = 0.dp),
                         )
                     }
                 }
