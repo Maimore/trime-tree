@@ -386,4 +386,12 @@
 
     <string name="sync_mode_auto">自动：配置与词库</string>
     <string name="sync_mode_manual">仅勾选的文件</string>
+
+    <string name="secret_not_set">未设置</string>
+    <string name="secret_show">显示</string>
+    <string name="secret_hide">隐藏</string>
+
+    <string name="sync_github_account">GitHub 账号</string>
+    <string name="sync_webdav_account">WebDAV 服务器</string>
+    <string name="sync_testing">测试中…</string>
 </resources>

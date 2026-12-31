@@ -30,7 +30,9 @@ import com.osfans.trime.core.data.DataManager
 import com.osfans.trime.daemon.RimeDaemon
 import com.osfans.trime.data.prefs.AppPrefs
 import com.osfans.trime.data.prefs.PreferenceDelegate
+import com.osfans.trime.data.prefs.SecretStore
 import com.osfans.trime.data.sync.SyncBackendType
+import com.osfans.trime.data.sync.SyncCredentials
 import com.osfans.trime.data.sync.SyncManager
 import com.osfans.trime.ui.common.LoadingDialog
 import com.osfans.trime.ui.main.MainViewModel
@@ -40,6 +42,7 @@ import com.osfans.trime.ui.preference.PreferenceDivider
 import com.osfans.trime.ui.main.NavigationRoute
 import com.osfans.trime.ui.preference.PreferenceScreen
 import com.osfans.trime.ui.preference.SingleChoiceDialog
+import com.osfans.trime.ui.preference.SecretPreference
 import com.osfans.trime.ui.preference.TextFieldPreference
 import com.osfans.trime.ui.preference.PreferenceSection
 import com.osfans.trime.ui.preference.SwitchPreference
@@ -72,6 +75,7 @@ private sealed interface ProfileDialog : Parcelable {
     @Parcelize
     data object RestoreConfirm : ProfileDialog
 
+
     @Parcelize
     data class Reset(val files: List<String>) : ProfileDialog
 }
@@ -98,6 +102,10 @@ fun ProfileSettingsScreen(
     val githubRepo by rememberPreferenceState(prefs.githubRepo)
     val webdavUrl by rememberPreferenceState(prefs.webdavUrl)
     val manualOnly by rememberPreferenceState(prefs.syncManualEnabled)
+    val githubBranch by rememberPreferenceState(prefs.githubBranch)
+    val githubToken by rememberPreferenceState(prefs.githubToken)
+    val webdavUser by rememberPreferenceState(prefs.webdavUser)
+    val webdavPassword by rememberPreferenceState(prefs.webdavPassword)
     val syncReady =
         remember(syncBackendType, githubOwner, githubRepo, webdavUrl) {
             when (syncBackendType) {
@@ -155,17 +163,6 @@ fun ProfileSettingsScreen(
         }
     }
 
-    fun testCloud() {
-        scope.launch {
-            loading = R.string.loading
-            val result = runCatching { SyncManager.test() }
-            loading = null
-            result
-                .onSuccess { context.toast(it) }
-                .onFailure { context.toast(it.message ?: context.getString(R.string.sync_failed)) }
-        }
-    }
-
     fun uploadToCloud() {
         scope.launch {
             loading = R.string.sync_uploading
@@ -214,57 +211,10 @@ fun ProfileSettingsScreen(
                 PreferenceSection(title = stringResource(R.string.synchronization)) {
                     Preference(
                         title = stringResource(R.string.sync_backend),
-                        summary = stringResource(syncBackendType.stringRes),
+                        summary = syncBackendSummary(syncBackendType, githubOwner, githubRepo, webdavUrl),
                         icon = R.drawable.ic_sym_sync_24,
                         onClick = { dialog = ProfileDialog.SyncBackend },
                     )
-                    if (syncBackendType == SyncBackendType.GITHUB) {
-                        PreferenceDivider()
-                        TextFieldPreference(
-                            delegate = prefs.githubOwner,
-                            title = stringResource(R.string.sync_github_owner),
-                            icon = R.drawable.ic_sym_folder_24,
-                        )
-                        PreferenceDivider()
-                        TextFieldPreference(
-                            delegate = prefs.githubRepo,
-                            title = stringResource(R.string.sync_github_repo),
-                            icon = R.drawable.ic_sym_folder_24,
-                        )
-                        PreferenceDivider()
-                        TextFieldPreference(
-                            delegate = prefs.githubBranch,
-                            title = stringResource(R.string.sync_github_branch),
-                            icon = R.drawable.ic_sym_numbers_24,
-                        )
-                        PreferenceDivider()
-                        TextFieldPreference(
-                            delegate = prefs.githubToken,
-                            title = stringResource(R.string.sync_github_token),
-                            message = stringResource(R.string.sync_github_token_hint),
-                            icon = R.drawable.ic_sym_lightbulb_24,
-                        )
-                    }
-                    if (syncBackendType == SyncBackendType.WEBDAV) {
-                        PreferenceDivider()
-                        TextFieldPreference(
-                            delegate = prefs.webdavUrl,
-                            title = stringResource(R.string.sync_webdav_url),
-                            icon = R.drawable.ic_sym_folder_24,
-                        )
-                        PreferenceDivider()
-                        TextFieldPreference(
-                            delegate = prefs.webdavUser,
-                            title = stringResource(R.string.sync_webdav_user),
-                            icon = R.drawable.ic_sym_numbers_24,
-                        )
-                        PreferenceDivider()
-                        TextFieldPreference(
-                            delegate = prefs.webdavPassword,
-                            title = stringResource(R.string.sync_webdav_password),
-                            icon = R.drawable.ic_sym_lightbulb_24,
-                        )
-                    }
                     PreferenceDivider()
                     Preference(
                         title = stringResource(R.string.sync_selection),
@@ -273,14 +223,6 @@ fun ProfileSettingsScreen(
                         ),
                         icon = R.drawable.ic_sym_folder_24,
                         onClick = { onNavigate(NavigationRoute.SyncSelection) },
-                    )
-                    PreferenceDivider()
-                    Preference(
-                        title = stringResource(R.string.sync_test),
-                        icon = R.drawable.ic_sym_lightbulb_24,
-                        showChevron = false,
-                        enabled = syncReady,
-                        onClick = ::testCloud,
                     )
                     PreferenceDivider()
                     Preference(
@@ -378,13 +320,27 @@ fun ProfileSettingsScreen(
             },
         )
 
-        ProfileDialog.SyncBackend -> SingleChoiceDialog(
-            title = stringResource(R.string.sync_backend),
-            entries = SyncBackendType.entries.map { stringResource(it.stringRes) },
-            selectedIndex = SyncBackendType.entries.indexOf(syncBackendType),
-            emptyMessage = stringResource(R.string.sync_backend_off),
-            onSelect = { index ->
-                prefs.syncBackend.setValue(SyncBackendType.entries[index])
+        ProfileDialog.SyncBackend -> SyncBackendConfigDialog(
+            initialType = syncBackendType,
+            initial =
+                SyncCredentials(
+                    githubOwner = githubOwner,
+                    githubRepo = githubRepo,
+                    githubBranch = githubBranch,
+                    githubToken = SecretStore.decrypt(githubToken),
+                    webdavUrl = webdavUrl,
+                    webdavUser = webdavUser,
+                    webdavPassword = SecretStore.decrypt(webdavPassword),
+                ),
+            onConfirm = { type, creds ->
+                prefs.syncBackend.setValue(type)
+                prefs.githubOwner.setValue(creds.githubOwner)
+                prefs.githubRepo.setValue(creds.githubRepo)
+                prefs.githubBranch.setValue(creds.githubBranch)
+                prefs.githubToken.setValue(SecretStore.encrypt(creds.githubToken))
+                prefs.webdavUrl.setValue(creds.webdavUrl)
+                prefs.webdavUser.setValue(creds.webdavUser)
+                prefs.webdavPassword.setValue(SecretStore.encrypt(creds.webdavPassword))
                 dialog = null
             },
             onDismiss = { dialog = null },
@@ -468,3 +424,21 @@ private fun backgroundSyncSummary(
         }
     return resources.getString(R.string.periodic_background_sync_status, lastTime, lastStatus)
 }
+
+@Composable
+private fun syncBackendSummary(
+    type: SyncBackendType,
+    githubOwner: String,
+    githubRepo: String,
+    webdavUrl: String,
+): String =
+    when (type) {
+        SyncBackendType.OFF -> stringResource(R.string.sync_backend_off)
+        SyncBackendType.GITHUB ->
+            if (githubOwner.isBlank() && githubRepo.isBlank()) {
+                stringResource(R.string.sync_backend_github)
+            } else {
+                "$githubOwner/$githubRepo"
+            }
+        SyncBackendType.WEBDAV -> webdavUrl.ifBlank { stringResource(R.string.sync_backend_webdav) }
+    }

@@ -390,4 +390,12 @@
 
     <string name="sync_mode_auto">Automatic: configs and dictionaries</string>
     <string name="sync_mode_manual">Selected files only</string>
+
+    <string name="secret_not_set">Not set</string>
+    <string name="secret_show">Show</string>
+    <string name="secret_hide">Hide</string>
+
+    <string name="sync_github_account">GitHub account</string>
+    <string name="sync_webdav_account">WebDAV server</string>
+    <string name="sync_testing">Testing…</string>
 </resources>
