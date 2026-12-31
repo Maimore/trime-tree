@@ -73,17 +73,21 @@ jobs:
             https://github.com/rime/librime-predict.git \
             67c2881914a0242fc14ec7d6877782771b75800c
 
-      # librime 升到 1.19.0：网页上传改不了子模块指针，这里直接按 tag 提交号覆盖。
-      - name: Pin librime 1.19.0
+      # librime 版本跟随子模块指针（5365634b = 1.19.1）。早期网页上传改不了 gitlink，
+      # 这里曾写死 tag 提交号，结果指针改了构建仍用旧版；现在按指针校验，缺失时才 clone。
+      - name: Resolve librime from submodule pointer
         shell: bash
         run: |
           set -euo pipefail
           path=app/src/main/jni/librime
-          rm -rf "$path"
-          git clone --quiet https://github.com/rime/librime.git "$path"
-          git -C "$path" checkout --quiet 49c36d6d1b637962900ac0be4e9fc78b5c09ef33
+          want=$(git rev-parse "HEAD:$path")
+          if [ ! -f "$path/CMakeLists.txt" ]; then
+            rm -rf "$path"
+            git clone --quiet https://github.com/rime/librime.git "$path"
+          fi
+          git -C "$path" checkout --quiet "$want"
           git -C "$path" submodule update --init --recursive --quiet
-          echo "librime -> $(git -C "$path" rev-parse --short HEAD)"
+          echo "librime -> $(git -C "$path" rev-parse --short HEAD) (pointer ${want:0:7})"
 
       - name: Patch JNI deps
         run: make patch-apply
