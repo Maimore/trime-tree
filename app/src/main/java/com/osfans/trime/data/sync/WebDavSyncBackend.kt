@@ -33,7 +33,10 @@ class WebDavSyncBackend(
             "服务器可达：$root"
         }
 
-    override suspend fun upload(files: List<SyncFile>): String =
+    override suspend fun upload(
+        files: List<SyncFile>,
+        @Suppress("UNUSED_PARAMETER") allowDeletion: Boolean,
+    ): String =
         withContext(Dispatchers.IO) {
             if (files.isEmpty()) throw SyncException("没有可同步的文件")
             files.forEach { file ->

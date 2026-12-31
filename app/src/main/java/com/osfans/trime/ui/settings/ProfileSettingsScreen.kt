@@ -33,6 +33,7 @@ import com.osfans.trime.data.prefs.PreferenceDelegate
 import com.osfans.trime.data.prefs.SecretStore
 import com.osfans.trime.data.sync.SyncBackendType
 import com.osfans.trime.data.sync.SyncCredentials
+import com.osfans.trime.data.sync.SyncDeletionRequired
 import com.osfans.trime.data.sync.SyncManager
 import com.osfans.trime.ui.common.LoadingDialog
 import com.osfans.trime.ui.main.MainViewModel
@@ -74,6 +75,9 @@ private sealed interface ProfileDialog : Parcelable {
 
     @Parcelize
     data object RestoreConfirm : ProfileDialog
+
+    @Parcelize
+    data class SyncDeletionConfirm(val paths: List<String>) : ProfileDialog
 
 
     @Parcelize
@@ -164,16 +168,20 @@ fun ProfileSettingsScreen(
         }
     }
 
-    fun uploadToCloud() {
+    fun uploadToCloud(allowDeletion: Boolean = false) {
         scope.launch {
             loading = R.string.sync_uploading
-            val result = runCatching { SyncManager.uploadNow() }
+            val result = runCatching { SyncManager.uploadNow(allowDeletion) }
             loading = null
             result
                 .onSuccess { context.toast(context.getString(R.string.sync_uploaded, it)) }
                 .onFailure {
                     Timber.w(it, "cloud upload failed")
-                    context.toast(it.message ?: context.getString(R.string.sync_failed))
+                    if (it is SyncDeletionRequired) {
+                        dialog = ProfileDialog.SyncDeletionConfirm(it.paths)
+                    } else {
+                        context.toast(it.message ?: context.getString(R.string.sync_failed))
+                    }
                 }
         }
     }
@@ -348,6 +356,35 @@ fun ProfileSettingsScreen(
                 dialog = null
             },
             onDismiss = { dialog = null },
+        )
+
+        is ProfileDialog.SyncDeletionConfirm -> PreferenceAlertDialog(
+            title = { Text(stringResource(R.string.sync_deletion_title)) },
+            onDismissRequest = { dialog = null },
+            text = {
+                Text(
+                    stringResource(
+                        R.string.sync_deletion_message,
+                        current.paths.size,
+                        current.paths.take(3).joinToString("、"),
+                    ),
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        dialog = null
+                        uploadToCloud(allowDeletion = true)
+                    },
+                ) {
+                    Text(stringResource(R.string.sync_deletion_continue))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { dialog = null }) {
+                    Text(stringResource(android.R.string.cancel))
+                }
+            },
         )
 
         ProfileDialog.RestoreConfirm -> PreferenceAlertDialog(

@@ -375,6 +375,9 @@
     <string name="sync_uploading">Uploading…</string>
     <string name="sync_downloading">Restoring…</string>
     <string name="sync_uploaded">Uploaded %1$d files</string>
+    <string name="sync_deletion_title">Files will be deleted remotely</string>
+    <string name="sync_deletion_message">Local has %1$d fewer managed files; uploading will delete them remotely:\n%2$s</string>
+    <string name="sync_deletion_continue">Upload anyway</string>
     <string name="sync_restored">Restored %1$d files, redeploying</string>
     <string name="sync_failed">Sync failed</string>
 

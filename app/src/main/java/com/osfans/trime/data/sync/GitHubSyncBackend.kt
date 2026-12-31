@@ -45,13 +45,19 @@ class GitHubSyncBackend(
             }
         }
 
-    override suspend fun upload(files: List<SyncFile>): String =
+    override suspend fun upload(
+        files: List<SyncFile>,
+        allowDeletion: Boolean,
+    ): String =
         withContext(Dispatchers.IO) {
             if (files.isEmpty()) throw SyncException("没有可同步的文件")
             val head = headSha()
             val baseTree = head?.let { commitTree(it) }
             val remoteManaged = baseTree?.let { managedBlobs(it) }.orEmpty()
             val localPaths = files.mapTo(HashSet()) { it.path }
+            val deleted = remoteManaged.keys.filter { it !in localPaths }
+            // 删除一律先确认，不做静默清理
+            if (!allowDeletion && deleted.isNotEmpty()) throw SyncDeletionRequired(deleted)
 
             val entries =
                 buildJsonArray {

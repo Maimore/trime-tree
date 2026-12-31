@@ -15,6 +15,7 @@ import androidx.work.WorkerParameters
 import com.osfans.trime.core.data.UserDataManager
 import com.osfans.trime.data.prefs.AppPrefs
 import com.osfans.trime.data.sync.SyncBackendType
+import com.osfans.trime.data.sync.SyncDeletionRequired
 import com.osfans.trime.data.sync.SyncManager
 import timber.log.Timber
 import java.util.concurrent.TimeUnit
@@ -52,8 +53,15 @@ class BackgroundSyncWork(
                     Result.success()
                 },
                 onFailure = { e ->
-                    Timber.w(e, "Background cloud sync failed")
-                    Result.retry()
+                    // 会删除远端文件的上传不自动执行，也不重试
+                    if (e is SyncDeletionRequired) {
+                        Timber.w(e, "Background cloud sync needs deletion confirmation")
+                        SyncManager.markSynced(false)
+                        Result.failure()
+                    } else {
+                        Timber.w(e, "Background cloud sync failed")
+                        Result.retry()
+                    }
                 },
             )
     }
