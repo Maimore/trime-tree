@@ -186,9 +186,8 @@ class InputBarDelegate(override val di: DI) :
     }
 
     private fun updateFloatingControlsVisibility() {
-        floatingControls.root.isVisible =
-            floatingKeyboardActive ||
-            barStateMachine.currentState == InputBarStateMachine.State.Always
+        // 停靠态由主题 tool_bar 的 floating_button 承担悬浮入口，行动栏只在悬浮卡上出现。
+        floatingControls.root.isVisible = floatingKeyboardActive
     }
 
     fun setFloatingScale(scalePercent: Int) {
