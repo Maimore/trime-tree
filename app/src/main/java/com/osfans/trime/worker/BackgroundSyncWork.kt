@@ -14,6 +14,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.osfans.trime.core.data.UserDataManager
 import com.osfans.trime.data.prefs.AppPrefs
+import com.osfans.trime.data.sync.SyncBackendType
 import com.osfans.trime.data.sync.SyncManager
 import timber.log.Timber
 import java.util.concurrent.TimeUnit
@@ -35,6 +36,10 @@ class BackgroundSyncWork(
     private suspend fun doBackgroundSync(): Result {
         if (!enable) {
             return Result.failure()
+        }
+        if (prefs.syncBackend.getValue() == SyncBackendType.OFF) {
+            Timber.i("Background sync skipped: cloud backend is off")
+            return Result.success()
         }
         if (!UserDataManager.isStorageAvailable()) {
             Timber.w("Background sync skipped: storage not available")
@@ -76,7 +81,7 @@ class BackgroundSyncWork(
             // WorkManager is initialized on demand by TrimeApplication (a Configuration.Provider).
             // Calling WorkManager.initialize() here would throw if it is already initialized.
             val instance = WorkManager.getInstance(context)
-            if (!enable) {
+            if (!enable || prefs.syncBackend.getValue() == SyncBackendType.OFF) {
                 instance.cancelUniqueWork(PERIODIC_BACKGROUND_SYNC_KEY)
                 Timber.i("BackgroundSyncWork canceled!")
                 return

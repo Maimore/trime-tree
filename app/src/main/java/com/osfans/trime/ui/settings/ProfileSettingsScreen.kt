@@ -245,13 +245,19 @@ fun ProfileSettingsScreen(
                     PreferenceDivider()
                     SwitchPreference(
                         title = stringResource(R.string.periodic_background_sync),
-                        summary = backgroundSyncSummary(
-                            resources = resources,
-                            enabled = backgroundSync,
-                            lastSyncTime = lastSyncTime,
-                            lastSyncStatus = lastSyncStatus,
-                        ),
+                        summary =
+                            if (syncBackendType == SyncBackendType.OFF) {
+                                stringResource(R.string.periodic_background_sync_off_hint)
+                            } else {
+                                backgroundSyncSummary(
+                                    resources = resources,
+                                    enabled = backgroundSync,
+                                    lastSyncTime = lastSyncTime,
+                                    lastSyncStatus = lastSyncStatus,
+                                )
+                            },
                         icon = R.drawable.ic_sym_schedule_24,
+                        enabled = syncBackendType != SyncBackendType.OFF,
                         checked = backgroundSync,
                         onCheckedChange = { prefs.periodicBackgroundSync.setValue(it) },
                     )
@@ -261,7 +267,7 @@ fun ProfileSettingsScreen(
                         summary = syncInterval.toString(),
                         icon = R.drawable.ic_sym_timer_24,
                         showChevron = false,
-                        enabled = backgroundSync,
+                        enabled = backgroundSync && syncBackendType != SyncBackendType.OFF,
                         onClick = { dialog = ProfileDialog.SyncInterval },
                     )
                 }
@@ -333,6 +339,7 @@ fun ProfileSettingsScreen(
                     webdavPassword = SecretStore.decrypt(webdavPassword),
                 ),
             onConfirm = { type, creds ->
+                if (type != syncBackendType) viewModel.restartBackgroundSyncWork.value = true
                 prefs.syncBackend.setValue(type)
                 prefs.githubOwner.setValue(creds.githubOwner)
                 prefs.githubRepo.setValue(creds.githubRepo)

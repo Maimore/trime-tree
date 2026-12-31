@@ -395,4 +395,5 @@
     <string name="sync_webdav_account">WebDAV 服务器</string>
     <string name="sync_testing">测试中…</string>
     <string name="sync_cloud">云端</string>
+    <string name="periodic_background_sync_off_hint">先配置云端后端</string>
 </resources>
