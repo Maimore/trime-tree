@@ -16,6 +16,9 @@ import com.osfans.trime.data.theme.ThemeScope
 import com.osfans.trime.ime.bar.ui.ToolButton
 import splitties.dimensions.dp
 import splitties.views.dsl.constraintlayout.bottomOfParent
+import splitties.views.dsl.constraintlayout.constraintLayout
+import splitties.views.dsl.constraintlayout.topToBottomOf
+import splitties.views.dsl.constraintlayout.bottomToTopOf
 import splitties.views.dsl.constraintlayout.endOfParent
 import splitties.views.dsl.constraintlayout.lParams
 import splitties.views.dsl.constraintlayout.startOfParent
@@ -48,9 +51,26 @@ class UnrolledCandidateLayout(
             isVerticalScrollBarEnabled = false
         }
 
-    val backButton = stripButton(R.drawable.ic_baseline_expand_less_24, R.string.candidates_collapse)
+    val backButton = stripButton(R.drawable.ic_sym_arrow_back_24, R.string.candidates_collapse)
 
     private val buttons = listOf(backButton)
+
+    private val strip = constraintLayout {
+        id = View.generateViewId()
+        buttons.forEachIndexed { index, button ->
+            add(
+                button,
+                lParams {
+                    matchConstraintPercentWidth = 1f
+                    startOfParent()
+                    endOfParent()
+                    if (index == 0) topOfParent() else topToBottomOf(buttons[index - 1])
+                    if (index == buttons.lastIndex) bottomOfParent() else bottomToTopOf(buttons[index + 1])
+                    verticalWeight = 1f
+                },
+            )
+        }
+    }
 
     init {
         id = R.id.unrolled_candidate_view

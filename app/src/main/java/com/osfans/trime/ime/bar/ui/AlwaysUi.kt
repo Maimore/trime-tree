@@ -73,26 +73,10 @@ class AlwaysUi(
 
     val inlineSuggestionsUi = InlineSuggestionsUi(ctx)
 
-    val hideKeyboardButton = ToolButton(ctx, R.drawable.ic_baseline_arrow_drop_down_24, scope)
-
-    private val rightMostButton =
-        ViewAnimator(ctx).apply {
-            add(hideKeyboardButton, lParams(matchParent, matchParent))
-            buttonsUi.firstButton?.let { add(it, lParams(matchParent, matchParent)) }
-        }
-
-    private val leftButtonAction = theme.toolBar.primaryButton?.action.orEmpty()
-
     private val leftMostButton = toolButton(
         theme.toolBar.primaryButton,
-        R.drawable.ic_baseline_more_horiz_24,
+        R.drawable.ic_sym_more_horiz_24,
     )
-
-    init {
-        leftMostButton.setOnClickListener {
-            onButtonClick?.invoke(leftButtonAction)
-        }
-    }
 
     private val animator =
         ViewAnimator(ctx).apply {
@@ -104,6 +88,7 @@ class AlwaysUi(
     override val root: ConstraintLayout = constraintLayout {
         val (leftWidth, leftHeight) = buttonsUi.getButtonSize(theme.toolBar.primaryButton)
         val (rightWidth, rightHeight) = buttonsUi.getButtonSize(theme.toolBar.buttons.firstOrNull())
+        val firstButton = buttonsUi.firstButton
 
         add(
             leftMostButton,
@@ -112,45 +97,38 @@ class AlwaysUi(
                 centerVertically()
             },
         )
-        add(
-            rightMostButton,
-            lParams(rightWidth, rightHeight) {
-                endOfParent()
-                centerVertically()
-            },
-        )
+        if (firstButton != null) {
+            add(
+                firstButton,
+                lParams(rightWidth, rightHeight) {
+                    endOfParent()
+                    centerVertically()
+                },
+            )
+        }
         add(
             animator,
             lParams(matchConstraints, matchParent) {
                 after(leftMostButton)
-                before(rightMostButton)
-                endOfParent()
+                if (firstButton != null) before(firstButton) else endOfParent()
                 centerVertically()
             },
         )
     }.apply {
-        updateRightMostButton(State.Toolbar)
         // 工具栏两端按钮距屏幕边缘留白（图标自身还有 4dp 内边距，视觉约 12dp）
         val sidePad = ctx.dp(SIDE_PADDING_DP)
         setPadding(sidePad, 0, sidePad, 0)
     }
 
-    /** 悬浮卡缩放：主钮、隐藏钮、整排按钮都按同一比例缩。 */
+    /** 悬浮卡缩放：主钮、整排按钮、两端留白一起按同一比例缩。 */
     fun applyFloatingScale(scale: Float) {
         if (uiScale == scale) return
         uiScale = scale
         val sidePad = (ctx.dp(SIDE_PADDING_DP) * scale).toInt()
         root.setPadding(sidePad, 0, sidePad, 0)
         leftMostButton.applyFloatingScale(scale)
-        hideKeyboardButton.applyFloatingScale(scale)
         buttonsUi.applyFloatingScale(scale)
         updateLeftMostButton(currentState)
-        updateRightMostButton(currentState)
-        val (rightWidth, rightHeight) = buttonsUi.getButtonSize(theme.toolBar.buttons.firstOrNull())
-        rightMostButton.layoutParams = rightMostButton.layoutParams.apply {
-            width = rightWidth
-            height = rightHeight
-        }
         root.requestLayout()
     }
 
@@ -170,30 +148,20 @@ class AlwaysUi(
         Timber.d("Switch always ui to $state")
         animator.displayedChild = state.ordinal
         currentState = state
-        updateRightMostButton(state)
         updateLeftMostButton(state)
     }
 
     /** Restyles the toolbar area after a scheme switch. */
     fun refreshColors() {
         leftMostButton.refreshColors()
-        hideKeyboardButton.refreshColors()
         buttonsUi.refreshColors()
         clipboardUi.refreshColors()
     }
 
-    /**
-     * 悬浮按钮不再写死，交给主题的 tool_bar.buttons；这里只把状态转给按钮。
-     */
+    /** 悬浮按钮不写死，交给主题的 tool_bar.buttons；这里只把状态转给按钮。 */
     fun setFloatingActive(active: Boolean) {
         leftMostButton.setFloatingActive(active)
         buttonsUi.setFloatingActive(active)
-    }
-
-    private fun updateRightMostButton(state: State) {
-        val hasFirstButton = buttonsUi.firstButton != null
-        val showFirst = hasFirstButton && (theme.toolBar.buttons.isNotEmpty() || state != State.Toolbar)
-        rightMostButton.displayedChild = if (showFirst) 1 else 0
     }
 
     private fun updateLeftMostButton(state: State) {

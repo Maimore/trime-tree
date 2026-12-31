@@ -6,6 +6,7 @@
 
 package com.osfans.trime.ime.page
 
+import android.graphics.Rect
 import android.view.ContextThemeWrapper
 import android.view.View
 import android.view.ViewGroup
@@ -34,6 +35,27 @@ class InputHost(override val di: DI) : DIAware {
 
     private val barSlot = context.frameLayout()
     private val contentSlot = context.frameLayout()
+    private val barLocation = IntArray(2)
+
+    val isBarVisible: Boolean
+        get() = barSlot.visibility == View.VISIBLE
+
+    /** Notified when the shared bar hides or reappears, so floating chrome can move. */
+    var onBarVisibilityChanged: (() -> Unit)? = null
+
+    fun getBarBoundsOnScreen(out: Rect): Boolean {
+        if (barSlot.visibility != View.VISIBLE) return false
+        val bar = barSlot.getChildAt(0) ?: return false
+        if (bar.width <= 0 || bar.height <= 0) return false
+        bar.getLocationOnScreen(barLocation)
+        out.set(
+            barLocation[0],
+            barLocation[1],
+            barLocation[0] + bar.width,
+            barLocation[1] + bar.height,
+        )
+        return true
+    }
 
     val view: LinearLayout by lazy {
         LinearLayout(context).apply {
@@ -164,10 +186,7 @@ class InputHost(override val di: DI) : DIAware {
         child.updateLayoutParams<FrameLayout.LayoutParams> { height = px }
     }
 
-    /**
-     * The height the page area occupies when the bar is visible, so that a page
-     * without a bar can take the same space instead of shrinking the window.
-     */
+    /** The height the page area occupies, including the bar only when it is visible. */
     fun setTotalHeight(px: Int) {
         totalHeightPx = px
         applyHeight()
@@ -186,6 +205,7 @@ class InputHost(override val di: DI) : DIAware {
         }
         barSlot.getChildAt(0)?.alpha = 1f
         barSlot.visibility = target
+        onBarVisibilityChanged?.invoke()
     }
 
     private fun barVisibleFor(page: InputPage): Boolean = barEnabled && page.showsBar
@@ -224,8 +244,8 @@ class InputHost(override val di: DI) : DIAware {
         val oldPage = currentPage
         val oldView = currentView
 
-        // The bar is part of the page's layout: a page without one takes the
-        // bar's height as well.
+        // The bar is part of the page's layout. Applying its visibility before
+        // the new view is measured keeps the swap from animating an empty strip.
         val previousBar = barSlot.visibility == View.VISIBLE
         val barVisible = barVisibleFor(page)
         setBarVisible(barVisible)

@@ -106,7 +106,7 @@ abstract class BaseInputView(
                 CandidateActionPopup.Action(R.string.candidate_move_top, R.drawable.ic_baseline_push_pin_24) {
                     sortCandidate(text, KEY_PIN)
                 },
-                CandidateActionPopup.Action(R.string.candidate_move_up, R.drawable.ic_baseline_arrow_back_24) {
+                CandidateActionPopup.Action(R.string.candidate_move_up, R.drawable.ic_sym_arrow_back_24) {
                     sortCandidate(text, KEY_MOVE_UP)
                 },
                 CandidateActionPopup.Action(R.string.candidate_move_down, R.drawable.ic_baseline_arrow_forward_24) {
