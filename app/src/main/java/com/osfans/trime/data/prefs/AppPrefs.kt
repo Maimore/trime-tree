@@ -11,6 +11,7 @@ import androidx.annotation.Keep
 import androidx.core.content.edit
 import com.osfans.trime.R
 import com.osfans.trime.core.data.DataStorageMode
+import com.osfans.trime.data.sync.SyncBackendType
 import com.osfans.trime.ime.candidates.compact.CompactCandidateMode
 import com.osfans.trime.ime.candidates.popup.PopupCandidatesLayout
 import com.osfans.trime.ime.candidates.popup.PopupCandidatesMode
@@ -255,6 +256,14 @@ class AppPrefs(
             const val LAST_BACKGROUND_SYNC_TIME = "last_background_sync_time"
             const val USER_DATA_PATH = "user_data_path"
             const val SETUP_COMPLETED = "setup_completed"
+            const val SYNC_BACKEND = "sync_backend"
+            const val GITHUB_OWNER = "sync_github_owner"
+            const val GITHUB_REPO = "sync_github_repo"
+            const val GITHUB_BRANCH = "sync_github_branch"
+            const val GITHUB_TOKEN = "sync_github_token"
+            const val WEBDAV_URL = "sync_webdav_url"
+            const val WEBDAV_USER = "sync_webdav_user"
+            const val WEBDAV_PASSWORD = "sync_webdav_password"
         }
 
         val dataStorageMode = enum(DATA_STORAGE_MODE, DataStorageMode.EXTERNAL_SYNC)
@@ -265,6 +274,14 @@ class AppPrefs(
         val periodicBackgroundSyncInterval = int(PERIODIC_BACKGROUND_SYNC_INTERVAL, 30)
         val lastBackgroundSyncStatus = bool(LAST_BACKGROUND_SYNC_STATUS, false)
         val lastBackgroundSyncTime = long(LAST_BACKGROUND_SYNC_TIME, 0L)
+        val syncBackend = enum(SYNC_BACKEND, SyncBackendType.OFF)
+        val githubOwner = string(GITHUB_OWNER, "")
+        val githubRepo = string(GITHUB_REPO, "")
+        val githubBranch = string(GITHUB_BRANCH, "main")
+        val githubToken = string(GITHUB_TOKEN, "")
+        val webdavUrl = string(WEBDAV_URL, "")
+        val webdavUser = string(WEBDAV_USER, "")
+        val webdavPassword = string(WEBDAV_PASSWORD, "")
     }
 
     class Clipboard(

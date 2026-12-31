@@ -13,8 +13,8 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.osfans.trime.core.data.UserDataManager
-import com.osfans.trime.daemon.RimeDaemon
 import com.osfans.trime.data.prefs.AppPrefs
+import com.osfans.trime.data.sync.SyncManager
 import timber.log.Timber
 import java.util.concurrent.TimeUnit
 
@@ -40,14 +40,17 @@ class BackgroundSyncWork(
             Timber.w("Background sync skipped: storage not available")
             return Result.retry()
         }
-        val rime = RimeDaemon.connect(javaClass.name)
-        try {
-            lastSyncStatus = rime.runOnReady { syncUserData() }
-            lastSyncTime = System.currentTimeMillis()
-            return if (lastSyncStatus) Result.success() else Result.retry()
-        } finally {
-            RimeDaemon.disconnect(javaClass.name)
-        }
+        return runCatching { SyncManager.uploadNow() }
+            .fold(
+                onSuccess = { count ->
+                    Timber.i("Background cloud sync uploaded %d files", count)
+                    Result.success()
+                },
+                onFailure = { e ->
+                    Timber.w(e, "Background cloud sync failed")
+                    Result.retry()
+                },
+            )
     }
 
     companion object {
@@ -56,8 +59,6 @@ class BackgroundSyncWork(
         private val prefs = AppPrefs.defaultInstance().profile
         private val enable by prefs.periodicBackgroundSync
         private val interval by prefs.periodicBackgroundSyncInterval
-        private var lastSyncStatus by prefs.lastBackgroundSyncStatus
-        private var lastSyncTime by prefs.lastBackgroundSyncTime
 
         fun start(context: Context) {
             Timber.i("BackgroundSyncWork scheduled!")

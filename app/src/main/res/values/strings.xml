@@ -352,4 +352,29 @@
     <string name="section_tools">Tools</string>
     <string name="section_diagnostics">Diagnostics</string>
     <string name="no_options_to_select">No options available.</string>
+
+    <!-- cloud sync -->
+    <string name="sync_backend">Cloud backend</string>
+    <string name="sync_backend_off">Off</string>
+    <string name="sync_backend_github">GitHub repository</string>
+    <string name="sync_backend_webdav">WebDAV</string>
+    <string name="sync_github_owner">Owner</string>
+    <string name="sync_github_repo">Repository</string>
+    <string name="sync_github_branch">Branch</string>
+    <string name="sync_github_token">Access token</string>
+    <string name="sync_github_token_hint">Kept in the app\'s private preferences. A fine-grained token with Contents write access is enough.</string>
+    <string name="sync_webdav_url">Server URL</string>
+    <string name="sync_webdav_user">Username</string>
+    <string name="sync_webdav_password">Password</string>
+    <string name="sync_test">Test connection</string>
+    <string name="sync_upload_now">Upload now</string>
+    <string name="sync_restore_now">Restore from cloud</string>
+    <string name="sync_restore_hint">Overwrites local configs and dictionaries with the cloud copy, then redeploys.</string>
+    <string name="sync_restore_confirm">Overwrite local configs and dictionaries with the cloud copy? Local changes will be lost.</string>
+    <string name="sync_not_configured">Configure the backend first</string>
+    <string name="sync_uploading">Uploading…</string>
+    <string name="sync_downloading">Restoring…</string>
+    <string name="sync_uploaded">Uploaded %1$d files</string>
+    <string name="sync_restored">Restored %1$d files, redeploying</string>
+    <string name="sync_failed">Sync failed</string>
 </resources>

@@ -30,12 +30,16 @@ import com.osfans.trime.core.data.DataManager
 import com.osfans.trime.daemon.RimeDaemon
 import com.osfans.trime.data.prefs.AppPrefs
 import com.osfans.trime.data.prefs.PreferenceDelegate
+import com.osfans.trime.data.sync.SyncBackendType
+import com.osfans.trime.data.sync.SyncManager
 import com.osfans.trime.ui.common.LoadingDialog
 import com.osfans.trime.ui.main.MainViewModel
 import com.osfans.trime.ui.preference.Preference
 import com.osfans.trime.ui.preference.PreferenceAlertDialog
 import com.osfans.trime.ui.preference.PreferenceDivider
 import com.osfans.trime.ui.preference.PreferenceScreen
+import com.osfans.trime.ui.preference.SingleChoiceDialog
+import com.osfans.trime.ui.preference.TextFieldPreference
 import com.osfans.trime.ui.preference.PreferenceSection
 import com.osfans.trime.ui.preference.SwitchPreference
 import com.osfans.trime.ui.preference.rememberPreferenceState
@@ -62,6 +66,12 @@ private sealed interface ProfileDialog : Parcelable {
     data object SyncInterval : ProfileDialog
 
     @Parcelize
+    data object SyncBackend : ProfileDialog
+
+    @Parcelize
+    data object RestoreConfirm : ProfileDialog
+
+    @Parcelize
     data class Reset(val files: List<String>) : ProfileDialog
 }
 
@@ -81,6 +91,18 @@ fun ProfileSettingsScreen(
     val syncInterval by rememberPreferenceState(prefs.periodicBackgroundSyncInterval)
     val lastSyncTime by rememberPreferenceState(prefs.lastBackgroundSyncTime)
     val lastSyncStatus by rememberPreferenceState(prefs.lastBackgroundSyncStatus)
+    val syncBackendType by rememberPreferenceState(prefs.syncBackend)
+    val githubOwner by rememberPreferenceState(prefs.githubOwner)
+    val githubRepo by rememberPreferenceState(prefs.githubRepo)
+    val webdavUrl by rememberPreferenceState(prefs.webdavUrl)
+    val syncReady =
+        remember(syncBackendType, githubOwner, githubRepo, webdavUrl) {
+            when (syncBackendType) {
+                SyncBackendType.OFF -> false
+                SyncBackendType.GITHUB -> githubOwner.isNotBlank() && githubRepo.isNotBlank()
+                SyncBackendType.WEBDAV -> webdavUrl.isNotBlank()
+            }
+        }
 
     val onSyncChange = remember(prefs, viewModel) {
         PreferenceDelegate.OnChangeListener<Any> { _, _ ->
@@ -130,17 +152,42 @@ fun ProfileSettingsScreen(
         }
     }
 
-    fun syncUserDataNow() {
+    fun testCloud() {
         scope.launch {
             loading = R.string.loading
-            val result = runCatching { viewModel.rime.runOnReady { syncUserData() } }
+            val result = runCatching { SyncManager.test() }
             loading = null
             result
-                .onSuccess { success ->
-                    context.toast(
-                        if (success) R.string.sync_user_data_success else R.string.sync_user_data_failure,
-                    )
-                }.onFailure { context.toast(R.string.sync_user_data_failure) }
+                .onSuccess { context.toast(it) }
+                .onFailure { context.toast(it.message ?: context.getString(R.string.sync_failed)) }
+        }
+    }
+
+    fun uploadToCloud() {
+        scope.launch {
+            loading = R.string.sync_uploading
+            val result = runCatching { SyncManager.uploadNow() }
+            loading = null
+            result
+                .onSuccess { context.toast(context.getString(R.string.sync_uploaded, it)) }
+                .onFailure {
+                    Timber.w(it, "cloud upload failed")
+                    context.toast(it.message ?: context.getString(R.string.sync_failed))
+                }
+        }
+    }
+
+    fun downloadFromCloud() {
+        scope.launch {
+            loading = R.string.sync_downloading
+            val result = runCatching { SyncManager.downloadNow() }
+            loading = null
+            result
+                .onSuccess { context.toast(context.getString(R.string.sync_restored, it)) }
+                .onFailure {
+                    Timber.w(it, "cloud restore failed")
+                    context.toast(it.message ?: context.getString(R.string.sync_failed))
+                }
         }
     }
 
@@ -163,10 +210,83 @@ fun ProfileSettingsScreen(
             item {
                 PreferenceSection(title = stringResource(R.string.synchronization)) {
                     Preference(
-                        title = stringResource(R.string.sync_user_data_immediately),
+                        title = stringResource(R.string.sync_backend),
+                        summary = stringResource(syncBackendType.stringRes),
+                        icon = R.drawable.ic_sym_sync_24,
+                        onClick = { dialog = ProfileDialog.SyncBackend },
+                    )
+                    if (syncBackendType == SyncBackendType.GITHUB) {
+                        PreferenceDivider()
+                        TextFieldPreference(
+                            delegate = prefs.githubOwner,
+                            title = stringResource(R.string.sync_github_owner),
+                            icon = R.drawable.ic_sym_folder_24,
+                        )
+                        PreferenceDivider()
+                        TextFieldPreference(
+                            delegate = prefs.githubRepo,
+                            title = stringResource(R.string.sync_github_repo),
+                            icon = R.drawable.ic_sym_folder_24,
+                        )
+                        PreferenceDivider()
+                        TextFieldPreference(
+                            delegate = prefs.githubBranch,
+                            title = stringResource(R.string.sync_github_branch),
+                            icon = R.drawable.ic_sym_numbers_24,
+                        )
+                        PreferenceDivider()
+                        TextFieldPreference(
+                            delegate = prefs.githubToken,
+                            title = stringResource(R.string.sync_github_token),
+                            message = stringResource(R.string.sync_github_token_hint),
+                            icon = R.drawable.ic_sym_lightbulb_24,
+                        )
+                    }
+                    if (syncBackendType == SyncBackendType.WEBDAV) {
+                        PreferenceDivider()
+                        TextFieldPreference(
+                            delegate = prefs.webdavUrl,
+                            title = stringResource(R.string.sync_webdav_url),
+                            icon = R.drawable.ic_sym_folder_24,
+                        )
+                        PreferenceDivider()
+                        TextFieldPreference(
+                            delegate = prefs.webdavUser,
+                            title = stringResource(R.string.sync_webdav_user),
+                            icon = R.drawable.ic_sym_numbers_24,
+                        )
+                        PreferenceDivider()
+                        TextFieldPreference(
+                            delegate = prefs.webdavPassword,
+                            title = stringResource(R.string.sync_webdav_password),
+                            icon = R.drawable.ic_sym_lightbulb_24,
+                        )
+                    }
+                    PreferenceDivider()
+                    Preference(
+                        title = stringResource(R.string.sync_test),
+                        icon = R.drawable.ic_sym_lightbulb_24,
+                        showChevron = false,
+                        enabled = syncReady,
+                        onClick = ::testCloud,
+                    )
+                    PreferenceDivider()
+                    Preference(
+                        title = stringResource(R.string.sync_upload_now),
+                        summary = if (syncReady) null else stringResource(R.string.sync_not_configured),
                         icon = R.drawable.ic_sym_sync_24,
                         showChevron = false,
-                        onClick = ::syncUserDataNow,
+                        enabled = syncReady,
+                        onClick = ::uploadToCloud,
+                    )
+                    PreferenceDivider()
+                    Preference(
+                        title = stringResource(R.string.sync_restore_now),
+                        summary = stringResource(R.string.sync_restore_hint),
+                        icon = R.drawable.ic_sym_settings_backup_restore_24,
+                        showChevron = false,
+                        enabled = syncReady,
+                        onClick = { dialog = ProfileDialog.RestoreConfirm },
                     )
                     PreferenceDivider()
                     SwitchPreference(
@@ -237,6 +357,38 @@ fun ProfileSettingsScreen(
                     },
                 ) {
                     Text(stringResource(R.string.select_another_directory))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { dialog = null }) {
+                    Text(stringResource(android.R.string.cancel))
+                }
+            },
+        )
+
+        ProfileDialog.SyncBackend -> SingleChoiceDialog(
+            title = stringResource(R.string.sync_backend),
+            entries = SyncBackendType.entries.map { stringResource(it.stringRes) },
+            selectedIndex = SyncBackendType.entries.indexOf(syncBackendType),
+            emptyMessage = stringResource(R.string.sync_backend_off),
+            onSelect = { index ->
+                prefs.syncBackend.setValue(SyncBackendType.entries[index])
+                dialog = null
+            },
+            onDismiss = { dialog = null },
+        )
+
+        ProfileDialog.RestoreConfirm -> PreferenceAlertDialog(
+            onDismissRequest = { dialog = null },
+            text = { Text(stringResource(R.string.sync_restore_confirm)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        dialog = null
+                        downloadFromCloud()
+                    },
+                ) {
+                    Text(stringResource(android.R.string.ok))
                 }
             },
             dismissButton = {
