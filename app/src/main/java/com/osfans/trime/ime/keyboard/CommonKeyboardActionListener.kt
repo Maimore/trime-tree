@@ -312,7 +312,12 @@ class CommonKeyboardActionListener(override val di: DI) : DIAware {
                 val view =
                     Intent(Intent.ACTION_VIEW).apply {
                         setDataAndType(uri, "text/plain")
-                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+                        // 读写都要授：只给读的话编辑器能打开但保存不回原文件。
+                        addFlags(
+                            Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                                Intent.FLAG_GRANT_WRITE_URI_PERMISSION or
+                                Intent.FLAG_ACTIVITY_NEW_TASK,
+                        )
                     }
                 // 先递给 MT；没装或没声明 text/plain 的 VIEW 过滤器时退回系统选择器。
                 val opened =
