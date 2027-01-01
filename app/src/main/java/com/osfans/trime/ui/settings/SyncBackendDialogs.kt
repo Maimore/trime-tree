@@ -53,7 +53,6 @@ import com.osfans.trime.data.sync.SyncManager
 import com.osfans.trime.ui.preference.SecretTextField
 import kotlinx.coroutines.launch
 
-private val FIELD_HEIGHT = 48.dp
 private const val TOKEN_PAGE_URL = "https://github.com/settings/tokens"
 
 /**
@@ -105,16 +104,16 @@ fun SyncBackendConfigDialog(
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Column(modifier = Modifier.padding(24.dp)) {
+            Column(modifier = Modifier.padding(horizontal = 24.dp, vertical = 20.dp)) {
                 Text(
                     text = stringResource(R.string.sync_backend),
                     style = MaterialTheme.typography.headlineSmall,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(12.dp))
                 Column(
-                    modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.heightIn(max = 540.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         SyncBackendType.entries
@@ -138,14 +137,14 @@ fun SyncBackendConfigDialog(
                                 onValueChange = { creds = creds.copy(githubOwner = it) },
                                 label = { Text(stringResource(R.string.sync_github_owner)) },
                                 singleLine = true,
-                                modifier = Modifier.fillMaxWidth().height(FIELD_HEIGHT),
+                                modifier = Modifier.fillMaxWidth(),
                             )
                             OutlinedTextField(
                                 value = creds.githubRepo,
                                 onValueChange = { creds = creds.copy(githubRepo = it) },
                                 label = { Text(stringResource(R.string.sync_github_repo)) },
                                 singleLine = true,
-                                modifier = Modifier.fillMaxWidth().height(FIELD_HEIGHT),
+                                modifier = Modifier.fillMaxWidth(),
                             )
                             OutlinedTextField(
                                 value = creds.githubBranch,
@@ -153,13 +152,12 @@ fun SyncBackendConfigDialog(
                                 label = { Text(stringResource(R.string.sync_github_branch)) },
                                 singleLine = true,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
-                                modifier = Modifier.fillMaxWidth().height(FIELD_HEIGHT),
+                                modifier = Modifier.fillMaxWidth(),
                             )
                             SecretTextField(
                                 value = creds.githubToken,
                                 onValueChange = { creds = creds.copy(githubToken = it) },
                                 label = stringResource(R.string.sync_github_token),
-                                modifier = Modifier.height(FIELD_HEIGHT),
                             )
                             SelectionContainer {
                                 Column {
@@ -168,13 +166,20 @@ fun SyncBackendConfigDialog(
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
-                                    Text(
-                                        text = TOKEN_PAGE_URL,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        textDecoration = TextDecoration.Underline,
-                                        modifier = Modifier.clickable { uriHandler.openUri(TOKEN_PAGE_URL) },
-                                    )
+                                    Row {
+                                        Text(
+                                            text = stringResource(R.string.sync_token_page_label),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                        Text(
+                                            text = TOKEN_PAGE_URL,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.primary,
+                                            textDecoration = TextDecoration.Underline,
+                                            modifier = Modifier.clickable { uriHandler.openUri(TOKEN_PAGE_URL) },
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -186,20 +191,19 @@ fun SyncBackendConfigDialog(
                                 label = { Text(stringResource(R.string.sync_webdav_url)) },
                                 singleLine = true,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-                                modifier = Modifier.fillMaxWidth().height(FIELD_HEIGHT),
+                                modifier = Modifier.fillMaxWidth(),
                             )
                             OutlinedTextField(
                                 value = creds.webdavUser,
                                 onValueChange = { creds = creds.copy(webdavUser = it) },
                                 label = { Text(stringResource(R.string.sync_webdav_user)) },
                                 singleLine = true,
-                                modifier = Modifier.fillMaxWidth().height(FIELD_HEIGHT),
+                                modifier = Modifier.fillMaxWidth(),
                             )
                             SecretTextField(
                                 value = creds.webdavPassword,
                                 onValueChange = { creds = creds.copy(webdavPassword = it) },
                                 label = stringResource(R.string.sync_webdav_password),
-                                modifier = Modifier.height(FIELD_HEIGHT),
                             )
                         }
                     }
@@ -225,7 +229,7 @@ fun SyncBackendConfigDialog(
                         }
                     }
                 }
-                Spacer(Modifier.height(20.dp))
+                Spacer(Modifier.height(12.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,

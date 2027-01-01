@@ -357,7 +357,8 @@
     <string name="sync_github_repo">仓库名</string>
     <string name="sync_github_branch">分支</string>
     <string name="sync_github_token">访问令牌</string>
-    <string name="sync_github_token_hint">Fine-grained tokens；Contents 权限设为 Read and write。</string>
+    <string name="sync_github_token_hint">Fine-grained tokens 中 Contents 权限设为 Read and write。</string>
+    <string name="sync_token_page_label">令牌地址 </string>
     <string name="sync_webdav_url">服务器地址</string>
     <string name="sync_webdav_user">用户名</string>
     <string name="sync_webdav_password">密码</string>
