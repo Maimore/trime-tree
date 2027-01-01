@@ -357,7 +357,7 @@
     <string name="sync_github_repo">仓库名</string>
     <string name="sync_github_branch">分支</string>
     <string name="sync_github_token">访问令牌</string>
-    <string name="sync_github_token_hint">令牌存在本应用的私有设置里，用带 Contents 写权限的 fine-grained 令牌即可。</string>
+    <string name="sync_github_token_hint">令牌路径：GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token；仓库权限 Repository permissions 里把 Contents 设为 Read and write，有效期按需选。令牌只存本机应用私有设置，不会上传。</string>
     <string name="sync_webdav_url">服务器地址</string>
     <string name="sync_webdav_user">用户名</string>
     <string name="sync_webdav_password">密码</string>

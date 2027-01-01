@@ -49,6 +49,8 @@ import com.osfans.trime.data.sync.SyncManager
 import com.osfans.trime.ui.preference.SecretTextField
 import kotlinx.coroutines.launch
 
+private val FIELD_HEIGHT = 48.dp
+
 /**
  * 后端类型与账号参数收在同一个弹窗：选定 GitHub 或 WebDAV 后直接填对应字段。
  * 自绘容器以便把「停用同步」放到按钮行最左侧。
@@ -130,14 +132,14 @@ fun SyncBackendConfigDialog(
                                 onValueChange = { creds = creds.copy(githubOwner = it) },
                                 label = { Text(stringResource(R.string.sync_github_owner)) },
                                 singleLine = true,
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier.fillMaxWidth().height(FIELD_HEIGHT),
                             )
                             OutlinedTextField(
                                 value = creds.githubRepo,
                                 onValueChange = { creds = creds.copy(githubRepo = it) },
                                 label = { Text(stringResource(R.string.sync_github_repo)) },
                                 singleLine = true,
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier.fillMaxWidth().height(FIELD_HEIGHT),
                             )
                             OutlinedTextField(
                                 value = creds.githubBranch,
@@ -145,12 +147,13 @@ fun SyncBackendConfigDialog(
                                 label = { Text(stringResource(R.string.sync_github_branch)) },
                                 singleLine = true,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier.fillMaxWidth().height(FIELD_HEIGHT),
                             )
                             SecretTextField(
                                 value = creds.githubToken,
                                 onValueChange = { creds = creds.copy(githubToken = it) },
                                 label = stringResource(R.string.sync_github_token),
+                                modifier = Modifier.height(FIELD_HEIGHT),
                             )
                             Text(
                                 text = stringResource(R.string.sync_github_token_hint),
@@ -166,19 +169,20 @@ fun SyncBackendConfigDialog(
                                 label = { Text(stringResource(R.string.sync_webdav_url)) },
                                 singleLine = true,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier.fillMaxWidth().height(FIELD_HEIGHT),
                             )
                             OutlinedTextField(
                                 value = creds.webdavUser,
                                 onValueChange = { creds = creds.copy(webdavUser = it) },
                                 label = { Text(stringResource(R.string.sync_webdav_user)) },
                                 singleLine = true,
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier.fillMaxWidth().height(FIELD_HEIGHT),
                             )
                             SecretTextField(
                                 value = creds.webdavPassword,
                                 onValueChange = { creds = creds.copy(webdavPassword = it) },
                                 label = stringResource(R.string.sync_webdav_password),
+                                modifier = Modifier.height(FIELD_HEIGHT),
                             )
                         }
                     }
@@ -187,8 +191,7 @@ fun SyncBackendConfigDialog(
                         OutlinedButton(
                             enabled = !testing && type != SyncBackendType.OFF,
                             onClick = ::runTest,
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
-                            modifier = Modifier.height(36.dp),
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
                         ) {
                             Text(
                                 text = stringResource(if (testing) R.string.sync_testing else R.string.sync_test),
@@ -217,8 +220,7 @@ fun SyncBackendConfigDialog(
                             ButtonDefaults.outlinedButtonColors(
                                 contentColor = MaterialTheme.colorScheme.error,
                             ),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
-                        modifier = Modifier.height(36.dp),
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
                     ) {
                         Text(
                             text = stringResource(R.string.sync_disable),
