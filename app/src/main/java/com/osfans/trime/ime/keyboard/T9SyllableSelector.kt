@@ -28,9 +28,9 @@ object T9SyllableSelector {
                 "ha hai han hang hao he hei hen heng hong hou hu hua huai huan huang hui hun huo " +
                 "ji jia jian jiang jiao jie jin jing jiong jiu ju juan jue jun " +
                 "ka kai kan kang kao ke kei ken keng kong kou ku kua kuai kuan kuang kui kun kuo " +
-                "la lai lan lang lao le lei leng li lia lian liang liao lie lin ling liu long lou lu lv luan lue lun luo " +
+                "la lai lan lang lao le lei leng li lia lian liang liao lie lin ling liu long lou lu lv luan lue lve lun luo " +
                 "ma mai man mang mao me mei men meng mi mian miao mie min ming miu mo mou mu " +
-                "na nai nan nang nao ne nei nen neng ni nian niang niao nie nin ning niu nong nou nu nv nuan nue nuo " +
+                "na nai nan nang nao ne nei nen neng ni nian niang niao nie nin ning niu nong nou nu nv nuan nue nve nuo " +
                 "o ou " +
                 "pa pai pan pang pao pei pen peng pi pian piao pie pin ping po pou pu " +
                 "qi qia qian qiang qiao qie qin qing qiong qiu qu quan que qun " +
