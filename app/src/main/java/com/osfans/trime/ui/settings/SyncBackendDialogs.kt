@@ -7,7 +7,6 @@
 package com.osfans.trime.ui.settings
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -41,9 +40,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -54,6 +57,7 @@ import com.osfans.trime.data.sync.SyncManager
 import com.osfans.trime.ui.preference.SecretTextField
 import kotlinx.coroutines.launch
 
+private val BOTTOM_BUTTON_HEIGHT = 36.dp
 private const val TOKEN_PAGE_URL = "https://github.com/settings/tokens"
 
 /**
@@ -72,7 +76,6 @@ fun SyncBackendConfigDialog(
     var testing by remember { mutableStateOf(false) }
     var testResult by remember { mutableStateOf<Pair<Boolean, String>?>(null) }
     val scope = rememberCoroutineScope()
-    val uriHandler = LocalUriHandler.current
     val viewportHeight = (LocalConfiguration.current.screenHeightDp * 0.7f).dp
     val trimmed =
         creds.copy(
@@ -161,28 +164,33 @@ fun SyncBackendConfigDialog(
                                 onValueChange = { creds = creds.copy(githubToken = it) },
                                 label = stringResource(R.string.sync_github_token),
                             )
-                            SelectionContainer {
-                                Column {
-                                    Row {
-                                        Text(
-                                            text = stringResource(R.string.sync_token_page_label),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
-                                        Text(
-                                            text = TOKEN_PAGE_URL,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.primary,
-                                            textDecoration = TextDecoration.Underline,
-                                            modifier = Modifier.clickable { uriHandler.openUri(TOKEN_PAGE_URL) },
-                                        )
+                            val hintRaw = stringResource(R.string.sync_github_token_hint).replace("%1\$s", TOKEN_PAGE_URL)
+                            val hintText =
+                                buildAnnotatedString {
+                                    val idx = hintRaw.indexOf(TOKEN_PAGE_URL)
+                                    if (idx < 0) return@buildAnnotatedString append(hintRaw)
+                                    append(hintRaw.substring(0, idx))
+                                    withLink(
+                                        LinkAnnotation.Url(
+                                            TOKEN_PAGE_URL,
+                                            TextLinkStyles(
+                                                SpanStyle(
+                                                    color = MaterialTheme.colorScheme.primary,
+                                                    textDecoration = TextDecoration.Underline,
+                                                ),
+                                            ),
+                                        ),
+                                    ) {
+                                        append(TOKEN_PAGE_URL)
                                     }
-                                    Text(
-                                        text = stringResource(R.string.sync_github_token_hint),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
+                                    append(hintRaw.substring(idx + TOKEN_PAGE_URL.length))
                                 }
+                            SelectionContainer {
+                                Text(
+                                    text = hintText,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
                             }
                         }
 
@@ -215,6 +223,7 @@ fun SyncBackendConfigDialog(
                             enabled = !testing && type != SyncBackendType.OFF,
                             onClick = ::runTest,
                             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
+                            modifier = Modifier.height(BOTTOM_BUTTON_HEIGHT),
                         ) {
                             Text(
                                 text = stringResource(if (testing) R.string.sync_testing else R.string.sync_test),
@@ -244,6 +253,7 @@ fun SyncBackendConfigDialog(
                                 contentColor = MaterialTheme.colorScheme.error,
                             ),
                         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
+                        modifier = Modifier.height(BOTTOM_BUTTON_HEIGHT),
                     ) {
                         Text(
                             text = stringResource(R.string.sync_disable),
@@ -251,10 +261,16 @@ fun SyncBackendConfigDialog(
                         )
                     }
                     Spacer(Modifier.weight(1f))
-                    TextButton(onClick = onDismiss) {
+                    TextButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.height(BOTTOM_BUTTON_HEIGHT),
+                    ) {
                         Text(stringResource(android.R.string.cancel))
                     }
-                    TextButton(onClick = { onConfirm(type, trimmed) }) {
+                    TextButton(
+                        onClick = { onConfirm(type, trimmed) },
+                        modifier = Modifier.height(BOTTOM_BUTTON_HEIGHT),
+                    ) {
                         Text(stringResource(R.string.ok))
                     }
                 }

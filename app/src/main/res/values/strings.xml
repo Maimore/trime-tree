@@ -361,8 +361,7 @@
     <string name="sync_github_repo">Repository</string>
     <string name="sync_github_branch">Branch</string>
     <string name="sync_github_token">Access token</string>
-    <string name="sync_github_token_hint">In Fine-grained tokens, set Contents to Read and write.</string>
-    <string name="sync_token_page_label">Token page </string>
+    <string name="sync_github_token_hint">Token page %1$s Set Contents to Read and write under Fine-grained tokens.</string>
     <string name="sync_webdav_url">Server URL</string>
     <string name="sync_webdav_user">Username</string>
     <string name="sync_webdav_password">Password</string>
