@@ -161,11 +161,6 @@ fun SyncBackendConfigDialog(
                             )
                             SelectionContainer {
                                 Column {
-                                    Text(
-                                        text = stringResource(R.string.sync_github_token_hint),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
                                     Row {
                                         Text(
                                             text = stringResource(R.string.sync_token_page_label),
@@ -180,6 +175,11 @@ fun SyncBackendConfigDialog(
                                             modifier = Modifier.clickable { uriHandler.openUri(TOKEN_PAGE_URL) },
                                         )
                                     }
+                                    Text(
+                                        text = stringResource(R.string.sync_github_token_hint),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
                                 }
                             }
                         }
