@@ -583,10 +583,12 @@ class KeyboardPage(di: DI) :
         refreshSyllableKeys()
     }
 
-    /** 编码变化后重算九宫格左列音节文字，仅在文字真的变了才重绘。 */
-    private fun refreshSyllableKeys(data: CompositionProto = rime.run { compositionCached }) {
+    /** 编码变化后刷新九宫格左列音节；音节文字由按键按需计算，这里只负责对齐与重绘。 */
+    private fun refreshSyllableKeys() {
         val keyboard = activeKeyboard ?: return
-        if (!T9SyllableSelector.refresh(data, keyboard)) return
+        val syllableKeys = keyboard.appearanceStateKeys.count { it.isSyllableKey }
+        if (!T9SyllableSelector.sync()) return
+        Timber.d("T9 %s", T9SyllableSelector.debugState(syllableKeys))
         keyboard.appearanceStateKeys.forEach { key ->
             currentKeyboardView?.invalidateKeyByIndex(key.index)
         }

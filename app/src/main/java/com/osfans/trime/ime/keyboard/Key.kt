@@ -77,9 +77,6 @@ class Key(
     /** 九宫格音节键槽位，-1 为普通键。 */
     val syllableSlot: Int = keyDef?.syllableSlot ?: -1
 
-    /** 编码态动态音节文本，由 [T9SyllableSelector] 写入；null 时回落按键自身符号。 */
-    var syllableLabel: String? = null
-
     val isSyllableKey: Boolean get() = syllableSlot >= 0
 
     val hint: String = keyDef?.hint ?: ""
@@ -330,7 +327,9 @@ class Key(
 
     fun getLabel(): String {
         // 编码态音节选择位的文字优先于按键自身标签
-        syllableLabel?.let { if (rime.run { statusCached }.isComposing) return it }
+        if (isSyllableKey && rime.run { statusCached }.isComposing) {
+            T9SyllableSelector.labelFor(syllableSlot)?.let { return it }
+        }
         return when {
             label.isNotEmpty() &&
                 keyAction == click &&
@@ -355,9 +354,10 @@ class Key(
     val composingLabelTextColor: Int
         get() = composingTextColor
 
-    /** 音节键且编码态有动态音节，此时点击/长按由音节选择消费。 */
+    /** 音节键且编码态有可读音节，此时点击/长按由音节选择消费。 */
     val isSyllableActive: Boolean
-        get() = isSyllableKey && syllableLabel != null && rime.run { statusCached }.isComposing
+        get() = isSyllableKey && rime.run { statusCached }.isComposing &&
+            T9SyllableSelector.labelFor(syllableSlot) != null
 
     fun getPreviewText(behavior: KeyBehavior): String = when (behavior) {
         KeyBehavior.CLICK -> keyAction!!.getPreview(parent)

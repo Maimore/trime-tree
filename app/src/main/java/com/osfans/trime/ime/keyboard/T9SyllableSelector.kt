@@ -5,12 +5,15 @@
 
 package com.osfans.trime.ime.keyboard
 
-import com.osfans.trime.core.CompositionProto
+import com.osfans.trime.daemon.RimeDaemon
 import com.osfans.trime.ime.core.TrimeInputMethodService
 
 /**
  * 九宫格左列音节选择：按当前编码段的数字串给出候选音节，
  * 点选音节键把该段定型为具体拼写，长按整组翻页。
+ *
+ * 数据源是 rime 缓存的编码（`RimeApi.compositionCached`），按需计算并缓存，
+ * 显示不依赖任何外部写入。
  */
 object T9SyllableSelector {
     const val PAGE_SIZE = 3
@@ -48,33 +51,28 @@ object T9SyllableSelector {
     private val codeOf: Map<String, String> =
         SYLLABLES.associateWith { syllable -> syllable.map { t9Digit(it) }.joinToString("") }
 
+    private var source: String? = null
     private var page = 0
     private var segment: String? = null
     private var head = ""
     private var items: List<String> = emptyList()
 
-    /** 编码段变化后重算音节组并刷新按键文字，返回是否有可见变化。 */
-    fun refresh(
-        composition: CompositionProto,
-        keyboard: Keyboard?,
-    ): Boolean {
-        val keys = syllableKeys(keyboard)
-        if (keys.isEmpty()) return false
-        val parsed = parse(composition.preedit) ?: return clear(keys)
-        val (seg, prefix) = parsed
-        if (seg != segment) {
-            segment = seg
-            head = prefix
-            items = candidates(seg)
-            page = 0
-        }
-        return apply(keys)
+    /** 某槽位当前该显示的音节；无编码或编码不是数字串时为 null。 */
+    fun labelFor(slot: Int): String? {
+        sync()
+        return items.getOrNull(page * PAGE_SIZE + slot)
     }
 
-    /** 退出编码态或切换键盘时清掉动态文字。 */
-    fun reset(keyboard: Keyboard?) {
-        val keys = syllableKeys(keyboard)
-        if (keys.isNotEmpty()) clear(keys)
+    /** 与 rime 当前编码对齐；编码变了就重置翻页并重算。返回是否重算过。 */
+    fun sync(preedit: String? = currentPreedit()): Boolean {
+        if (preedit == source) return false
+        source = preedit
+        page = 0
+        val parsed = parse(preedit)
+        segment = parsed?.first
+        head = parsed?.second ?: ""
+        items = parsed?.let { candidates(it.first) } ?: emptyList()
+        return true
     }
 
     /** 点选音节；返回 true 表示该键按下已被音节选择消费。 */
@@ -83,7 +81,8 @@ object T9SyllableSelector {
         key: Key,
     ): Boolean {
         if (!key.isSyllableActive) return false
-        val syllable = key.syllableLabel ?: return false
+        sync()
+        val syllable = items.getOrNull(page * PAGE_SIZE + key.syllableSlot) ?: return false
         val seg = segment ?: return false
         val prefix = head
         // 点选即确认该音节并切断这一段，后续数字进入下一段
@@ -111,18 +110,23 @@ object T9SyllableSelector {
         keyboard: Keyboard?,
         host: KeyViewHost,
     ): Boolean {
+        sync()
         if (segment == null || pageCount() <= 1) return false
         page = (page + 1) % pageCount()
-        if (apply(syllableKeys(keyboard))) host.invalidateAllKeys()
+        host.invalidateAllKeys()
         return true
     }
 
-    private fun syllableKeys(keyboard: Keyboard?): List<Key> =
-        keyboard?.keys?.filter { it.isSyllableKey }?.sortedBy { it.syllableSlot } ?: emptyList()
+    /** 诊断用：一行说清识别到的编码与音节。 */
+    fun debugState(syllableKeys: Int): String =
+        "keys=$syllableKeys preedit=$source seg=$segment page=$page/${pageCount()} items=${items.size}"
+
+    private fun currentPreedit(): String? =
+        RimeDaemon.getFirstConnectionOrNull()?.run { compositionCached.preedit }
 
     private fun pageCount(): Int = maxOf(1, (items.size + PAGE_SIZE - 1) / PAGE_SIZE)
 
-    /** preedit 只接受「数字 + 分隔符」组成的串，取最后一段与它之前的部分。单数字还看不出音节，不显示。 */
+    /** 只接受「数字 + 分隔符」组成的串，取最后一段与它之前的部分。单数字还看不出音节。 */
     private fun parse(preedit: String?): Pair<String, String>? {
         val text = preedit ?: return null
         if (text.isEmpty() || !text.all { it.isDigit() || it == '\'' || it == ' ' }) return null
@@ -143,34 +147,6 @@ object T9SyllableSelector {
             }
         }
         return exact.sorted() + longer.sorted()
-    }
-
-    private fun apply(keys: List<Key>): Boolean {
-        if (page >= pageCount()) page = 0
-        var changed = false
-        keys.forEachIndexed { index, key ->
-            val label = items.getOrNull(page * PAGE_SIZE + index)
-            if (key.syllableLabel != label) {
-                key.syllableLabel = label
-                changed = true
-            }
-        }
-        return changed
-    }
-
-    private fun clear(keys: List<Key>): Boolean {
-        segment = null
-        head = ""
-        items = emptyList()
-        page = 0
-        var changed = false
-        keys.forEach { key ->
-            if (key.syllableLabel != null) {
-                key.syllableLabel = null
-                changed = true
-            }
-        }
-        return changed
     }
 
     private fun t9Digit(c: Char): Char = when (c) {
