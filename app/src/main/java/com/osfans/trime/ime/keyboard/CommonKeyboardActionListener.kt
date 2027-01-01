@@ -10,11 +10,13 @@ import android.content.Intent
 import android.view.ContextThemeWrapper
 import android.view.KeyEvent
 import android.widget.Toast
+import androidx.core.content.FileProvider
 import androidx.lifecycle.lifecycleScope
 import com.osfans.trime.R
 import com.osfans.trime.core.KeyModifiers
 import com.osfans.trime.core.RimeApi
 import com.osfans.trime.core.RimeKeyEvent
+import com.osfans.trime.core.data.DataManager
 import com.osfans.trime.daemon.RimeConnection
 import com.osfans.trime.daemon.launchOnReady
 import com.osfans.trime.data.prefs.AppPrefs
@@ -46,6 +48,7 @@ import org.kodein.di.instance
 import splitties.systemservices.clipboardManager
 import splitties.systemservices.inputMethodManager
 import timber.log.Timber
+import java.io.File
 
 class CommonKeyboardActionListener(override val di: DI) : DIAware {
 
@@ -194,6 +197,7 @@ class CommonKeyboardActionListener(override val di: DI) : DIAware {
                     "commit" -> service.commitText(arg)
                     "date" -> service.commitText(customFormatDateTime(arg))
                     "run" -> handleRunCommand(arg)
+                "edit" -> handleEditFile(arg)
                     "apply" -> handleApplyCommand(arg)
                     "share_text" -> service.shareText()
                     "select_candidate" -> handleSelectCandidate(arg)
@@ -282,9 +286,46 @@ class CommonKeyboardActionListener(override val di: DI) : DIAware {
                     Timber.e("run: no launchable intent for '%s'", arg)
                     return
                 }
-                intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_HISTORY
+                // addFlags：不能整体赋值，否则 intent URI 里带的 FLAG_GRANT_READ_URI_PERMISSION 会被抹掉。
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_HISTORY)
                 runCatching { service.startActivity(intent) }
                     .onFailure { Timber.e(it, "run: startActivity failed for '%s'", arg) }
+            }
+
+            /** 用外部编辑器（优先 MT）打开用户数据目录里的文件；参数是相对 rime 数据目录的路径。 */
+            private fun handleEditFile(arg: String) {
+                val name = arg.trim()
+                if (name.isEmpty()) return
+                val file = File(DataManager.userDataDir, name)
+                if (!file.isFile) {
+                    service.toast("找不到 $name")
+                    return
+                }
+                val uri =
+                    runCatching {
+                        FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+                    }.getOrNull()
+                if (uri == null) {
+                    Timber.e("edit: cannot map '%s' to a content uri", file.absolutePath)
+                    return
+                }
+                val view =
+                    Intent(Intent.ACTION_VIEW).apply {
+                        setDataAndType(uri, "text/plain")
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+                    }
+                // 先递给 MT；没装或没声明 text/plain 的 VIEW 过滤器时退回系统选择器。
+                val opened =
+                    runCatching {
+                        service.startActivity(Intent(view).setPackage(MT_PACKAGE_NAME))
+                    }
+                if (opened.isFailure) {
+                    runCatching {
+                        service.startActivity(
+                            Intent.createChooser(view, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                        )
+                    }.onFailure { Timber.e(it, "edit: no activity to open '%s'", file.name) }
+                }
             }
 
             private fun handleApplyCommand(arg: String) {
@@ -506,5 +547,8 @@ class CommonKeyboardActionListener(override val di: DI) : DIAware {
         private val TEXT_INPUT_PATTERN = """^((?:\{Escape\})?[^{}]+|\{[^{}]+\}).*$""".toRegex()
 
         private val PLACEHOLDER_PATTERN = Regex(".*(%([1-4]\\$)?s).*")
+
+        /** MT 管理器包名：装了就走它编辑，没装则退回系统选择器。 */
+        private const val MT_PACKAGE_NAME = "bin.mt.plus"
     }
 }
