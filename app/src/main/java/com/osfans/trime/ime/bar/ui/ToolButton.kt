@@ -67,6 +67,15 @@ open class ToolButton(context: Context, private val scope: ThemeScope) : Gesture
         }
     }
 
+    /** 图标本体的固定边长（dp，不含内边距），用来把纯图标按钮画小一点。 */
+    fun setIconSize(sizeDp: Int) {
+        image.setPadding(0, 0, 0, 0)
+        image.updateLayoutParams {
+            width = dp(sizeDp)
+            height = dp(sizeDp)
+        }
+    }
+
     var option: String? = null
         private set
     private var optionEnabled = false

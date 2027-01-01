@@ -8,6 +8,7 @@ package com.osfans.trime.ime.candidates.unrolled.page
 
 import android.graphics.drawable.ShapeDrawable
 import android.graphics.drawable.shapes.RectShape
+import android.view.KeyEvent
 import android.view.View
 import androidx.lifecycle.LifecycleCoroutineScope
 import androidx.lifecycle.findViewTreeLifecycleOwner
@@ -28,6 +29,7 @@ import com.osfans.trime.ime.candidates.compact.CompactCandidateDelegate
 import com.osfans.trime.ime.candidates.unrolled.UnrolledCandidateLayout
 import com.osfans.trime.ime.core.InputView
 import com.osfans.trime.ime.core.TrimeInputMethodService
+import com.osfans.trime.ime.keyboard.CommonKeyboardActionListener
 import com.osfans.trime.ime.page.InputNavigator
 import com.osfans.trime.ime.page.InputPage
 import com.osfans.trime.ime.page.InputRoute
@@ -50,6 +52,7 @@ abstract class BaseUnrolledCandidatePage(di: DI) :
     private val navigator: InputNavigator by instance()
     private val compactCandidate: CompactCandidateDelegate by instance()
     private val candidateSession: CandidatePagingSession by instance()
+    private val commonKeyboardActionListener: CommonKeyboardActionListener by instance()
 
     protected val theme: Theme
         get() = scope.theme
@@ -88,6 +91,10 @@ abstract class BaseUnrolledCandidatePage(di: DI) :
     abstract val adapter: CandidateListAdapter
     abstract val layoutManager: RecyclerView.LayoutManager
 
+    abstract fun prevPage()
+
+    abstract fun nextPage()
+
     final override fun contentView(): View {
         candidateLayout =
             onCreateCandidateLayout().apply {
@@ -95,6 +102,12 @@ abstract class BaseUnrolledCandidatePage(di: DI) :
                     itemAnimator = null
                 }
                 backButton.setOnClickListener { navigator.back() }
+                // 走键盘监听器派发退格，让 Rime 按正常删除逻辑处理。
+                backspaceButton.setOnClickListener {
+                    commonKeyboardActionListener.listener.onKey(KeyEvent.KEYCODE_DEL, 0)
+                }
+                pageUpBtn.setOnClickListener { prevPage() }
+                pageDnBtn.setOnClickListener { nextPage() }
             }
         return candidateLayout
     }
