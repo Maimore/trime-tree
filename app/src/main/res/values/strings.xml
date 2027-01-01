@@ -361,7 +361,7 @@
     <string name="sync_github_repo">Repository</string>
     <string name="sync_github_branch">Branch</string>
     <string name="sync_github_token">Access token</string>
-    <string name="sync_github_token_hint">Where to get it: GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token. Under Repository permissions set Contents to Read and write. The token is stored only in this app\'s private preferences.</string>
+    <string name="sync_github_token_hint">GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens; set Contents to Read and write.</string>
     <string name="sync_webdav_url">Server URL</string>
     <string name="sync_webdav_user">Username</string>
     <string name="sync_webdav_password">Password</string>
