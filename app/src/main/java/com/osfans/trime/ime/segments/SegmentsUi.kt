@@ -36,6 +36,9 @@ class SegmentsUi(override val ctx: Context, private val scope: ThemeScope) : Ui 
 
     val copyButton = ToolButton(ctx, R.drawable.ic_baseline_content_copy_24, scope)
 
+    /** 一键回主键盘：分词页在剪贴板之上，正常返回要退两层。 */
+    val keyboardButton = ToolButton(ctx, R.drawable.ic_sym_keyboard_24, scope)
+
     override val root = constraintLayout {
         add(
             recyclerView,
@@ -64,7 +67,7 @@ class SegmentsUi(override val ctx: Context, private val scope: ThemeScope) : Ui 
 
     /** Restyles the toolbar buttons after a scheme switch. */
     fun refreshColors() {
-        listOf(selectButton, shareButton, searchButton, starButton, copyButton).forEach {
+        listOf(selectButton, shareButton, searchButton, starButton, copyButton, keyboardButton).forEach {
             it.refreshColors()
         }
     }

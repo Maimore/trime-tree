@@ -127,6 +127,9 @@ class SegmentsPage(
                     navigator.resetTo(InputRoute.Keyboard)
                 }
             }
+            keyboardButton.setOnClickListener {
+                navigator.resetTo(InputRoute.Keyboard)
+            }
         }
     }
 
@@ -137,6 +140,8 @@ class SegmentsPage(
             alignItems = AlignItems.CENTER
             val buttons =
                 buildList {
+                    // 反向排列，第一个是最靠右端的位置：离开类的按钮放在最外侧。
+                    add(ui.keyboardButton)
                     add(ui.selectButton)
                     add(ui.copyButton)
                     if (!sensitive) add(ui.starButton)
