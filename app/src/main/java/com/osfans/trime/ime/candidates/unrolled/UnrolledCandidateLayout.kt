@@ -49,7 +49,7 @@ class UnrolledCandidateLayout(
     val backButton = stripButton(R.drawable.ic_sym_arrow_back_24, R.string.candidates_collapse)
 
     val backspaceButton =
-        stripButton(R.drawable.ic_baseline_backspace_24, R.string.candidates_backspace).apply {
+        stripButton(R.drawable.ic_outline_backspace_24, R.string.candidates_backspace).apply {
             // 按住连续删除，和按住键盘上的退格一致。
             isRepeatable = true
         }
@@ -79,7 +79,7 @@ class UnrolledCandidateLayout(
 
         val rowHeight = dp(theme.style.run { candidateViewHeight + commentHeight })
         val lead = ((rowHeight - buttonSize) / 2).coerceAtLeast(0)
-        val step = max(rowHeight, buttonSize)
+        val step = max(rowHeight, buttonSize + dp(BUTTON_GAP_DP))
         buttons.forEachIndexed { index, button ->
             add(
                 button,
@@ -105,10 +105,10 @@ class UnrolledCandidateLayout(
         val buttonSize = dp(BUTTON_WIDTH_DP)
         val rowHeight = dp(theme.style.run { candidateViewHeight + commentHeight })
         val lead = ((rowHeight - buttonSize) / 2).coerceAtLeast(0)
-        var step = max(rowHeight, buttonSize)
+        var step = max(rowHeight, buttonSize + dp(BUTTON_GAP_DP))
         if (h > 0) {
             val fitStep = (h - buttonSize - lead) / (buttons.size - 1)
-            if (fitStep in buttonSize until step) step = fitStep
+            if (fitStep in 1 until step) step = fitStep
         }
         buttons.forEachIndexed { index, button ->
             val lp = button.layoutParams as ConstraintLayout.LayoutParams
@@ -141,7 +141,9 @@ class UnrolledCandidateLayout(
         const val BUTTON_WIDTH_DP = 40
         /** 按钮列距右边缘的缩进（dp），与候选栏展开钮保持同一值。 */
         const val SIDE_PADDING_DP = 4
-        /** 图标本体边长：默认 24dp 显得偏大，收一号。 */
-        private const val ICON_DP = 20
+        /** 图标本体边长：主题里 24dp 显得偏大，取 22dp。 */
+        private const val ICON_DP = 22
+        /** 相邻按钮之间让出的额外空隙（dp），让四钮不那么挤。 */
+        private const val BUTTON_GAP_DP = 10
     }
 }

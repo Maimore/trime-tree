@@ -140,13 +140,13 @@ class SegmentsPage(
             alignItems = AlignItems.CENTER
             val buttons =
                 buildList {
-                    // 反向排列，第一个是最靠右端的位置：离开类的按钮放在最外侧。
-                    add(ui.keyboardButton)
+                    // ROW_REVERSE：添加顺序反过来显示，最后一个是最靠左端的位置。
                     add(ui.selectButton)
                     add(ui.copyButton)
                     if (!sensitive) add(ui.starButton)
                     add(ui.searchButton)
                     add(ui.shareButton)
+                    add(ui.keyboardButton)
                 }
             val size = theme.style.run { candidateViewHeight + commentHeight }
             buttons.forEachIndexed { index, button ->
