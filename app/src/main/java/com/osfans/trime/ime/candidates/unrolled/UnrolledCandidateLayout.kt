@@ -144,6 +144,6 @@ class UnrolledCandidateLayout(
         /** 图标本体边长：主题里 24dp 显得偏大，取 22dp。 */
         private const val ICON_DP = 22
         /** 相邻按钮之间让出的额外空隙（dp），让四钮不那么挤。 */
-        private const val BUTTON_GAP_DP = 20
+        private const val BUTTON_GAP_DP = 28
     }
 }
