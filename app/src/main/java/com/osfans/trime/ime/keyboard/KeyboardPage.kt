@@ -14,6 +14,7 @@ import android.widget.FrameLayout
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import com.osfans.trime.R
+import com.osfans.trime.core.CompositionProto
 import com.osfans.trime.core.RimeMessage
 import com.osfans.trime.core.SchemaItem
 import com.osfans.trime.daemon.RimeConnection
@@ -299,6 +300,7 @@ class KeyboardPage(di: DI) :
                 add(it, lParams(matchParent, matchParent))
             }
         }
+        refreshSyllableKeys()
     }
 
     private fun smartMatchKeyboard(): String {
@@ -573,6 +575,20 @@ class KeyboardPage(di: DI) :
             activeKeyboard?.appearanceStateKeys?.forEach { key ->
                 currentKeyboardView?.invalidateKeyByIndex(key.index)
             }
+        }
+    }
+
+    override fun onCompositionUpdate(data: CompositionProto) {
+        // 始终显示候选模式下广播的 preedit 被清空，音节选择要用真实缓存
+        refreshSyllableKeys()
+    }
+
+    /** 编码变化后重算九宫格左列音节文字，仅在文字真的变了才重绘。 */
+    private fun refreshSyllableKeys(data: CompositionProto = rime.run { compositionCached }) {
+        val keyboard = activeKeyboard ?: return
+        if (!T9SyllableSelector.refresh(data, keyboard)) return
+        keyboard.appearanceStateKeys.forEach { key ->
+            currentKeyboardView?.invalidateKeyByIndex(key.index)
         }
     }
 

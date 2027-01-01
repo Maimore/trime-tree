@@ -73,6 +73,15 @@ class Key(
 
     private val label = keyDef?.label ?: ""
     private val labelSymbol = keyDef?.labelSymbol ?: ""
+
+    /** 九宫格音节键槽位，-1 为普通键。 */
+    val syllableSlot: Int = keyDef?.syllableSlot ?: -1
+
+    /** 编码态动态音节文本，由 [T9SyllableSelector] 写入；null 时回落按键自身符号。 */
+    var syllableLabel: String? = null
+
+    val isSyllableKey: Boolean get() = syllableSlot >= 0
+
     val hint: String = keyDef?.hint ?: ""
     val popup = keyDef?.popup ?: emptyList()
 
@@ -198,7 +207,8 @@ class Key(
     init {
         if (keyDef != null) {
             val hasStateDependentBehavior =
-                keyDef.composing.orAbsent != null || keyDef.hasMenu.orAbsent != null || keyDef.paging.orAbsent != null
+                keyDef.composing.orAbsent != null || keyDef.hasMenu.orAbsent != null ||
+                    keyDef.paging.orAbsent != null || keyDef.syllableSlot >= 0
             if (hasStateDependentBehavior) parent.appearanceStateKeys.add(this)
             sendBindings = keyDef.sendBindings || hasStateDependentBehavior
         } else {
@@ -318,13 +328,17 @@ class Key(
 
     fun getCode(behavior: KeyBehavior): Int = getAction(behavior)!!.code
 
-    fun getLabel(): String = when {
-        label.isNotEmpty() &&
-            keyAction == click &&
-            !keyActions.containsKey(KeyBehavior.ASCII) &&
-            !rime.run { statusCached }.let { it.isAsciiMode || it.isAsciiPunct } -> label
+    fun getLabel(): String {
+        // 编码态音节选择位的文字优先于按键自身标签
+        syllableLabel?.let { if (rime.run { statusCached }.isComposing) return it }
+        return when {
+            label.isNotEmpty() &&
+                keyAction == click &&
+                !keyActions.containsKey(KeyBehavior.ASCII) &&
+                !rime.run { statusCached }.let { it.isAsciiMode || it.isAsciiPunct } -> label
 
-        else -> keyAction!!.getLabel(parent) // 中文狀態顯示標籤
+            else -> keyAction!!.getLabel(parent) // 中文狀態顯示標籤
+        }
     }
 
     /** 当前实际生效的行为（ASCII/PAGING/HAS_MENU/COMPOSING/CLICK）。 */
@@ -340,6 +354,10 @@ class Key(
     /** composing 动作标签字色，未配置时回退普通按键文字色。 */
     val composingLabelTextColor: Int
         get() = composingTextColor
+
+    /** 音节键且编码态有动态音节，此时点击/长按由音节选择消费。 */
+    val isSyllableActive: Boolean
+        get() = isSyllableKey && syllableLabel != null && rime.run { statusCached }.isComposing
 
     fun getPreviewText(behavior: KeyBehavior): String = when (behavior) {
         KeyBehavior.CLICK -> keyAction!!.getPreview(parent)

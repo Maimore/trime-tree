@@ -79,6 +79,8 @@ data class TextKeyboard(
         val hilitedKeySymbolColor: String = "",
         @Serializable(with = LenientStringListSerializer::class)
         val popup: List<String> = emptyList(),
+        /** 九宫格音节键槽位，>= 0 时该键在编码态作为音节选择位。 */
+        val syllableSlot: Int = -1,
         // behaviors
         val click: KeyActionToken? = null,
         val doubleClick: KeyActionToken? = null,
