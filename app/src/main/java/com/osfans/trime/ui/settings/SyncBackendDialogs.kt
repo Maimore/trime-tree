@@ -7,6 +7,8 @@
 package com.osfans.trime.ui.settings
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,8 +40,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.osfans.trime.R
@@ -50,6 +54,7 @@ import com.osfans.trime.ui.preference.SecretTextField
 import kotlinx.coroutines.launch
 
 private val FIELD_HEIGHT = 48.dp
+private const val TOKEN_PAGE_URL = "https://github.com/settings/tokens"
 
 /**
  * 后端类型与账号参数收在同一个弹窗：选定 GitHub 或 WebDAV 后直接填对应字段。
@@ -67,6 +72,7 @@ fun SyncBackendConfigDialog(
     var testing by remember { mutableStateOf(false) }
     var testResult by remember { mutableStateOf<Pair<Boolean, String>?>(null) }
     val scope = rememberCoroutineScope()
+    val uriHandler = LocalUriHandler.current
     val trimmed =
         creds.copy(
             githubOwner = creds.githubOwner.trim(),
@@ -155,11 +161,22 @@ fun SyncBackendConfigDialog(
                                 label = stringResource(R.string.sync_github_token),
                                 modifier = Modifier.height(FIELD_HEIGHT),
                             )
-                            Text(
-                                text = stringResource(R.string.sync_github_token_hint),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+                            SelectionContainer {
+                                Column {
+                                    Text(
+                                        text = stringResource(R.string.sync_github_token_hint),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                    Text(
+                                        text = TOKEN_PAGE_URL,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        textDecoration = TextDecoration.Underline,
+                                        modifier = Modifier.clickable { uriHandler.openUri(TOKEN_PAGE_URL) },
+                                    )
+                                }
+                            }
                         }
 
                         SyncBackendType.WEBDAV -> {
