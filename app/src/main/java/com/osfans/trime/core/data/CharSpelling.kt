@@ -10,9 +10,12 @@ import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.File
 
-/** 单字的五笔拆分与带调拼音，取自用户自己装的 86wubi_spelling 字典（opencc 的「字\t值」格式）。 */
+/** 单字的五笔拆分与带调拼音，取自用户自己装的 wubi86_char_spelling 字典（opencc 的「字\t值」格式）。 */
 object CharSpelling {
-    private const val FILE_NAME = "86wubi_spelling.txt"
+    private const val FILE_NAME = "wubi86_char_spelling.txt"
+
+    /** 旧名，改名前的文件继续可用。 */
+    private const val LEGACY_FILE_NAME = "86wubi_spelling.txt"
 
     class Entry(
         val roots: String,
@@ -33,17 +36,19 @@ object CharSpelling {
     private fun candidates(): List<File> {
         val userDir = UserDataManager.userDataDir
         val sharedDir = DataManager.sharedDataDir
-        return listOf(
-            File(userDir, FILE_NAME),
-            File(userDir, "opencc/$FILE_NAME"),
-            File(sharedDir, FILE_NAME),
-            File(sharedDir, "opencc/$FILE_NAME"),
-        )
+        return listOf(FILE_NAME, LEGACY_FILE_NAME).flatMap { name ->
+            listOf(
+                File(userDir, name),
+                File(userDir, "opencc/$name"),
+                File(sharedDir, name),
+                File(sharedDir, "opencc/$name"),
+            )
+        }
     }
 
     private fun load(): Map<String, Entry> {
         val file = candidates().firstOrNull { it.isFile } ?: run {
-            Timber.w("$FILE_NAME not found, long-press info disabled")
+            Timber.w("$FILE_NAME (or $LEGACY_FILE_NAME) not found, long-press info disabled")
             return emptyMap()
         }
         return runCatching {
