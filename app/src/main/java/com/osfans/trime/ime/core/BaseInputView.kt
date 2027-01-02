@@ -18,6 +18,7 @@ import com.osfans.trime.core.KeyModifier
 import com.osfans.trime.core.KeyModifiers
 import com.osfans.trime.core.KeyValue
 import com.osfans.trime.core.RimeMessage
+import com.osfans.trime.core.data.BlacklistFile
 import com.osfans.trime.core.data.CharSpelling
 import com.osfans.trime.core.data.UserDataManager
 import com.osfans.trime.daemon.RimeConnection
@@ -32,6 +33,7 @@ import com.osfans.trime.util.toast
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.withContext
 import splitties.dimensions.dp
 import splitties.views.dsl.core.withTheme
@@ -153,31 +155,27 @@ abstract class BaseInputView(
 
     private fun blockCandidate(text: String) {
         if (text.isBlank()) return
+        val word = text.trim()
         service.lifecycleScope.launch {
+            // 写进当前方案自己的段，清理时只动该方案的词库；取不到方案就落到 global
+            val section = withTimeoutOrNull(1500L) {
+                runCatching { rime.runOnReady { selectedSchemaId() } }.getOrNull()
+            }
+                ?.takeIf { it.isNotEmpty() && it != ".default" }
+                ?: BlacklistFile.GLOBAL
             // null = 写入失败；true = 本来就在列表里；false = 本次新写入
             val alreadyBlocked = withContext(Dispatchers.IO) {
                 runCatching {
-                    val file = File(UserDataManager.userDataDir, "blacklist.txt")
-                    val lines = if (file.exists()) file.readLines() else emptyList()
-                    val exists = lines.any {
-                        val word = it.split("\t").lastOrNull().orEmpty().trim()
-                        it.trim() == text || word == text
-                    }
-                    if (!exists) {
-                        if (file.exists() &&
-                            file.readText().isNotBlank() &&
-                            !file.readText().endsWith("\n")
-                        ) {
-                            file.appendText("\n")
-                        }
-                        file.appendText("$text\n")
-                    }
+                    val file = BlacklistFile.file(UserDataManager.userDataDir)
+                    val sections = BlacklistFile.read(file)
+                    val exists = BlacklistFile.contains(sections, section, word)
+                    if (!exists) BlacklistFile.append(file, section, word)
                     exists
                 }.getOrNull()
             }
-            val name = if (text.length > 12) "${text.take(12)}…" else text
+            val name = if (word.length > 12) "${word.take(12)}…" else word
             when (alreadyBlocked) {
-                null -> Timber.w("blockCandidate failed: $text")
+                null -> Timber.w("blockCandidate failed: $word")
                 true -> themedContext.toast(themedContext.getString(R.string.blocked_word_exists_fmt, name))
                 false -> themedContext.toast(themedContext.getString(R.string.blocked_word_done_fmt, name))
             }
