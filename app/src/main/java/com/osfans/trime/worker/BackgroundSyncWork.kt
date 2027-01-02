@@ -30,6 +30,7 @@ class BackgroundSyncWork(
             return doBackgroundSync()
         } catch (e: Exception) {
             Timber.e(e, "Background sync job failed.")
+            SyncManager.markBackgroundSynced(false)
             return Result.retry()
         }
     }
