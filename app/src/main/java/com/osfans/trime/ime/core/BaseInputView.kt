@@ -173,6 +173,25 @@ abstract class BaseInputView(
                     exists
                 }.getOrNull()
             }
+            // 清单已改，重放当前输入串让引擎按新清单重建菜单
+            if (alreadyBlocked == false) {
+                runCatching {
+                    rime.runOnReady {
+                        val raw = getRawInput()
+                        if (raw.isNotEmpty()) {
+                            clearComposition()
+                            raw.forEach { ch -> processKey(ch.code, 0u) }
+                            val after = getRawInput()
+                            if (after.isEmpty()) {
+                                // 重建没成功时补送一次，别把正在输入的串吞掉
+                                raw.forEach { ch -> processKey(ch.code, 0u) }
+                            } else if (after != raw) {
+                                Timber.w("blockCandidate replay mismatch: %s -> %s", raw, after)
+                            }
+                        }
+                    }
+                }.onFailure { Timber.w(it, "blockCandidate replay failed") }
+            }
             val name = if (word.length > 12) "${word.take(12)}…" else word
             when (alreadyBlocked) {
                 null -> Timber.w("blockCandidate failed: $word")
