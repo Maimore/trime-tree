@@ -14,11 +14,8 @@ import android.widget.FrameLayout
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import com.osfans.trime.R
-import com.osfans.trime.core.Candidates
-import com.osfans.trime.core.CompositionProto
 import com.osfans.trime.core.RimeMessage
 import com.osfans.trime.core.SchemaItem
-import com.osfans.trime.core.StatusProto
 import com.osfans.trime.daemon.RimeConnection
 import com.osfans.trime.data.theme.Theme
 import com.osfans.trime.data.theme.model.TextKeyboard
@@ -302,7 +299,6 @@ class KeyboardPage(di: DI) :
                 add(it, lParams(matchParent, matchParent))
             }
         }
-        refreshSyllableKeys(force = true)
     }
 
     private fun smartMatchKeyboard(): String {
@@ -577,37 +573,6 @@ class KeyboardPage(di: DI) :
             activeKeyboard?.appearanceStateKeys?.forEach { key ->
                 currentKeyboardView?.invalidateKeyByIndex(key.index)
             }
-        }
-    }
-
-    override fun onCompositionUpdate(data: CompositionProto) {
-        // 始终显示候选模式下广播的 preedit 被清空，音节选择要用真实缓存
-        refreshSyllableKeys()
-    }
-
-    override fun onCandidateListUpdate(data: Candidates.Bulk) {
-        // 候选每次按键都会重算，用它兜底编码回调缺失的情况
-        refreshSyllableKeys()
-    }
-
-    override fun onInputStatusUpdate(value: StatusProto) {
-        // composing 状态变了要重画，此时编码文本可能没变
-        refreshSyllableKeys(force = true)
-    }
-
-    /** 编码变化后刷新九宫格左列音节；音节文字由按键按需计算，这里只负责对齐与重绘。 */
-    private fun refreshSyllableKeys(force: Boolean = false) {
-        val keyboard = activeKeyboard
-        if (keyboard == null) {
-            if (force) Timber.i("T9 键盘未就绪：id='%s'", currentKeyboardId)
-            return
-        }
-        val changed = T9SyllableSelector.sync()
-        if (!changed && !force) return
-        val syllableKeys = keyboard.appearanceStateKeys.count { it.isSyllableKey }
-        Timber.i("T9 %s keyboard=%s", T9SyllableSelector.debugState(syllableKeys), currentKeyboardId)
-        keyboard.appearanceStateKeys.forEach { key ->
-            currentKeyboardView?.invalidateKeyByIndex(key.index)
         }
     }
 

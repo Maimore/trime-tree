@@ -76,7 +76,7 @@ class KeyView(
         isRepeatable = key.click?.isRepeatable ?: false
         isSlideCursor = key.click?.isSlideCursor ?: false
         isSlideDelete = key.click?.isSlideDelete ?: false
-        hasLongPress = key.hasAction(KeyBehavior.LONG_CLICK) || key.isSyllableKey
+        hasLongPress = key.hasAction(KeyBehavior.LONG_CLICK)
         hasDouble = key.hasAction(KeyBehavior.DOUBLE_CLICK)
         hasLazyDouble = key.hasAction(KeyBehavior.LAZY_DOUBLE_CLICK)
         hasPopup = key.popup.isNotEmpty()
@@ -106,9 +106,7 @@ class KeyView(
                     KeyBehavior.CLICK -> {
                         val pressedIdx = keyboard.firstPressedKeyIndex
                         val actionBehavior = if (pressedIdx != -1 && pressedIdx != id) KeyBehavior.COMBO else behavior
-                        if (!T9SyllableSelector.handleClick(service, key)) {
-                            key.getAction(actionBehavior)?.let { processKeyAction(it, actionBehavior) }
-                        }
+                        key.getAction(actionBehavior)?.let { processKeyAction(it, actionBehavior) }
                     }
 
                     KeyBehavior.DOUBLE_CLICK, KeyBehavior.LAZY_DOUBLE_CLICK,
@@ -157,10 +155,7 @@ class KeyView(
         }
 
         onLongClick = {
-            if (T9SyllableSelector.handleLongPress(keyboard, keyboardView)) {
-                setPressedState(false)
-                dismissPopupPreview()
-            } else if (key.popup.isNotEmpty()) {
+            if (key.popup.isNotEmpty()) {
                 dismissPopupPreview()
                 showPopupKeyboard()
             } else if (hasLongPress) {
