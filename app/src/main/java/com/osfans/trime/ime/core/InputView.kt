@@ -424,12 +424,17 @@ class InputView(
     private enum class FloatingGesture { Drag, Resize }
 
     private val touchSlop by lazy { ViewConfiguration.get(context).scaledTouchSlop }
+    private val multiTouchSlop by lazy { dp(MULTI_TOUCH_DRAG_SLOP_DP).toFloat() }
     private val hitTestRect = Rect()
     private val cardLocation = intArrayOf(0, 0)
     private var pendingFloatingGesture: FloatingGesture? = null
     private var floatingGestureActive = false
     private var gestureDownRawX = 0f
     private var gestureDownRawY = 0f
+
+    /** 双指按下时的两指中点，作为拖动的参考起点。 */
+    private var dragAnchorRawX = 0f
+    private var dragAnchorRawY = 0f
     /** 缩放锚点：按住左侧两角时右缘固定，反之左缘固定。 */
     private var resizeFromLeft = false
 
@@ -488,9 +493,8 @@ class InputView(
         if (floatingKeyboard.isCollapsed) return null
         val localX = rawX - cardLeft
         val localY = rawY - cardTop
-        // 只有卡片最外一圈是操作区：四角缩放，上下左右四条边拖动，卡内部全归键盘自己。
+        // 移动交给双指（卡内任意位置），单指只在四角负责缩放，其余全部归键盘。
         val corner = floatingKeyboard.scaledPx(dp(CORNER_RESIZE_DP))
-        val edge = floatingKeyboard.scaledPx(dp(EDGE_DRAG_DP))
         val nearLeft = localX <= corner
         val nearRight = localX >= cardWidth - corner
         val nearTop = localY <= corner
@@ -499,15 +503,61 @@ class InputView(
             resizeFromLeft = nearLeft
             return FloatingGesture.Resize
         }
-        val onEdge =
-            localX <= edge || localX >= cardWidth - edge || localY <= edge || localY >= cardHeight - edge
-        return if (onEdge) FloatingGesture.Drag else null
+        return null
+    }
+
+    private fun rawXOf(
+        event: MotionEvent,
+        index: Int,
+    ): Float = event.rawX + (event.getX(index) - event.getX(0))
+
+    private fun rawYOf(
+        event: MotionEvent,
+        index: Int,
+    ): Float = event.rawY + (event.getY(index) - event.getY(0))
+
+    private fun pointerMidRawX(event: MotionEvent): Float =
+        if (event.pointerCount >= 2) (rawXOf(event, 0) + rawXOf(event, 1)) / 2f else event.rawX
+
+    private fun pointerMidRawY(event: MotionEvent): Float =
+        if (event.pointerCount >= 2) (rawYOf(event, 0) + rawYOf(event, 1)) / 2f else event.rawY
+
+    /** 两指都按在卡片内时把拖动挂起，等中点位移过阈值再真正接管；不立刻抢事件，连打照常上屏。 */
+    private fun armMultiTouchDrag(event: MotionEvent): Boolean {
+        if (!floatingKeyboard.isActive || floatingKeyboard.isCollapsed) return false
+        if (event.pointerCount < 2) return false
+        val cardWidth = keyboardView.width
+        val cardHeight = keyboardView.height
+        if (cardWidth <= 0 || cardHeight <= 0) return false
+        keyboardView.getLocationOnScreen(cardLocation)
+        val cardLeft = cardLocation[0]
+        val cardTop = cardLocation[1]
+        for (index in 0..1) {
+            val x = rawXOf(event, index)
+            val y = rawYOf(event, index)
+            if (x < cardLeft || x >= cardLeft + cardWidth || y < cardTop || y >= cardTop + cardHeight) {
+                return false
+            }
+        }
+        val midX = pointerMidRawX(event)
+        val midY = pointerMidRawY(event)
+        if (isPointInView(preedit.ui.root, midX, midY)) return false
+        val popupTarget = findDeepestViewUnder(popup.root, midX, midY)
+        if (popupTarget != null && popupTarget !== popup.root) return false
+        dragAnchorRawX = midX
+        dragAnchorRawY = midY
+        pendingFloatingGesture = FloatingGesture.Drag
+        return true
     }
 
     private fun hasPassedTouchSlop(event: MotionEvent): Boolean {
-        val dx = event.rawX - gestureDownRawX
-        val dy = event.rawY - gestureDownRawY
-        return dx * dx + dy * dy > touchSlop * touchSlop
+        val dragging = pendingFloatingGesture == FloatingGesture.Drag
+        val dx =
+            if (dragging) pointerMidRawX(event) - dragAnchorRawX else event.rawX - gestureDownRawX
+        val dy =
+            if (dragging) pointerMidRawY(event) - dragAnchorRawY else event.rawY - gestureDownRawY
+        val slop = if (dragging) multiTouchSlop else touchSlop.toFloat()
+        return dx * dx + dy * dy > slop * slop
     }
 
     private fun startFloatingGesture(
@@ -518,7 +568,7 @@ class InputView(
             // 按下瞬间按键已经弹了提示，拖卡时收掉并禁止再弹。
             popup.suppressed = true
             popup.dismissAll()
-            floatingKeyboard.beginFloatingDrag(event.rawX, event.rawY)
+            floatingKeyboard.beginFloatingDrag(pointerMidRawX(event), pointerMidRawY(event))
         }
         FloatingGesture.Resize -> floatingKeyboard.beginFloatingResize(event.rawX, resizeFromLeft)
     }
@@ -528,7 +578,7 @@ class InputView(
         event: MotionEvent,
     ) {
         when (gesture) {
-            FloatingGesture.Drag -> floatingKeyboard.updateFloatingDrag(event.rawX, event.rawY)
+            FloatingGesture.Drag -> floatingKeyboard.updateFloatingDrag(pointerMidRawX(event), pointerMidRawY(event))
             FloatingGesture.Resize -> floatingKeyboard.updateFloatingResize(event.rawX)
         }
     }
@@ -567,6 +617,11 @@ class InputView(
             gestureDownRawY = ev.rawY
             return false
         }
+        if (action == MotionEvent.ACTION_POINTER_DOWN) {
+            // 双指优先于四角缩放，但先不抢事件，连打照常上屏
+            armMultiTouchDrag(ev)
+            return false
+        }
         val gesture = pendingFloatingGesture ?: return false
         when (action) {
             MotionEvent.ACTION_MOVE -> {
@@ -580,6 +635,12 @@ class InputView(
                 return true
             }
 
+            MotionEvent.ACTION_POINTER_UP -> {
+                if (floatingGestureActive) return true
+                resetFloatingGesture()
+                return false
+            }
+
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                 if (floatingGestureActive) return true
                 resetFloatingGesture()
@@ -590,6 +651,15 @@ class InputView(
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (event.actionMasked == MotionEvent.ACTION_POINTER_DOWN) {
+            // 已接管（如正在四角缩放）时第二指落下，改判为双指拖动
+            if (floatingGestureActive && pendingFloatingGesture == FloatingGesture.Resize) {
+                cancelFloatingGesture(FloatingGesture.Resize)
+                floatingGestureActive = false
+            }
+            armMultiTouchDrag(event)
+            return true
+        }
         val gesture = pendingFloatingGesture ?: return super.onTouchEvent(event)
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
@@ -608,6 +678,12 @@ class InputView(
                     return true
                 }
                 updateFloatingGesture(gesture, event)
+                return true
+            }
+
+            MotionEvent.ACTION_POINTER_UP -> {
+                if (floatingGestureActive) finishFloatingGesture(gesture)
+                resetFloatingGesture()
                 return true
             }
 
@@ -841,6 +917,8 @@ class InputView(
 
     companion object {
         private const val CORNER_RESIZE_DP = 32
-        private const val EDGE_DRAG_DP = 14
+
+        /** 双指拖动：两指中点位移超过该值才接管，快速连打不会触发。 */
+        private const val MULTI_TOUCH_DRAG_SLOP_DP = 12
     }
 }
