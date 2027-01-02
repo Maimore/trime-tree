@@ -71,6 +71,14 @@ class AppPrefs(
                     putString(Keyboard.HORIZONTAL_CANDIDATE_MODE, mode.name)
                 }
             }
+            // 旧版本把手动上传、恢复、定时同步都记在 last_background_sync_*，这个值不可信，升级时清一次
+            if (!sharedPreferences.getBoolean(Profile.SYNC_TIME_FIELDS_SPLIT, false)) {
+                sharedPreferences.edit {
+                    remove(Profile.LAST_BACKGROUND_SYNC_TIME)
+                    remove(Profile.LAST_BACKGROUND_SYNC_STATUS)
+                    putBoolean(Profile.SYNC_TIME_FIELDS_SPLIT, true)
+                }
+            }
             val instance = AppPrefs(sharedPreferences)
             defaultInstance = instance
             sharedPreferences.registerOnSharedPreferenceChangeListener(
@@ -258,6 +266,7 @@ class AppPrefs(
             const val LAST_UPLOAD_TIME = "last_upload_time"
             const val LAST_RESTORE_STATUS = "last_restore_status"
             const val LAST_RESTORE_TIME = "last_restore_time"
+            const val SYNC_TIME_FIELDS_SPLIT = "sync_time_fields_split"
             const val USER_DATA_PATH = "user_data_path"
             const val SETUP_COMPLETED = "setup_completed"
             const val SYNC_BACKEND = "sync_backend"
