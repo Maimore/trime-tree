@@ -118,8 +118,11 @@ object T9SyllableSelector {
     }
 
     /** 诊断用：一行说清识别到的编码与音节。 */
-    fun debugState(syllableKeys: Int): String =
-        "keys=$syllableKeys preedit=$source seg=$segment page=$page/${pageCount()} items=${items.size}"
+    fun debugState(syllableKeys: Int): String {
+        val composing = RimeDaemon.getFirstConnectionOrNull()?.run { statusCached.isComposing } ?: false
+        return "keys=$syllableKeys composing=$composing preedit=$source " +
+            "seg=$segment page=$page/${pageCount()} items=${items.size}"
+    }
 
     private fun currentPreedit(): String? =
         RimeDaemon.getFirstConnectionOrNull()?.run { compositionCached.preedit }
