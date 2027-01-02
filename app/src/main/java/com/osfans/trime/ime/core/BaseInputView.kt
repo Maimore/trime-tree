@@ -178,19 +178,20 @@ abstract class BaseInputView(
                 runCatching {
                     rime.runOnReady {
                         val raw = getRawInput()
-                        if (raw.isNotEmpty()) {
-                            clearComposition()
+                        if (raw.isEmpty()) return@runOnReady
+                        if (refreshCandidates()) return@runOnReady
+                        // 引擎刷新失败时退回重放输入串
+                        clearComposition()
+                        raw.forEach { ch -> processKey(ch.code, 0u) }
+                        val after = getRawInput()
+                        if (after.isEmpty()) {
+                            // 重建没成功时补送一次，别把正在输入的串吞掉
                             raw.forEach { ch -> processKey(ch.code, 0u) }
-                            val after = getRawInput()
-                            if (after.isEmpty()) {
-                                // 重建没成功时补送一次，别把正在输入的串吞掉
-                                raw.forEach { ch -> processKey(ch.code, 0u) }
-                            } else if (after != raw) {
-                                Timber.w("blockCandidate replay mismatch: %s -> %s", raw, after)
-                            }
+                        } else if (after != raw) {
+                            Timber.w("blockCandidate replay mismatch: %s -> %s", raw, after)
                         }
                     }
-                }.onFailure { Timber.w(it, "blockCandidate replay failed") }
+                }.onFailure { Timber.w(it, "blockCandidate refresh failed") }
             }
             val name = if (word.length > 12) "${word.take(12)}…" else word
             when (alreadyBlocked) {

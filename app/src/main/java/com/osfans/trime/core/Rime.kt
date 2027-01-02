@@ -296,6 +296,10 @@ class Rime :
         emitResponse()
     }
 
+    override suspend fun refreshCandidates(): Boolean = withInputSession(false) {
+        refreshRimeCandidates().also { if (it) emitResponse() }
+    }
+
     override suspend fun getRawInput(): String = withInputSession("") {
         getRimeRawInput()
     }
@@ -710,6 +714,9 @@ class Rime :
 
         @JvmStatic
         external fun clearRimeComposition()
+
+        @JvmStatic
+        external fun refreshRimeCandidates(): Boolean
 
         // output
         @JvmStatic

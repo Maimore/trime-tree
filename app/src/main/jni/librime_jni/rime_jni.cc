@@ -4,6 +4,9 @@
 
 #include <rime_api.h>
 
+#include <rime/context.h>
+#include <rime/service.h>
+
 #include <cstring>
 #include <memory>
 #include <stdexcept>
@@ -85,6 +88,16 @@ class Rime {
   bool commitComposition() { return rime->commit_composition(session()); }
 
   void clearComposition() { rime->clear_composition(session()); }
+
+  // 重算当前未确认段的候选菜单，输入串保留；屏蔽词后用来立即刷新候选
+  bool refreshCandidates() {
+    auto sessionId = session(false);
+    if (!sessionId) return false;
+    auto active = rime::Service::instance().GetSession(sessionId);
+    if (!active) return false;
+    auto* ctx = active->context();
+    return ctx && ctx->RefreshNonConfirmedComposition();
+  }
 
   std::unique_ptr<CommitProto> commit() {
     RIME_STRUCT(RimeCommit, data)
@@ -397,6 +410,14 @@ Java_com_osfans_trime_core_Rime_clearRimeComposition(JNIEnv* env,
   TRIME_JNI_TRY
   Rime::Instance().clearComposition();
   TRIME_JNI_CATCH(env)
+}
+
+extern "C" JNIEXPORT jboolean JNICALL
+Java_com_osfans_trime_core_Rime_refreshRimeCandidates(JNIEnv* env,
+                                                      jclass /* thiz */) {
+  TRIME_JNI_TRY
+  return Rime::Instance().refreshCandidates();
+  TRIME_JNI_CATCH_RETURN(env, JNI_FALSE)
 }
 
 // output

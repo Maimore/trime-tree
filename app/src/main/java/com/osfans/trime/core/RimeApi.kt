@@ -104,6 +104,9 @@ interface RimeApi {
 
     suspend fun clearComposition()
 
+    /** 重算当前候选菜单（输入串不变），返回是否真的刷新过。 */
+    suspend fun refreshCandidates(): Boolean
+
     suspend fun getRawInput(): String
 
     suspend fun setRuntimeOption(
