@@ -39,6 +39,7 @@ object DictPruner {
         Timber.i("dict prune: 方案->词库 %s", schemaDicts.entries.joinToString { "${it.key}->${it.value}" })
 
         val targets = LinkedHashMap<File, MutableSet<String>>()
+        val dictSchemas = HashMap<File, MutableList<String>>()
         dicts.forEach { dict -> targets.getOrPut(dict) { HashSet() }.addAll(global) }
         perSchema.forEach { (schema, words) ->
             val name = schemaDicts[schema] ?: "$schema.dict.yaml"
@@ -46,11 +47,13 @@ object DictPruner {
             if (target == null) {
                 Timber.i("dict prune: 方案 %s 的词库 %s 不存在，%d 词跳过", schema, name, words.size)
             } else {
+                dictSchemas.getOrPut(target) { ArrayList() }.add(schema)
                 targets.getValue(target).addAll(words)
             }
         }
 
         var removed = 0
+        val drop = LinkedHashMap<String, MutableSet<String>>()
         targets.forEach { (dict, words) ->
             if (words.isEmpty()) return@forEach
             val got = runCatching { prune(dict, words) }.getOrElse {
@@ -59,10 +62,25 @@ object DictPruner {
             }
             if (got.isEmpty()) {
                 Timber.i("dict prune: %s 未命中 %d 词", dict.name, words.size)
-            } else {
-                removed += got.size
-                Timber.i("dict prune: %s -%d %s", dict.name, got.size, got.take(8).joinToString())
+                return@forEach
             }
+            removed += got.size
+            Timber.i("dict prune: %s -%d %s", dict.name, got.size, got.take(8).joinToString())
+            // 只在真删到的情况下把词从清单里摘掉；词库里没有的词留着继续屏蔽
+            got.forEach { word ->
+                if (word in global) drop.getOrPut(BlacklistFile.GLOBAL) { HashSet() }.add(word)
+                dictSchemas[dict].orEmpty().forEach { schema ->
+                    if (sections[schema]?.contains(word) == true) {
+                        drop.getOrPut(schema) { HashSet() }.add(word)
+                    }
+                }
+            }
+        }
+        if (drop.isNotEmpty()) {
+            val count = drop.values.sumOf { it.size }
+            runCatching { BlacklistFile.remove(BlacklistFile.file(dir), drop) }
+                .onFailure { Timber.w(it, "dict prune: 清单清理失败") }
+            Timber.i("dict prune: 清单摘掉 %d 词 %s", count, drop.entries.joinToString { "${it.key}:${it.value.size}" })
         }
         return removed
     }

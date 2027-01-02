@@ -62,4 +62,48 @@ object BlacklistFile {
         }
         file.writeText(lines.joinToString("\n").trimEnd() + "\n")
     }
+
+    /** 移除已在词库清掉的词；段内被清空则连段头一起删。内容没变就不写文件。 */
+    fun remove(file: File, drop: Map<String, Set<String>>) {
+        if (drop.isEmpty() || !file.isFile) return
+        val out = ArrayList<String>()
+        var section = GLOBAL
+        var header: String? = null
+        val body = ArrayList<String>()
+
+        fun flush() {
+            val kept = body.filter { line ->
+                val word = line.substringAfterLast('\t').substringBefore('#').trim()
+                word.isEmpty() || drop[section]?.contains(word) != true
+            }
+            if (kept.isNotEmpty()) {
+                header?.let(out::add)
+                out.addAll(kept)
+            }
+            body.clear()
+            header = null
+        }
+
+        file.forEachLine { raw ->
+            val line = raw.trim()
+            when {
+                line.startsWith("[") && line.endsWith("]") -> {
+                    flush()
+                    section = line.substring(1, line.length - 1).trim().ifEmpty { GLOBAL }
+                    header = raw
+                }
+                line.isEmpty() -> Unit
+                else -> body.add(raw)
+            }
+        }
+        flush()
+
+        val text = buildString {
+            out.forEachIndexed { i, line ->
+                if (i > 0 && line.trim().startsWith("[")) append('\n')
+                append(line).append('\n')
+            }
+        }
+        if (text != file.readText()) file.writeText(text)
+    }
 }
