@@ -21,13 +21,14 @@ fun SwitchPreference(
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     summary: String? = null,
+    summaryMaxLines: Int = LocalPreferenceTheme.current.summaryMaxLines,
     @DrawableRes icon: Int? = null,
     enabled: Boolean = true,
 ) {
     PreferenceRow(
         title = title,
         summary = summary,
-        summaryMaxLines = LocalPreferenceTheme.current.summaryMaxLines,
+        summaryMaxLines = summaryMaxLines,
         icon = icon,
         enabled = enabled,
         modifier = modifier
@@ -54,6 +55,7 @@ fun SwitchPreference(
     title: String,
     modifier: Modifier = Modifier,
     summary: String? = null,
+    summaryMaxLines: Int = LocalPreferenceTheme.current.summaryMaxLines,
     @DrawableRes icon: Int? = null,
     enabled: Boolean = true,
 ) {
@@ -67,6 +69,7 @@ fun SwitchPreference(
         },
         modifier = modifier,
         summary = summary,
+        summaryMaxLines = summaryMaxLines,
         icon = icon,
         enabled = enabled,
     )

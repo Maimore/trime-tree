@@ -222,7 +222,6 @@ fun ProfileSettingsScreen(
 
     // 三个入口各自记录自己的时间与结果，无记录时不显示副标题
     fun timeSummary(
-        templateRes: Int,
         time: Long,
         status: Boolean,
     ): String? =
@@ -230,8 +229,8 @@ fun ProfileSettingsScreen(
             null
         } else {
             resources.getString(
-                templateRes,
-                customFormatTimeInDefault("yyyy-MM-dd HH:mm", time),
+                R.string.sync_status_line,
+                customFormatTimeInDefault("MM-dd HH:mm", time),
                 resources.getString(if (status) R.string.success else R.string.failure),
             )
         }
@@ -263,10 +262,11 @@ fun ProfileSettingsScreen(
                         title = stringResource(R.string.sync_upload_now),
                         summary =
                             if (syncReady) {
-                                timeSummary(R.string.sync_last_upload, lastUploadTime, lastUploadStatus)
+                                timeSummary(lastUploadTime, lastUploadStatus)
                             } else {
                                 stringResource(R.string.sync_not_configured)
                             },
+                        summaryMaxLines = 1,
                         icon = R.drawable.ic_sym_sync_24,
                         showChevron = false,
                         enabled = syncReady,
@@ -277,10 +277,11 @@ fun ProfileSettingsScreen(
                         title = stringResource(R.string.sync_restore_now),
                         summary =
                             if (syncReady) {
-                                timeSummary(R.string.sync_last_restore, lastRestoreTime, lastRestoreStatus)
+                                timeSummary(lastRestoreTime, lastRestoreStatus)
                             } else {
                                 stringResource(R.string.sync_not_configured)
                             },
+                        summaryMaxLines = 1,
                         icon = R.drawable.ic_sym_settings_backup_restore_24,
                         showChevron = false,
                         enabled = syncReady,
@@ -293,12 +294,9 @@ fun ProfileSettingsScreen(
                             if (syncBackendType == SyncBackendType.OFF) {
                                 stringResource(R.string.periodic_background_sync_off_hint)
                             } else {
-                                timeSummary(
-                                    R.string.periodic_background_sync_status,
-                                    lastSyncTime,
-                                    lastSyncStatus,
-                                )
+                                timeSummary(lastSyncTime, lastSyncStatus)
                             },
+                        summaryMaxLines = 1,
                         icon = R.drawable.ic_sym_schedule_24,
                         enabled = syncBackendType != SyncBackendType.OFF,
                         checked = backgroundSync,

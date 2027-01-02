@@ -53,7 +53,6 @@
     <string name="advanced">進階</string>
     <string name="user_data_dir">使用者資料夾</string>
     <string name="periodic_background_sync">背景定時同步</string>
-    <string name="periodic_background_sync_status">上次同步：%1$s（%2$s）</string>
     <string name="only_available_on_some_roms">此選項僅對部分 ROM 有效</string>
     <string name="show_app_icon">在啟動器中顯示圖示</string>
     <string name="browse_app_data_dir">瀏覽應用程式資料夾</string>
@@ -226,6 +225,7 @@
     <string name="create_word_added_fmt">已新增：%1$s</string>
     <string name="single_char_none">無單字候選</string>
     <string name="synchronization">同步</string>
+    <string name="sync_status_line">%1$s（%2$s）</string>
     <string name="periodic_background_sync_interval">背景同步間隔（分鐘）</string>
     <string name="candidates_window">候選視窗</string>
     <string name="show_candidates_window">顯示候選詞視窗</string>

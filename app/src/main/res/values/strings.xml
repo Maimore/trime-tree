@@ -53,7 +53,6 @@
     <string name="advanced">Advanced</string>
     <string name="user_data_dir">User data folder</string>
     <string name="periodic_background_sync">Periodic background sync</string>
-    <string name="periodic_background_sync_status">Last: %1$s (%2$s)</string>
     <string name="show_app_icon">Show app icon in launcher</string>
     <string name="browse_app_data_dir">Browse app data folder</string>
     <string name="browse_app_data_dir_failed">No file manager available to open the app data folder</string>
@@ -370,10 +369,9 @@
     <string name="sync_restore_now">Restore from cloud</string>
     <string name="sync_restore_confirm">Overwrite local configs and dictionaries with the cloud copy? Local changes will be lost.</string>
     <string name="sync_not_configured">Configure the backend first</string>
-    <string name="sync_last_upload">Last upload: %1$s (%2$s)</string>
-    <string name="sync_last_restore">Last restore: %1$s (%2$s)</string>
     <string name="sync_uploading">Uploading…</string>
     <string name="sync_upload_progress">%1$d/%2$d files</string>
+    <string name="sync_status_line">%1$s (%2$s)</string>
     <string name="sync_downloading">Restoring…</string>
     <string name="sync_uploaded">Uploaded %1$d files</string>
     <string name="sync_deletion_title">Files will be deleted remotely</string>
