@@ -90,7 +90,6 @@ object SyncManager {
             // 空目录（首次安装、目录被清、direct boot）会让后端把远端受管文件当成已删除
             if (files.isEmpty()) throw SyncException("本地没有可同步的文件，已中止上传，避免清空云端")
             target.upload(files, allowDeletion, onProgress)
-            markSynced(true)
             files.size
         }
 
@@ -107,7 +106,6 @@ object SyncManager {
                 target.parentFile?.mkdirs()
                 target.writeBytes(file.bytes)
             }
-            markSynced(true)
             RimeDaemon.restartRime(fullCheck = true)
             files.size
         }
@@ -117,7 +115,20 @@ object SyncManager {
             (backend() ?: throw SyncException("云端同步还没配置好")).test()
         }
 
-    fun markSynced(success: Boolean) {
+    /** 手动上传成功：只刷新「上次上传」。 */
+    fun markUploaded(success: Boolean) {
+        prefs.lastUploadStatus.setValue(success)
+        prefs.lastUploadTime.setValue(System.currentTimeMillis())
+    }
+
+    /** 从云端恢复成功：只刷新「上次恢复」。 */
+    fun markRestored(success: Boolean) {
+        prefs.lastRestoreStatus.setValue(success)
+        prefs.lastRestoreTime.setValue(System.currentTimeMillis())
+    }
+
+    /** 后台定时同步：只刷新「上次定时」。 */
+    fun markBackgroundSynced(success: Boolean) {
         prefs.lastBackgroundSyncStatus.setValue(success)
         prefs.lastBackgroundSyncTime.setValue(System.currentTimeMillis())
     }

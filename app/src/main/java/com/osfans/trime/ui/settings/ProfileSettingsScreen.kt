@@ -100,6 +100,10 @@ fun ProfileSettingsScreen(
     var uploadProgress by remember { mutableStateOf<Pair<Int, Int>?>(null) }
     val backgroundSync by rememberPreferenceState(prefs.periodicBackgroundSync)
     val syncInterval by rememberPreferenceState(prefs.periodicBackgroundSyncInterval)
+    val lastUploadTime by rememberPreferenceState(prefs.lastUploadTime)
+    val lastUploadStatus by rememberPreferenceState(prefs.lastUploadStatus)
+    val lastRestoreTime by rememberPreferenceState(prefs.lastRestoreTime)
+    val lastRestoreStatus by rememberPreferenceState(prefs.lastRestoreStatus)
     val lastSyncTime by rememberPreferenceState(prefs.lastBackgroundSyncTime)
     val lastSyncStatus by rememberPreferenceState(prefs.lastBackgroundSyncStatus)
     val syncBackendType by rememberPreferenceState(prefs.syncBackend)
@@ -181,12 +185,17 @@ fun ProfileSettingsScreen(
             loading = null
             uploadProgress = null
             result
-                .onSuccess { context.toast(context.getString(R.string.sync_uploaded, it)) }
+                .onSuccess {
+                    SyncManager.markUploaded(true)
+                    context.toast(context.getString(R.string.sync_uploaded, it))
+                }
                 .onFailure {
                     Timber.w(it, "cloud upload failed")
                     if (it is SyncDeletionRequired) {
+                        // 流程未结束，等用户确认后重传，不记时间
                         dialog = ProfileDialog.SyncDeletionConfirm(it.paths)
                     } else {
+                        SyncManager.markUploaded(false)
                         context.toast(it.message ?: context.getString(R.string.sync_failed))
                     }
                 }
@@ -199,24 +208,32 @@ fun ProfileSettingsScreen(
             val result = runCatching { SyncManager.downloadNow() }
             loading = null
             result
-                .onSuccess { context.toast(context.getString(R.string.sync_restored, it)) }
+                .onSuccess {
+                    SyncManager.markRestored(true)
+                    context.toast(context.getString(R.string.sync_restored, it))
+                }
                 .onFailure {
                     Timber.w(it, "cloud restore failed")
+                    SyncManager.markRestored(false)
                     context.toast(it.message ?: context.getString(R.string.sync_failed))
                 }
         }
     }
 
-    // 上传、恢复、定时三处共用同一条「上次同步」副标题，无记录时不显示
-    val syncTimeSummary =
-        if (lastSyncTime != 0L) {
-            resources.getString(
-                R.string.periodic_background_sync_status,
-                customFormatTimeInDefault("yyyy-MM-dd HH:mm", lastSyncTime),
-                resources.getString(if (lastSyncStatus) R.string.success else R.string.failure),
-            )
-        } else {
+    // 三个入口各自记录自己的时间与结果，无记录时不显示副标题
+    fun timeSummary(
+        templateRes: Int,
+        time: Long,
+        status: Boolean,
+    ): String? =
+        if (time == 0L) {
             null
+        } else {
+            resources.getString(
+                templateRes,
+                customFormatTimeInDefault("yyyy-MM-dd HH:mm", time),
+                resources.getString(if (status) R.string.success else R.string.failure),
+            )
         }
 
     PreferenceScreen {
@@ -244,7 +261,12 @@ fun ProfileSettingsScreen(
                     PreferenceDivider()
                     Preference(
                         title = stringResource(R.string.sync_upload_now),
-                        summary = if (syncReady) syncTimeSummary else stringResource(R.string.sync_not_configured),
+                        summary =
+                            if (syncReady) {
+                                timeSummary(R.string.sync_last_upload, lastUploadTime, lastUploadStatus)
+                            } else {
+                                stringResource(R.string.sync_not_configured)
+                            },
                         icon = R.drawable.ic_sym_sync_24,
                         showChevron = false,
                         enabled = syncReady,
@@ -253,7 +275,12 @@ fun ProfileSettingsScreen(
                     PreferenceDivider()
                     Preference(
                         title = stringResource(R.string.sync_restore_now),
-                        summary = if (syncReady) syncTimeSummary else stringResource(R.string.sync_not_configured),
+                        summary =
+                            if (syncReady) {
+                                timeSummary(R.string.sync_last_restore, lastRestoreTime, lastRestoreStatus)
+                            } else {
+                                stringResource(R.string.sync_not_configured)
+                            },
                         icon = R.drawable.ic_sym_settings_backup_restore_24,
                         showChevron = false,
                         enabled = syncReady,
@@ -266,7 +293,11 @@ fun ProfileSettingsScreen(
                             if (syncBackendType == SyncBackendType.OFF) {
                                 stringResource(R.string.periodic_background_sync_off_hint)
                             } else {
-                                syncTimeSummary
+                                timeSummary(
+                                    R.string.periodic_background_sync_status,
+                                    lastSyncTime,
+                                    lastSyncStatus,
+                                )
                             },
                         icon = R.drawable.ic_sym_schedule_24,
                         enabled = syncBackendType != SyncBackendType.OFF,

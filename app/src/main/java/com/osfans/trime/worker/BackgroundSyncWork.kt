@@ -50,13 +50,14 @@ class BackgroundSyncWork(
             .fold(
                 onSuccess = { count ->
                     Timber.i("Background cloud sync uploaded %d files", count)
+                    SyncManager.markBackgroundSynced(true)
                     Result.success()
                 },
                 onFailure = { e ->
+                    SyncManager.markBackgroundSynced(false)
                     // 会删除远端文件的上传不自动执行，也不重试
                     if (e is SyncDeletionRequired) {
                         Timber.w(e, "Background cloud sync needs deletion confirmation")
-                        SyncManager.markSynced(false)
                         Result.failure()
                     } else {
                         Timber.w(e, "Background cloud sync failed")

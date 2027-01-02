@@ -254,6 +254,10 @@ class AppPrefs(
             const val PERIODIC_BACKGROUND_SYNC_INTERVAL = "periodic_background_sync_interval"
             const val LAST_BACKGROUND_SYNC_STATUS = "last_background_sync_status"
             const val LAST_BACKGROUND_SYNC_TIME = "last_background_sync_time"
+            const val LAST_UPLOAD_STATUS = "last_upload_status"
+            const val LAST_UPLOAD_TIME = "last_upload_time"
+            const val LAST_RESTORE_STATUS = "last_restore_status"
+            const val LAST_RESTORE_TIME = "last_restore_time"
             const val USER_DATA_PATH = "user_data_path"
             const val SETUP_COMPLETED = "setup_completed"
             const val SYNC_BACKEND = "sync_backend"
@@ -276,6 +280,10 @@ class AppPrefs(
         val periodicBackgroundSyncInterval = int(PERIODIC_BACKGROUND_SYNC_INTERVAL, 30)
         val lastBackgroundSyncStatus = bool(LAST_BACKGROUND_SYNC_STATUS, false)
         val lastBackgroundSyncTime = long(LAST_BACKGROUND_SYNC_TIME, 0L)
+        val lastUploadStatus = bool(LAST_UPLOAD_STATUS, false)
+        val lastUploadTime = long(LAST_UPLOAD_TIME, 0L)
+        val lastRestoreStatus = bool(LAST_RESTORE_STATUS, false)
+        val lastRestoreTime = long(LAST_RESTORE_TIME, 0L)
         val syncBackend = enum(SYNC_BACKEND, SyncBackendType.OFF)
         val githubOwner = string(GITHUB_OWNER, "")
         val githubRepo = string(GITHUB_REPO, "")

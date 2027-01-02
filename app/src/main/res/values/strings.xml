@@ -370,6 +370,8 @@
     <string name="sync_restore_now">Restore from cloud</string>
     <string name="sync_restore_confirm">Overwrite local configs and dictionaries with the cloud copy? Local changes will be lost.</string>
     <string name="sync_not_configured">Configure the backend first</string>
+    <string name="sync_last_upload">Last upload: %1$s (%2$s)</string>
+    <string name="sync_last_restore">Last restore: %1$s (%2$s)</string>
     <string name="sync_uploading">Uploading…</string>
     <string name="sync_upload_progress">%1$d/%2$d files</string>
     <string name="sync_downloading">Restoring…</string>
