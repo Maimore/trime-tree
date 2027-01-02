@@ -73,7 +73,6 @@ class Key(
 
     private val label = keyDef?.label ?: ""
     private val labelSymbol = keyDef?.labelSymbol ?: ""
-
     val hint: String = keyDef?.hint ?: ""
     val popup = keyDef?.popup ?: emptyList()
 
@@ -199,8 +198,7 @@ class Key(
     init {
         if (keyDef != null) {
             val hasStateDependentBehavior =
-                keyDef.composing.orAbsent != null || keyDef.hasMenu.orAbsent != null ||
-                    keyDef.paging.orAbsent != null
+                keyDef.composing.orAbsent != null || keyDef.hasMenu.orAbsent != null || keyDef.paging.orAbsent != null
             if (hasStateDependentBehavior) parent.appearanceStateKeys.add(this)
             sendBindings = keyDef.sendBindings || hasStateDependentBehavior
         } else {
@@ -320,15 +318,13 @@ class Key(
 
     fun getCode(behavior: KeyBehavior): Int = getAction(behavior)!!.code
 
-    fun getLabel(): String {
-        return when {
-            label.isNotEmpty() &&
-                keyAction == click &&
-                !keyActions.containsKey(KeyBehavior.ASCII) &&
-                !rime.run { statusCached }.let { it.isAsciiMode || it.isAsciiPunct } -> label
+    fun getLabel(): String = when {
+        label.isNotEmpty() &&
+            keyAction == click &&
+            !keyActions.containsKey(KeyBehavior.ASCII) &&
+            !rime.run { statusCached }.let { it.isAsciiMode || it.isAsciiPunct } -> label
 
-            else -> keyAction!!.getLabel(parent) // 中文狀態顯示標籤
-        }
+        else -> keyAction!!.getLabel(parent) // 中文狀態顯示標籤
     }
 
     /** 当前实际生效的行为（ASCII/PAGING/HAS_MENU/COMPOSING/CLICK）。 */
