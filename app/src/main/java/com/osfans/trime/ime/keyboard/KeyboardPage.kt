@@ -302,7 +302,7 @@ class KeyboardPage(di: DI) :
                 add(it, lParams(matchParent, matchParent))
             }
         }
-        refreshSyllableKeys()
+        refreshSyllableKeys(force = true)
     }
 
     private fun smartMatchKeyboard(): String {
@@ -597,11 +597,15 @@ class KeyboardPage(di: DI) :
 
     /** 编码变化后刷新九宫格左列音节；音节文字由按键按需计算，这里只负责对齐与重绘。 */
     private fun refreshSyllableKeys(force: Boolean = false) {
-        val keyboard = activeKeyboard ?: return
+        val keyboard = activeKeyboard
+        if (keyboard == null) {
+            if (force) Timber.i("T9 键盘未就绪：id='%s'", currentKeyboardId)
+            return
+        }
         val changed = T9SyllableSelector.sync()
         if (!changed && !force) return
         val syllableKeys = keyboard.appearanceStateKeys.count { it.isSyllableKey }
-        Timber.i("T9 %s", T9SyllableSelector.debugState(syllableKeys))
+        Timber.i("T9 %s keyboard=%s", T9SyllableSelector.debugState(syllableKeys), currentKeyboardId)
         keyboard.appearanceStateKeys.forEach { key ->
             currentKeyboardView?.invalidateKeyByIndex(key.index)
         }
