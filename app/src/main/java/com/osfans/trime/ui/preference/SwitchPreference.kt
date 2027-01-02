@@ -22,6 +22,7 @@ fun SwitchPreference(
     modifier: Modifier = Modifier,
     summary: String? = null,
     summaryMaxLines: Int = LocalPreferenceTheme.current.summaryMaxLines,
+    summaryAutoShrink: Boolean = false,
     @DrawableRes icon: Int? = null,
     enabled: Boolean = true,
 ) {
@@ -29,6 +30,7 @@ fun SwitchPreference(
         title = title,
         summary = summary,
         summaryMaxLines = summaryMaxLines,
+        summaryAutoShrink = summaryAutoShrink,
         icon = icon,
         enabled = enabled,
         modifier = modifier
@@ -56,6 +58,7 @@ fun SwitchPreference(
     modifier: Modifier = Modifier,
     summary: String? = null,
     summaryMaxLines: Int = LocalPreferenceTheme.current.summaryMaxLines,
+    summaryAutoShrink: Boolean = false,
     @DrawableRes icon: Int? = null,
     enabled: Boolean = true,
 ) {
@@ -70,6 +73,7 @@ fun SwitchPreference(
         modifier = modifier,
         summary = summary,
         summaryMaxLines = summaryMaxLines,
+        summaryAutoShrink = summaryAutoShrink,
         icon = icon,
         enabled = enabled,
     )

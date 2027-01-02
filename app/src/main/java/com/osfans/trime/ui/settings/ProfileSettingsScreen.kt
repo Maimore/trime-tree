@@ -267,6 +267,7 @@ fun ProfileSettingsScreen(
                                 stringResource(R.string.sync_not_configured)
                             },
                         summaryMaxLines = 1,
+                        summaryAutoShrink = true,
                         icon = R.drawable.ic_sym_sync_24,
                         showChevron = false,
                         enabled = syncReady,
@@ -282,6 +283,7 @@ fun ProfileSettingsScreen(
                                 stringResource(R.string.sync_not_configured)
                             },
                         summaryMaxLines = 1,
+                        summaryAutoShrink = true,
                         icon = R.drawable.ic_sym_settings_backup_restore_24,
                         showChevron = false,
                         enabled = syncReady,
@@ -297,6 +299,7 @@ fun ProfileSettingsScreen(
                                 timeSummary(lastSyncTime, lastSyncStatus)
                             },
                         summaryMaxLines = 1,
+                        summaryAutoShrink = true,
                         icon = R.drawable.ic_sym_schedule_24,
                         enabled = syncBackendType != SyncBackendType.OFF,
                         checked = backgroundSync,

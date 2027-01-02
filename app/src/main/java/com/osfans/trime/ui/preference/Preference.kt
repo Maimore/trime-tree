@@ -9,6 +9,7 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
@@ -20,6 +21,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.sp
 import com.osfans.trime.R
 
 @Composable
@@ -65,6 +67,7 @@ internal fun PreferenceRow(
     title: String,
     summary: String?,
     summaryMaxLines: Int,
+    summaryAutoShrink: Boolean = false,
     @DrawableRes icon: Int?,
     enabled: Boolean,
     modifier: Modifier,
@@ -74,12 +77,23 @@ internal fun PreferenceRow(
     ListItem(
         supportingContent = summary?.takeIf { it.isNotBlank() }?.let {
             {
-                Text(
-                    text = it,
-                    maxLines = summaryMaxLines,
-                    overflow = TextOverflow.Ellipsis,
-                    color = if (enabled) Color.Unspecified else disabledPreferenceContentColor(),
-                )
+                if (summaryAutoShrink) {
+                    // 只缩字号不换行不省略，保证整句一行显示
+                    Text(
+                        text = it,
+                        maxLines = 1,
+                        softWrap = false,
+                        autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 14.sp),
+                        color = if (enabled) Color.Unspecified else disabledPreferenceContentColor(),
+                    )
+                } else {
+                    Text(
+                        text = it,
+                        maxLines = summaryMaxLines,
+                        overflow = TextOverflow.Ellipsis,
+                        color = if (enabled) Color.Unspecified else disabledPreferenceContentColor(),
+                    )
+                }
             }
         },
         leadingContent = icon?.let { res -> { LeadingIcon(res, enabled) } },
@@ -102,6 +116,7 @@ fun Preference(
     modifier: Modifier = Modifier,
     summary: String? = null,
     summaryMaxLines: Int = LocalPreferenceTheme.current.summaryMaxLines,
+    summaryAutoShrink: Boolean = false,
     @DrawableRes icon: Int? = null,
     enabled: Boolean = true,
     showChevron: Boolean = true,
@@ -111,6 +126,7 @@ fun Preference(
         title = title,
         summary = summary,
         summaryMaxLines = summaryMaxLines,
+        summaryAutoShrink = summaryAutoShrink,
         icon = icon,
         enabled = enabled,
         modifier = modifier
