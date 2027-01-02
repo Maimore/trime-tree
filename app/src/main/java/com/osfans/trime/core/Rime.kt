@@ -7,6 +7,7 @@ package com.osfans.trime.core
 
 import com.osfans.trime.BuildConfig
 import com.osfans.trime.core.data.DataManager
+import com.osfans.trime.core.data.DictPruner
 import com.osfans.trime.core.data.UserDataManager
 import com.osfans.trime.data.opencc.OpenCCDictManager
 import com.osfans.trime.data.prefs.AppPrefs
@@ -125,6 +126,9 @@ class Rime :
 
     override suspend fun deploy() = lock.withLock {
         UserDataManager.sync()
+        // 屏蔽清单落到主词库；失败只跳过，不影响这次部署
+        runCatching { DictPruner.apply(UserDataManager.userDataDir) }
+            .onFailure { Timber.w(it, "dict prune skipped") }
         val deployFinished = CompletableDeferred<Boolean>()
         val deployHandler: (RimeMessage<*>) -> Unit = { message ->
             if (message is RimeMessage.DeployMessage) {
