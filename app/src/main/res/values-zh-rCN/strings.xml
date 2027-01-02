@@ -364,10 +364,10 @@
     <string name="sync_test">测试连接</string>
     <string name="sync_upload_now">立即上传</string>
     <string name="sync_restore_now">从云端恢复</string>
-    <string name="sync_restore_hint">用云端副本覆盖本地配置，并部署。</string>
     <string name="sync_restore_confirm">用云端副本覆盖本地配置与词库？本地改动会丢失。</string>
     <string name="sync_not_configured">请先配置后端</string>
     <string name="sync_uploading">正在上传…</string>
+    <string name="sync_upload_progress">%1$d/%2$d 个文件</string>
     <string name="sync_downloading">正在恢复…</string>
     <string name="sync_uploaded">已上传 %1$d 个文件</string>
     <string name="sync_deletion_title">远端将删除文件</string>

@@ -5,7 +5,6 @@
 
 package com.osfans.trime.ui.settings
 
-import android.content.res.Resources
 import android.os.Parcelable
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -98,6 +97,7 @@ fun ProfileSettingsScreen(
     val appDataDir = remember(context) { context.getExternalFilesDir(null)?.absolutePath.orEmpty() }
     var dialog by rememberSaveable { mutableStateOf<ProfileDialog?>(null) }
     var loading by rememberSaveable { mutableStateOf<Int?>(null) }
+    var uploadProgress by remember { mutableStateOf<Pair<Int, Int>?>(null) }
     val backgroundSync by rememberPreferenceState(prefs.periodicBackgroundSync)
     val syncInterval by rememberPreferenceState(prefs.periodicBackgroundSyncInterval)
     val lastSyncTime by rememberPreferenceState(prefs.lastBackgroundSyncTime)
@@ -170,9 +170,16 @@ fun ProfileSettingsScreen(
 
     fun uploadToCloud(allowDeletion: Boolean = false) {
         scope.launch {
+            uploadProgress = null
             loading = R.string.sync_uploading
-            val result = runCatching { SyncManager.uploadNow(allowDeletion) }
+            val result =
+                runCatching {
+                    SyncManager.uploadNow(allowDeletion) { done, total ->
+                        uploadProgress = done to total
+                    }
+                }
             loading = null
+            uploadProgress = null
             result
                 .onSuccess { context.toast(context.getString(R.string.sync_uploaded, it)) }
                 .onFailure {
@@ -200,6 +207,18 @@ fun ProfileSettingsScreen(
         }
     }
 
+    // 上传、恢复、定时三处共用同一条「上次同步」副标题，无记录时不显示
+    val syncTimeSummary =
+        if (lastSyncTime != 0L) {
+            resources.getString(
+                R.string.periodic_background_sync_status,
+                customFormatTimeInDefault("yyyy-MM-dd HH:mm", lastSyncTime),
+                resources.getString(if (lastSyncStatus) R.string.success else R.string.failure),
+            )
+        } else {
+            null
+        }
+
     PreferenceScreen {
         LazyColumn(
             modifier = modifier.fillMaxSize(),
@@ -225,7 +244,7 @@ fun ProfileSettingsScreen(
                     PreferenceDivider()
                     Preference(
                         title = stringResource(R.string.sync_upload_now),
-                        summary = if (syncReady) null else stringResource(R.string.sync_not_configured),
+                        summary = if (syncReady) syncTimeSummary else stringResource(R.string.sync_not_configured),
                         icon = R.drawable.ic_sym_sync_24,
                         showChevron = false,
                         enabled = syncReady,
@@ -234,7 +253,7 @@ fun ProfileSettingsScreen(
                     PreferenceDivider()
                     Preference(
                         title = stringResource(R.string.sync_restore_now),
-                        summary = stringResource(R.string.sync_restore_hint),
+                        summary = if (syncReady) syncTimeSummary else stringResource(R.string.sync_not_configured),
                         icon = R.drawable.ic_sym_settings_backup_restore_24,
                         showChevron = false,
                         enabled = syncReady,
@@ -247,12 +266,7 @@ fun ProfileSettingsScreen(
                             if (syncBackendType == SyncBackendType.OFF) {
                                 stringResource(R.string.periodic_background_sync_off_hint)
                             } else {
-                                backgroundSyncSummary(
-                                    resources = resources,
-                                    enabled = backgroundSync,
-                                    lastSyncTime = lastSyncTime,
-                                    lastSyncStatus = lastSyncStatus,
-                                )
+                                syncTimeSummary
                             },
                         icon = R.drawable.ic_sym_schedule_24,
                         enabled = syncBackendType != SyncBackendType.OFF,
@@ -308,7 +322,12 @@ fun ProfileSettingsScreen(
         }
     }
 
-    loading?.let { LoadingDialog(stringResource(it)) }
+    loading?.let {
+        LoadingDialog(
+            text = stringResource(it),
+            progress = if (it == R.string.sync_uploading) uploadProgress else null,
+        )
+    }
 
     when (val current = dialog) {
         ProfileDialog.ChangeDataPath -> PreferenceAlertDialog(
@@ -442,26 +461,4 @@ fun ProfileSettingsScreen(
 
         null -> Unit
     }
-}
-
-private fun backgroundSyncSummary(
-    resources: Resources,
-    enabled: Boolean,
-    lastSyncTime: Long,
-    lastSyncStatus: Boolean,
-): String? {
-    if (!enabled) return null
-    val lastTime =
-        if (lastSyncTime != 0L) {
-            customFormatTimeInDefault("yyyy-MM-dd HH:mm", lastSyncTime)
-        } else {
-            "N/A"
-        }
-    val lastStatus =
-        if (lastSyncTime != 0L) {
-            resources.getString(if (lastSyncStatus) R.string.success else R.string.failure)
-        } else {
-            "N/A"
-        }
-    return resources.getString(R.string.periodic_background_sync_status, lastTime, lastStatus)
 }

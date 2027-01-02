@@ -36,15 +36,18 @@ class WebDavSyncBackend(
     override suspend fun upload(
         files: List<SyncFile>,
         @Suppress("UNUSED_PARAMETER") allowDeletion: Boolean,
+        onProgress: ((done: Int, total: Int) -> Unit)?,
     ): String =
         withContext(Dispatchers.IO) {
             if (files.isEmpty()) throw SyncException("没有可同步的文件")
-            files.forEach { file ->
+            onProgress?.invoke(0, files.size)
+            files.forEachIndexed { index, file ->
                 ensureDirectories(file.path)
                 val (code, text) = request("PUT", file.path, file.bytes)
                 if (code !in 200..299 && code != 201 && code != 204) {
                     throw SyncException("上传 ${file.path} 失败：$code ${text.take(120)}")
                 }
+                onProgress?.invoke(index + 1, files.size)
             }
             "$root（${files.size} 个文件）"
         }

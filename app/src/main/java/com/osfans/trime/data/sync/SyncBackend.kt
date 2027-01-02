@@ -14,6 +14,7 @@ interface SyncBackend {
     suspend fun upload(
         files: List<SyncFile>,
         allowDeletion: Boolean = false,
+        onProgress: ((done: Int, total: Int) -> Unit)? = null,
     ): String
 
     suspend fun download(): List<SyncFile>

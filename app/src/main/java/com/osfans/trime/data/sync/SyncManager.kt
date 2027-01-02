@@ -80,13 +80,16 @@ object SyncManager {
 
     fun isConfigured(): Boolean = backend() != null
 
-    suspend fun uploadNow(allowDeletion: Boolean = false): Int =
+    suspend fun uploadNow(
+        allowDeletion: Boolean = false,
+        onProgress: ((done: Int, total: Int) -> Unit)? = null,
+    ): Int =
         withContext(Dispatchers.IO) {
             val target = backend() ?: throw SyncException("云端同步还没配置好")
             val files = RimeSyncFiles.collect(DataManager.userDataDir)
             // 空目录（首次安装、目录被清、direct boot）会让后端把远端受管文件当成已删除
             if (files.isEmpty()) throw SyncException("本地没有可同步的文件，已中止上传，避免清空云端")
-            target.upload(files, allowDeletion)
+            target.upload(files, allowDeletion, onProgress)
             markSynced(true)
             files.size
         }

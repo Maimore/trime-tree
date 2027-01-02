@@ -368,10 +368,10 @@
     <string name="sync_test">Test connection</string>
     <string name="sync_upload_now">Upload now</string>
     <string name="sync_restore_now">Restore from cloud</string>
-    <string name="sync_restore_hint">Overwrites local configs with the cloud copy and deploys.</string>
     <string name="sync_restore_confirm">Overwrite local configs and dictionaries with the cloud copy? Local changes will be lost.</string>
     <string name="sync_not_configured">Configure the backend first</string>
     <string name="sync_uploading">Uploading…</string>
+    <string name="sync_upload_progress">%1$d/%2$d files</string>
     <string name="sync_downloading">Restoring…</string>
     <string name="sync_uploaded">Uploaded %1$d files</string>
     <string name="sync_deletion_title">Files will be deleted remotely</string>
